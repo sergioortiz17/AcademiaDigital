@@ -233,8 +233,8 @@
               <button class="download-link" type="button" (click)="downloadGradesTemplate()" matTooltip="Excel con sus alumnos y una columna por instancia">
                 Plantilla de notas <mat-icon>table_view</mat-icon>
               </button>
-              <input #gradesInput type="file" hidden accept=".xlsx" (change)="importGrades(gradesInput)">
-              <button class="download-link" type="button" (click)="gradesInput.click()">
+              <input #gradesInput type="file" hidden accept=".xlsx,.xls,.csv,.txt,.htm,.html" (change)="importGrades(gradesInput)">
+              <button class="download-link" type="button" (click)="gradesInput.click()" matTooltip="Acepta la plantilla, la planilla de calificaciones descargada del sistema (.xls) o un CSV">
                 Importar Excel <mat-icon>upload_file</mat-icon>
               </button>
             </ng-container>
