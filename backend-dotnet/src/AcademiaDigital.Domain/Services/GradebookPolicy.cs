@@ -144,6 +144,52 @@ public sealed class GradebookPolicy
                 "Para cerrar la planilla, cada estudiante necesita nota (o ausente) en todas las instancias regulares.");
     }
 
+    /// <summary>
+    /// Fechas de las instancias coherentes con la cursada: dentro del ciclo lectivo (del 1 de enero
+    /// al 31 de marzo del año siguiente, por las mesas de febrero y marzo), ningún recuperatorio antes
+    /// de la primera instancia regular y el IEFI, que cierra la materia, después de las demás.
+    /// Las instancias sin fecha no se controlan. Se exige al guardar el formato, al enviar, al aprobar
+    /// y al publicar, y el mensaje dice qué instancia corregir.
+    /// </summary>
+    public static void EnsureEvaluationDatesConsistent(Gradebook gradebook, int academicYear)
+    {
+        var dated = gradebook.Evaluations.Where(e => e.EvaluationDate.HasValue).OrderBy(e => e.DisplayOrder).ToArray();
+        if (dated.Length == 0) return;
+        var problems = new List<string>();
+        var from = new DateOnly(academicYear, 1, 1);
+        var to = new DateOnly(academicYear + 1, 3, 31);
+        foreach (var e in dated.Where(e => e.EvaluationDate < from || e.EvaluationDate > to))
+            problems.Add($"«{e.Name}» ({Format(e.EvaluationDate!.Value)}) está fuera del ciclo {academicYear} (del 01/01/{academicYear} al 31/03/{academicYear + 1}).");
+        var firstRegular = dated.Where(e => !e.IsRecovery).Select(e => e.EvaluationDate!.Value).DefaultIfEmpty().Min();
+        if (firstRegular != default)
+            foreach (var e in dated.Where(e => e.IsRecovery && e.EvaluationDate < firstRegular))
+                problems.Add($"«{e.Name}» ({Format(e.EvaluationDate!.Value)}) es anterior a la primera instancia regular ({Format(firstRegular)}).");
+        foreach (var iefi in dated.Where(IsIefi))
+        {
+            var later = dated.Where(e => e != iefi && !IsIefi(e) && e.EvaluationDate > iefi.EvaluationDate).Select(e => e.Name).ToArray();
+            if (later.Length > 0)
+                problems.Add($"«{iefi.Name}» ({Format(iefi.EvaluationDate!.Value)}) es la instancia final y no puede ser anterior a {string.Join(", ", later.Select(n => $"«{n}»"))}.");
+        }
+        if (problems.Count > 0)
+            throw new InvalidOperationException("Revise las fechas de la planilla: " + string.Join(" ", problems));
+    }
+
+    private static bool IsIefi(GradebookEvaluation evaluation) =>
+        evaluation.Name.Contains("IEFI", StringComparison.OrdinalIgnoreCase);
+
+    private static string Format(DateOnly date) => date.ToString("dd/MM/yyyy");
+
+    /// <summary>
+    /// Un recuperatorio corresponde solo a quien desaprobó o faltó: el N.º recuperatorio exige al menos
+    /// N instancias regulares desaprobadas (nota ≤ 4 sobre 10) o ausentes. Recibe, por instancia regular,
+    /// la nota vigente del alumno (después de aplicar lo que se está guardando).
+    /// </summary>
+    public static bool IsRecoveryAllowed(int recoveryPosition, IEnumerable<(bool HasScore, bool IsAbsent, decimal Score, decimal MaximumScore)> regularGrades)
+    {
+        var failed = regularGrades.Count(g => g.IsAbsent || (g.HasScore && g.MaximumScore > 0 && g.Score / g.MaximumScore * 10m <= InstancePassThreshold));
+        return failed >= recoveryPosition;
+    }
+
     public void EnsureCanApprove(Gradebook gradebook)
     {
         if (gradebook.Status != GradebookStatus.Submitted)

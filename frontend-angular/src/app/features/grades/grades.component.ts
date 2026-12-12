@@ -14,7 +14,7 @@ import { ProfileData, UserService } from '../../core/services/user.service';
 import { GradebookExam, Gradebook, GradebookService, GradebookDetail, GradebookEvaluation, GradebookStudent, SaveGradeEntryInput, StudentPublishedGradebook } from '../../core/services/gradebook.service';
 import { EvaluationSetupDialogComponent, EvaluationSetupDialogData } from './evaluation-setup-dialog/evaluation-setup-dialog.component';
 import { GradebookEvaluationLayoutInput } from '../../core/services/gradebook.service';
-import { courseDisplayName, mostFrequentId } from '../../core/utils/academic-labels';
+import { courseDisplayName, mostFrequentId, periodLabel } from '../../core/utils/academic-labels';
 import { downloadExcel, normalizeHeader, readExcelRows } from '../../core/utils/excel';
 import { GradebookActionDialogComponent } from './gradebook-action-dialog.component';
 
@@ -328,6 +328,11 @@ export class GradesComponent implements OnInit {
     if (this.selectedProfessorCourse) this.onCourseChange();
   }
 
+  /** Período de la planilla para el encabezado ("1.er cuatrimestre", "2.º cuatrimestre"). */
+  periodOf(semester: number | null | undefined): string {
+    return semester ? periodLabel(semester) : '';
+  }
+
   professorCourseLabel(course: ProfessorCourseOption): string {
     const name = courseDisplayName(course.courseName, course.semester, course.isAnnual);
     return course.section ? name : `${name} · Sin sección docente`;
@@ -355,7 +360,23 @@ export class GradesComponent implements OnInit {
   isRecoveryEnabled(row: EditableRow, evaluation: GradebookEvaluation): boolean {
     if (!evaluation.isRecovery) return true;
     const grade = row.editableGrades[evaluation.id];
+    // Si ya tiene nota queda editable, para poder corregirla o quitarla (ver isRecoveryNotAllowed).
     if (grade?.score != null || grade?.isAbsent || grade?.invalidText != null) return true;
+    return this.recoveryCorresponds(row, evaluation);
+  }
+
+  /**
+   * Nota de recuperatorio cargada a un alumno al que no le corresponde (aprobó las instancias o no
+   * desaprobó suficientes): se marca en rojo y el servidor no la acepta al guardarla.
+   */
+  isRecoveryNotAllowed(row: EditableRow, evaluation: GradebookEvaluation): boolean {
+    if (!evaluation.isRecovery) return false;
+    const grade = row.editableGrades[evaluation.id];
+    const hasValue = grade?.score != null || !!grade?.isAbsent;
+    return hasValue && !this.recoveryCorresponds(row, evaluation);
+  }
+
+  private recoveryCorresponds(row: EditableRow, evaluation: GradebookEvaluation): boolean {
     const recoveries = this.evaluationGroups.map(g => g.evaluation).filter(e => e.isRecovery);
     const position = recoveries.findIndex(e => e.id === evaluation.id) + 1;
     const failed = this.evaluationGroups.map(g => g.evaluation).filter(e => !e.isRecovery).filter(e => {
@@ -449,7 +470,8 @@ export class GradesComponent implements OnInit {
           courseCode: course.courseCode,
           courseName: course.courseName,
           yearNumber: course.yearNumber,
-          semester: course.semester,
+          // El cuatrimestre es el de la comisión: la misma materia puede dictarse en los dos.
+          semester: section.semester ?? course.semester,
           isAnnual: course.isAnnual,
           section
         });
