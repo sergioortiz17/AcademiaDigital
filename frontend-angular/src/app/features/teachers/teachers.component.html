@@ -95,11 +95,12 @@
               <td class="subject-cell">{{ a.courseName }}</td>
               <td>{{ a.positionType }}</td>
               <td>{{ a.divisionName || a.divisionCode }}</td>
-              <td>{{ divisionShift(a.divisionId) }}</td>
-              <td>{{ careerYearLabelForCourse(a.courseId) }}</td>
-              <td></td>
-              <td></td>
-              <td></td>
+              <td>{{ a.shift || divisionShift(a.divisionId) || 'Sin datos' }}</td>
+              <td>{{ careerYearLabelForCourse(a.courseId) || 'Sin datos' }}</td>
+              <!-- El sistema todavía no guarda días ni horarios de cursada. -->
+              <td class="no-data">Sin horario asignado</td>
+              <td class="no-data">Sin horario asignado</td>
+              <td>{{ a.enrolledCount ?? 'Sin datos' }}</td>
             </tr>
 
             <tr *ngIf="!isLoading && !isStudyPlanLoading && filteredAssignments.length === 0">
@@ -148,7 +149,8 @@
               </td>
               <td>{{ careerDuration != null ? careerDuration + ' años' : '' }}</td>
               <td>{{ careerYearLabel(subject.yearNumber) }}</td>
-              <td></td>
+              <!-- El plan de estudios no informa horas de cátedra. -->
+              <td class="no-data">No informado</td>
               <td>{{ subject.workloadHours }}</td>
               <td>{{ selectedStudyPlan?.name }}</td>
             </tr>

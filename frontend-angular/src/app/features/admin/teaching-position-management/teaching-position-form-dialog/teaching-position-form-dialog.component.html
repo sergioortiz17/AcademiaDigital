@@ -25,10 +25,14 @@
       <mat-select [(ngModel)]="commissionId" [disabled]="!selectedCareerId || commissions.length === 0">
         <mat-option *ngFor="let c of commissions" [value]="c.id">{{ c.name }} ({{ c.shift }})</mat-option>
       </mat-select>
-      <mat-hint *ngIf="selectedCareerId && commissions.length === 0" class="warn-hint">
-        Esta carrera no tiene cursos creados. Creá uno en "Cursos" antes de crear la comisión.
-      </mat-hint>
     </mat-form-field>
+    <!-- Sin cursos: acceso directo para crearlo, en lugar de obligar a cancelar a ciegas. -->
+    <div class="no-courses" *ngIf="selectedCareerId && commissions.length === 0">
+      <span>Esta carrera todavía no tiene cursos. Antes de crear la comisión hay que crear el curso (año y turno).</span>
+      <button mat-stroked-button color="primary" type="button" (click)="goToCreateCourse()">
+        <mat-icon>add</mat-icon> Crear un curso
+      </button>
+    </div>
   </ng-container>
 
   <ng-template #readonlyOffer>

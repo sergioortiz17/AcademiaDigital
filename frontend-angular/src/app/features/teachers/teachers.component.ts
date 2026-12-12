@@ -23,6 +23,8 @@ interface TeacherTableAssignment {
   positionType: string;
   isCurrent: boolean;
   careerId: number | null;
+  shift: string | null;
+  enrolledCount: number | null;
 }
 
 @Component({
@@ -52,7 +54,6 @@ export class TeachersComponent implements OnInit {
   errorMsg = '';
 
   searchTerm = '';
-  subjectSearchTerm = '';
   selectedCareerYear: number | null = null;
 
   constructor(
@@ -122,7 +123,9 @@ export class TeachersComponent implements OnInit {
             semester: assignment.semester,
             positionType: assignment.positionType,
             isCurrent: assignment.isCurrent,
-            careerId: assignment.careerId ?? null
+            careerId: assignment.careerId ?? null,
+            shift: assignment.shift ?? null,
+            enrolledCount: assignment.enrolledCount ?? null
           }));
           this.selectTeacherCareer();
           this.cdr.detectChanges();
@@ -176,7 +179,9 @@ export class TeachersComponent implements OnInit {
       semester: position.semester,
       positionType: position.positionType,
       isCurrent: position.isActive,
-      careerId: null
+      careerId: null,
+      shift: position.shift ?? null,
+      enrolledCount: position.enrolledCount ?? null
     };
   }
 
@@ -360,7 +365,7 @@ export class TeachersComponent implements OnInit {
   get assignedSubjects(): StudyPlanCourse[] {
     if (!this.staffView && this.userRole !== UserRole.Profesor) return [];
 
-    const term = this.subjectSearchTerm.trim().toLowerCase();
+    const term = this.searchTerm.trim().toLowerCase(); // un solo buscador para las dos pestañas
     const assignedCourseIds = this.userRole === UserRole.Profesor
       ? new Set(this.assignments
         .filter(assignment => assignment.isCurrent)

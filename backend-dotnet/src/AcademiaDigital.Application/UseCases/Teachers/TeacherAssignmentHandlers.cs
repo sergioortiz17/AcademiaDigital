@@ -45,7 +45,9 @@ public sealed record TeacherAssignmentDto(
     DateTime CreatedAt,
     DateTime? EndedAt,
     int? CareerId = null,
-    bool IsAnnual = false);
+    bool IsAnnual = false,
+    string? Shift = null,
+    int? EnrolledCount = null);
 
 public sealed class GetTeacherAssignmentsQueryHandler(
     ITeacherRepository teacherRepository,
@@ -65,7 +67,8 @@ public sealed class GetTeacherAssignmentsQueryHandler(
 
 public sealed class GetMyTeacherAssignmentsQueryHandler(
     ITeacherRepository teacherRepository,
-    ITeacherAssignmentRepository assignmentRepository)
+    ITeacherAssignmentRepository assignmentRepository,
+    ICourseSectionRepository? sectionRepository = null)
 {
     public async Task<IReadOnlyList<TeacherAssignmentDto>> Handle(
         GetMyTeacherAssignmentsQuery query,
@@ -73,8 +76,14 @@ public sealed class GetMyTeacherAssignmentsQueryHandler(
     {
         var teacher = await teacherRepository.FindByUserIdAsync(query.UserId, ct)
             ?? throw new KeyNotFoundException("Perfil de docente no encontrado.");
-        return (await assignmentRepository.GetByTeacherAsync(teacher.Id, query.IncludeEnded, ct))
-            .Select(TeacherAssignmentMapper.Map)
+        var assignments = await assignmentRepository.GetByTeacherAsync(teacher.Id, query.IncludeEnded, ct);
+        // "Mis asignaciones" muestra cuántos alumnos hay inscriptos en cada comisión.
+        var enrolled = sectionRepository is null
+            ? new Dictionary<int, int>()
+            : await sectionRepository.CountEnrolledAsync(assignments.Select(a => a.CourseSection).DistinctBy(s => s.Id).ToArray(), ct);
+        return assignments
+            .Select(a => TeacherAssignmentMapper.Map(a) with
+                { EnrolledCount = enrolled.TryGetValue(a.CourseSectionId, out var count) ? count : sectionRepository is null ? null : 0 })
             .ToArray();
     }
 }
@@ -173,5 +182,6 @@ internal static class TeacherAssignmentMapper
         assignment.CreatedAt,
         assignment.EndedAt,
         assignment.CourseSection.Division?.CareerId,
-        assignment.CourseSection.IsAnnual);
+        assignment.CourseSection.IsAnnual,
+        assignment.CourseSection.Division?.Shift);
 }
