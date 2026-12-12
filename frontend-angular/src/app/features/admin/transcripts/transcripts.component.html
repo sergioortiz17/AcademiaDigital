@@ -15,7 +15,7 @@
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Buscar alumno</mat-label>
-        <input matInput [(ngModel)]="search" placeholder="Nombre, legajo o DNI">
+        <input matInput [(ngModel)]="search" [disabled]="!careerId" [placeholder]="careerId ? 'Nombre, legajo o DNI' : 'Elija una carrera para buscar alumnos'">
       </mat-form-field>
       <button type="button" class="student" *ngFor="let s of visibleStudents"
         [class.active]="transcript?.student?.studentId === s.id" (click)="open(s)">

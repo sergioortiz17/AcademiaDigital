@@ -38,7 +38,7 @@ const MENU_PROFESOR: MenuItem[] = [
   { id: 'calendar',    title: 'Calendario',       url: '/app/calendar',          icon: 'calendar_month' },
   { id: 'certificates', title: 'Certificados',    url: '/app/certificates',      icon: 'military_tech' },
   { id: 'my-assignments', title: 'Mis asignaciones', url: '/app/teachers',       icon: 'assignment_ind' },
-  { id: 'students',    title: 'Alumnos',          url: '/app/admin/students-condition', icon: 'groups' },
+  { id: 'students',    title: 'Alumnos',          url: '/app/students', icon: 'groups' },
   //cambiar por Registro
 ];
 

@@ -31,6 +31,9 @@ interface StudentRow {
   cells: Record<number, ReadonlyCell>;
 }
 
+/** Estados de asistencia en español para el CSV. */
+const STATUS_ES: Record<string, string> = { Present: 'Presente', Absent: 'Ausente', Late: 'Tarde', Justified: 'Justificado' };
+
 @Component({
   selector: 'app-attendance-management',
   templateUrl: './attendance-management.component.html',
@@ -354,7 +357,7 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
     const lines = [header.join(',')];
 
     for (const row of this.filteredRows) {
-      const cells = this.visibleSessions.map(s => row.cells[s.id]?.status ?? '');
+      const cells = this.visibleSessions.map(s => STATUS_ES[row.cells[s.id]?.status ?? ''] ?? row.cells[s.id]?.status ?? '');
       lines.push([row.studentName, row.legajoNumber, ...cells, `${this.attendancePercentage(row) ?? ''}%`].join(','));
     }
 

@@ -84,7 +84,8 @@
   </ng-container>
 
   <div class="dashboard-grid">
-    <mat-card class="main-panel">
+    <!-- Carrusel de anuncios: solo si hay alguno vigente. -->
+    <mat-card class="main-panel" *ngIf="carouselItems.length > 0">
       <mat-card-content>
         <div *ngFor="let item of carouselItems; let i = index" [hidden]="activeSlide !== i">
           <h3 class="carousel-title">{{ item.title }}</h3>

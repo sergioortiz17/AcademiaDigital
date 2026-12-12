@@ -60,7 +60,7 @@
       <button type="button" class="text-link" [disabled]="!newCourseId" (click)="add()">Agregar</button>
       <button type="button" class="text-link" (click)="adding = false">Cancelar</button>
     </div>
-    <div class="submit-area"><button type="submit" class="send-button" [disabled]="!planId || loading || !dirty">GUARDAR</button>
+    <div class="submit-area"><button type="submit" class="send-button" [disabled]="!planId || loading || !dirty" title="El formulario todavía no se publica para los alumnos">GUARDAR BORRADOR EN ESTE NAVEGADOR</button>
       <button *ngIf="dirty" type="button" class="text-link cancel-edit" (click)="cancel()">Cancelar cambios</button></div>
   </form>
 </div>

@@ -75,7 +75,6 @@ import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
     GradebookManagementComponent,
     ReopenGradebookDialogComponent,
     AdminApproveDialogComponent,
-    StudentsConditionComponent,
     ApproveReasonDialogComponent,
     ApprovalRulesComponent,
     StudyPlanImportComponent,
@@ -87,6 +86,6 @@ import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
     CommissionManagementComponent,
     CommissionFormDialogComponent
   ],
-  imports: [TourAnchorMatMenuDirective, CommonModule, FormsModule, MaterialModule, AdminRoutingModule, ReactiveFormsModule, NgxMatSelectSearchModule, DragDropModule],
+  imports: [StudentsConditionComponent, TourAnchorMatMenuDirective, CommonModule, FormsModule, MaterialModule, AdminRoutingModule, ReactiveFormsModule, NgxMatSelectSearchModule, DragDropModule],
 })
 export class AdminModule {}

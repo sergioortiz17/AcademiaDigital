@@ -159,7 +159,12 @@ export class ApplicantsManagementComponent implements OnInit, OnDestroy {
 
   approveSelected(): void {
     if (this.selected.size === 0) return;
-    this.confirmAndApprove([...this.selected], `${this.selected.size} aspirante(s)`);
+    // Con uno solo se muestra su nombre; con varios, los nombres (hasta 5) y cuántos más quedan.
+    const chosen = this.applicants.filter(a => this.selected.has(a.id)).map(a => `${a.username} ${a.lastName}`.trim());
+    const label = this.selected.size === 1 && chosen.length === 1
+      ? chosen[0]
+      : `${this.selected.size} aspirantes${chosen.length ? ': ' + chosen.slice(0, 5).join(', ') + (this.selected.size > 5 ? '…' : '') : ''}`;
+    this.confirmAndApprove([...this.selected], label);
   }
 
   load(): void {

@@ -18,11 +18,22 @@ export class DashboardComponent implements OnInit, OnDestroy {
   userRole$: Observable<UserRole | null>;
   UserRole = UserRole;
 
-  carouselItems = [
-    { title: 'Nueva convocatoria a becas', description: 'Postulate antes del 15 de noviembre para acceder a las becas academicas 2025.' },
-    { title: 'Jornadas de Innovacion Educativa', description: 'Participa de los talleres de tecnologia aplicada a la ensenanza.' },
-    { title: 'Inscripciones abiertas 2025', description: 'Ya podes registrarte para el ciclo lectivo 2025 desde el portal de alumnos.' }
+  /**
+   * Anuncios del carrusel. Cada uno puede tener fecha de vencimiento (validUntil, AAAA-MM-DD,
+   * inclusive): los vencidos no se muestran y, si no queda ninguno vigente, el carrusel se oculta.
+   */
+  private readonly allCarouselItems: { title: string; description: string; validUntil?: string }[] = [
+    { title: 'Nueva convocatoria a becas', description: 'Postúlese antes del 15 de noviembre para acceder a las becas académicas 2025.', validUntil: '2025-11-15' },
+    { title: 'Jornadas de Innovación Educativa', description: 'Participe de los talleres de tecnología aplicada a la enseñanza.' },
+    { title: 'Inscripciones abiertas 2025', description: 'Ya puede registrarse para el ciclo lectivo 2025 desde el portal de alumnos.', validUntil: '2025-12-31' }
   ];
+
+  readonly carouselItems = this.allCarouselItems.filter(item => {
+    if (!item.validUntil) return true;
+    const today = new Date();
+    const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    return todayIso <= item.validUntil;
+  });
 
   activeSlide = 0;
   private slideInterval: any;
@@ -53,6 +64,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   startCarousel(): void {
+    if (this.carouselItems.length < 2) return; // sin anuncios o con uno solo no hace falta rotar
     this.slideInterval = setInterval(() => {
       this.activeSlide = (this.activeSlide + 1) % this.carouselItems.length;
       this.cdr.markForCheck();
