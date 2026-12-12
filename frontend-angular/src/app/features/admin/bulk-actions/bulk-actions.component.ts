@@ -37,6 +37,8 @@ export class BulkActionsComponent implements OnInit {
 
   // --- Inscripción de un curso ---
   enrollCareerId: number | null = null;
+  /** Curso que llega desde "Asignar curso a alumnos" (?divisionId=). */
+  private presetDivisionId: number | null = null;
   divisions: CareerDivision[] = [];
   divisionId: number | null = null;
   semester = 1;
@@ -60,6 +62,7 @@ export class BulkActionsComponent implements OnInit {
     const query = this.route.snapshot.queryParamMap;
     this.mode = query.get('accion') === 'inscribir-division' ? 'enroll' : 'all';
     const presetCareerId = Number(query.get('careerId')) || null;
+    this.presetDivisionId = Number(query.get('divisionId')) || null;
     this.careerService.getCareers().subscribe(careers => {
       this.careers = careers;
       if (this.mode === 'enroll' && presetCareerId && careers.some(c => c.id === presetCareerId)) {
@@ -149,6 +152,8 @@ export class BulkActionsComponent implements OnInit {
     this.careerService.getDivisions(this.enrollCareerId).subscribe(divisions => {
       this.divisions = divisions.filter(d => d.isActive)
         .sort((a, b) => b.academicYear - a.academicYear || a.yearNumber - b.yearNumber || a.name.localeCompare(b.name));
+      if (this.presetDivisionId && this.divisions.some(d => d.id === this.presetDivisionId)) this.divisionId = this.presetDivisionId;
+      this.presetDivisionId = null;
       this.cdr.markForCheck();
     });
   }

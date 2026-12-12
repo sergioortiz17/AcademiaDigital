@@ -22,7 +22,10 @@ public sealed class StudentManagementService(Persistence.AppDbContext db) : IStu
         StudentStatus? status, int? academicYear, int? commissionId, int page, int pageSize, CancellationToken ct)
     {
         ValidatePage(ref page, ref pageSize);
-        var query = db.Students.AsNoTracking().Include(x => x.User).Include(x => x.Career).AsQueryable();
+        // Solo cuentas con rol de alumno: una docente con una ficha de alumno vieja no se lista
+        // ni se puede asignar a un curso como alumna.
+        var query = db.Students.AsNoTracking().Include(x => x.User).Include(x => x.Career)
+            .Where(x => x.User.Role == AcademiaDigital.Domain.Enums.UserRole.Alumno).AsQueryable();
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
@@ -238,7 +241,9 @@ public sealed class StudentManagementService(Persistence.AppDbContext db) : IStu
                 commission.AcademicYear != r.AcademicYear || commission.YearNumber != r.YearNumber)
                 throw new InvalidOperationException("La carrera, el plan, la comisión y el ciclo académico son incompatibles.");
             var current = await db.StudentAcademicAssignments.Where(x => x.StudentCareerId == membership.Id && x.IsCurrent).ToListAsync(ct);
+            var previousDivisionIds = current.Where(x => x.DivisionId != null).Select(x => x.DivisionId!.Value).ToArray();
             foreach (var x in current) { x.IsCurrent = false; x.EndedAt = DateTime.UtcNow; }
+            await MoveEnrollmentsToDivisionAsync(membership.Id, previousDivisionIds, r.DivisionId, r.AcademicYear, ct);
             var plans = await db.StudentStudyPlans.Where(x => x.StudentCareerId == membership.Id && x.IsCurrent).ToListAsync(ct);
             foreach (var x in plans) { x.IsCurrent = false; x.EndedAt = DateTime.UtcNow; }
             var assignment = new StudentAcademicAssignment { StudentId = studentId, StudentCareerId = membership.Id,
@@ -251,6 +256,30 @@ public sealed class StudentManagementService(Persistence.AppDbContext db) : IStu
             assignment.Division = commission;
             return Map(assignment);
         }, ct);
+    }
+
+    /// <summary>
+    /// Al cambiar a un alumno de curso, sus inscripciones del ciclo que estaban en comisiones del
+    /// curso anterior pasan a la comisión de la misma materia en el curso nuevo (o quedan sin
+    /// comisión si el curso nuevo no la tiene). Sin esto, el alumno seguía en las listas del curso
+    /// de origen y no aparecía en las del nuevo. Las de otros cursos (recursantes) no se tocan.
+    /// </summary>
+    private async Task MoveEnrollmentsToDivisionAsync(long studentCareerId, int[] previousDivisionIds, int newDivisionId, int academicYear, CancellationToken ct)
+    {
+        if (previousDivisionIds.Length == 0 || previousDivisionIds.All(id => id == newDivisionId)) return;
+        var enrollments = await db.Enrollments
+            .Where(e => e.StudentCareerId == studentCareerId && e.AcademicYear == academicYear
+                && e.Status == EnrollmentStatus.Enrolled && e.CourseSectionId != null
+                && db.CourseSections.Any(s => s.Id == e.CourseSectionId && s.DivisionId != null && previousDivisionIds.Contains(s.DivisionId.Value)))
+            .ToListAsync(ct);
+        if (enrollments.Count == 0) return;
+        var courseIds = enrollments.Select(e => e.CourseId).Distinct().ToArray();
+        var sections = await db.CourseSections.AsNoTracking()
+            .Where(s => s.DivisionId == newDivisionId && s.AcademicYear == academicYear && s.IsActive && courseIds.Contains(s.CourseId))
+            .Select(s => new { s.Id, s.CourseId, s.Semester })
+            .ToListAsync(ct);
+        foreach (var e in enrollments)
+            e.CourseSectionId = sections.FirstOrDefault(s => s.CourseId == e.CourseId && s.Semester == e.Semester)?.Id;
     }
 
     public async Task<IReadOnlyList<AcademicAssignmentDto>> GetAssignmentsAsync(long id, int? year, CancellationToken ct)

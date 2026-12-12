@@ -1,14 +1,27 @@
 <div class="assign-page">
   <h1 tourAnchor="admin.student-courses">Asignar curso a alumnos</h1>
   <p class="subtitle">
-    Elige la carrera y el curso, marca los alumnos y asígnalos de una vez. El plan de estudios,
+    Elija la carrera y el curso, marque los alumnos y asígnelos de una vez. El plan de estudios,
     el año académico y el año de la carrera se toman del plan vigente de cada alumno y del curso.
-    La inscripción a materias no asigna el curso: un mismo año puede tener varios cursos
-    (por ejemplo, una por turno), y aquí se decide en cuál cursa cada alumno.
+    Un mismo año puede tener varios cursos (por ejemplo, uno por turno): aquí se decide en cuál cursa cada alumno.
   </p>
+  <div class="msg msg--info notice">
+    <mat-icon>info</mat-icon>
+    <span><strong>Asignar un curso no inscribe a los alumnos en sus materias.</strong> Para que aparezcan en las
+      planillas de los docentes, después use <em>Alumnos → Acciones masivas → Inscribir un curso en sus materias</em>,
+      o el botón que aparece al terminar la asignación.</span>
+  </div>
 
   <div *ngIf="errorMsg" class="msg msg--error"><mat-icon>error</mat-icon> {{ errorMsg }}</div>
-  <div *ngIf="successMsg" class="msg msg--success"><mat-icon>check_circle</mat-icon> {{ successMsg }}</div>
+  <div *ngIf="successMsg" class="msg msg--success">
+    <mat-icon>check_circle</mat-icon>
+    <span>{{ successMsg }}</span>
+    <a *ngIf="lastAssignedDivisionId" mat-stroked-button color="primary" class="enroll-next"
+      routerLink="/app/admin/bulk-actions"
+      [queryParams]="{ accion: 'inscribir-division', careerId: selectedCareerId, divisionId: lastAssignedDivisionId }">
+      <mat-icon>playlist_add_check</mat-icon> Inscribir este curso en sus materias
+    </a>
+  </div>
   <div *ngIf="failures.length" class="msg msg--error msg--list">
     <mat-icon>warning</mat-icon>
     <div>

@@ -87,8 +87,21 @@
       <mat-icon>how_to_reg</mat-icon> Inscribir curso
     </button>
     <ng-container *ngIf="enrollResult as r">
-      <p class="result">{{ r.students }} alumno(s): {{ r.created }} inscripción(es) nuevas, {{ r.alreadyEnrolled }} ya existían.</p>
+      <p class="result">{{ r.students }} alumno(s): {{ r.created }} inscripción(es) nuevas, {{ r.alreadyEnrolled }} ya existían<ng-container *ngIf="r.moved">, {{ r.moved }} pasadas a este curso desde otro</ng-container>.</p>
       <p class="courses">Materias: {{ r.courses.join(', ') }}.</p>
+      <!-- Detalle por alumno: quiénes fueron y qué pasó con cada materia. -->
+      <table class="enroll-detail" *ngIf="r.details?.length">
+        <thead><tr><th>Alumno</th><th>Legajo</th><th>Inscripciones nuevas</th><th>Ya inscripto</th><th>Pasadas a este curso</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let d of r.details">
+            <td>{{ d.fullName }}</td>
+            <td>{{ d.legajo || '—' }}</td>
+            <td>{{ d.created.length ? d.created.join(', ') : '—' }}</td>
+            <td>{{ d.alreadyEnrolled.length ? d.alreadyEnrolled.join(', ') : '—' }}</td>
+            <td>{{ d.moved.length ? d.moved.join(', ') : '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
     </ng-container>
   </mat-card>
 </div>

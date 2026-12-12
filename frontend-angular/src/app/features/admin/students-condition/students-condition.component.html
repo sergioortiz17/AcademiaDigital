@@ -19,9 +19,11 @@
           </mat-select>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="search-field" *ngIf="loadedOnce">
+        <!-- Visible desde el inicio; busca dentro de los alumnos de la materia elegida. -->
+        <mat-form-field appearance="outline" class="search-field">
           <mat-label>Buscar por nombre o legajo</mat-label>
-          <input matInput [(ngModel)]="searchTerm">
+          <input matInput [(ngModel)]="searchTerm" [disabled]="selectedKey == null"
+            [placeholder]="selectedKey == null ? 'Elija primero una materia' : ''">
           <mat-icon matSuffix>search</mat-icon>
         </mat-form-field>
 
@@ -48,12 +50,12 @@
 
       <div class="empty-state" *ngIf="!isLoading && subjectOptions.length === 0">
         <mat-icon>menu_book</mat-icon>
-        <p>No tienes materias asignadas todavía.</p>
+        <p>No hay materias asignadas todavía.</p>
       </div>
 
       <div class="empty-state" *ngIf="!isLoading && subjectOptions.length > 0 && selectedKey == null">
         <mat-icon>filter_list</mat-icon>
-        <p>Elegí una materia para ver la condición de sus alumnos.</p>
+        <p>Elija una materia para ver la condición de sus alumnos y buscarlos por nombre o legajo.</p>
       </div>
 
       <ng-container *ngIf="!isLoading && loadedOnce && selectedKey != null">
