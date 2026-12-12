@@ -303,6 +303,9 @@ builder.Services.AddRateLimiter(options =>
 });
 
 // ── Controllers ───────────────────────────────────────────────────────────────
+// Tesorería: el backend reenvía al servicio de Finanzas por la red interna (TreasuryController).
+builder.Services.AddHttpClient("finance-gateway", client => client.Timeout = TimeSpan.FromSeconds(15));
+
 builder.Services.AddControllers()
     // Errores de validación en español y sin detalles internos (ver SpanishValidationResponse).
     .ConfigureApiBehaviorOptions(options =>

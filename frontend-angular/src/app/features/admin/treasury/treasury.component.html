@@ -1,0 +1,283 @@
+<div class="treasury-wrap">
+  <h1>Tesorería</h1>
+  <p class="intro">Cuotas, pagos y comprobantes de los alumnos. Primero cargue los conceptos, sus aranceles y un plan de cobro; después genere las cuotas de cada alumno y registre sus pagos.</p>
+
+  @if (loadError()) {
+    <div class="msg--error"><mat-icon>error_outline</mat-icon> {{ loadError() }}
+      <button mat-button (click)="loadCatalogs()">Reintentar</button></div>
+  }
+
+  <mat-tab-group animationDuration="0ms">
+    <!-- ── Cuenta del alumno ───────────────────────────────────── -->
+    <mat-tab label="Cuenta del alumno">
+      <div class="tab-body">
+        @if (!student()) {
+          <mat-form-field appearance="outline" class="search">
+            <mat-label>Buscar alumno (nombre, apellido o DNI)</mat-label>
+            <input matInput [(ngModel)]="search" (ngModelChange)="onSearch($event)" autocomplete="off">
+            <mat-icon matSuffix>search</mat-icon>
+          </mat-form-field>
+          @if (results().length) {
+            <mat-nav-list class="results">
+              @for (s of results(); track s.id) {
+                <a mat-list-item (click)="selectStudent(s)">
+                  <span matListItemTitle>{{ s.fullName }}</span>
+                  <span matListItemLine>DNI {{ s.dni || '—' }} · Legajo {{ s.legajoNumber }} · {{ s.careerName }}</span>
+                </a>
+              }
+            </mat-nav-list>
+          } @else if (search.trim().length >= 2) {
+            <p class="hint">No hay alumnos que coincidan con la búsqueda.</p>
+          } @else {
+            <p class="hint">Escriba al menos 2 letras o números para buscar.</p>
+          }
+        } @else {
+          <mat-card class="student-card">
+            <div class="student-head">
+              <div>
+                <h2>{{ student()!.fullName }}</h2>
+                <p>DNI {{ student()!.dni || '—' }} · Legajo {{ student()!.legajoNumber }} · {{ student()!.careerName }}</p>
+              </div>
+              <button mat-stroked-button (click)="clearStudent()"><mat-icon>swap_horiz</mat-icon> Cambiar de alumno</button>
+            </div>
+            @if (summary(); as sum) {
+              <div class="kpis">
+                <div class="kpi"><span>Saldo adeudado</span><strong>{{ money(sum.totalOwed) }}</strong></div>
+                <div class="kpi" [class.warn]="sum.overdueCount > 0"><span>Cuotas vencidas</span><strong>{{ sum.overdueCount }}</strong></div>
+              </div>
+            }
+          </mat-card>
+
+          <h3 class="section-title">Cuotas</h3>
+          @if (!debts().length) {
+            <p class="hint">El alumno todavía no tiene cuotas. Genérelas con un plan de cobro:</p>
+          }
+          <div class="generate">
+            <mat-form-field appearance="outline">
+              <mat-label>Carrera del alumno</mat-label>
+              <mat-select [(ngModel)]="generate.studentCareerId" (selectionChange)="generate.billingPlanId = null">
+                @for (c of studentCareers(); track c.studentCareerId) {
+                  <mat-option [value]="c.studentCareerId">{{ c.careerName }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Plan de cobro</mat-label>
+              <mat-select [(ngModel)]="generate.billingPlanId" [disabled]="!generate.studentCareerId">
+                @for (p of plansForStudent(); track p.id) {
+                  <mat-option [value]="p.id">{{ p.name }} ({{ p.academicYear }}, {{ p.items.length }} cuota/s)</mat-option>
+                }
+              </mat-select>
+              @if (generate.studentCareerId && !plansForStudent().length) {
+                <mat-hint>No hay planes para esta carrera. Créelo en «Planes de cobro».</mat-hint>
+              }
+            </mat-form-field>
+            <button mat-flat-button color="primary" [disabled]="!generate.billingPlanId || busy()" (click)="generateDebts()">
+              <mat-icon>playlist_add</mat-icon> Generar cuotas
+            </button>
+          </div>
+
+          @if (debts().length) {
+            <div class="table-wrap">
+              <table class="grid">
+                <thead><tr>
+                  <th>Pagar</th><th>Concepto</th><th>Cuota</th><th>Vencimiento</th><th>Total</th><th>Pagado</th><th>Saldo</th><th>Estado</th><th>Importe a pagar</th>
+                </tr></thead>
+                <tbody>
+                  @for (d of debts(); track d.publicId) {
+                    <tr [class.overdue]="isOverdue(d)">
+                      <td><mat-checkbox [disabled]="!isPayable(d)" [checked]="toPay()[d.publicId] != null" (change)="toggleDebt(d, $event.checked)"></mat-checkbox></td>
+                      <td>{{ d.conceptName }}@if (d.appliedBenefitName) { <small class="benefit">({{ d.appliedBenefitName }})</small> }</td>
+                      <td>{{ d.installmentNumber }}</td>
+                      <td>{{ date(d.dueDate) }}@if (isOverdue(d)) { <span class="badge badge--warn">Vencida</span> }</td>
+                      <td>{{ money(d.totalAmount) }}</td>
+                      <td>{{ money(d.paidAmount) }}</td>
+                      <td>{{ money(d.outstandingAmount) }}</td>
+                      <td><span class="badge" [class]="'badge badge--' + d.status">{{ debtStatus[d.status] || d.status }}</span></td>
+                      <td>
+                        @if (toPay()[d.publicId] != null) {
+                          <input class="amount" type="number" min="0.01" step="0.01" [max]="d.outstandingAmount"
+                                 [ngModel]="toPay()[d.publicId]" (ngModelChange)="setAmount(d, $event)" aria-label="Importe a pagar">
+                          @if (amountError(d)) { <div class="field-error">{{ amountError(d) }}</div> }
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <mat-card class="pay-card">
+              <h3>Registrar pago</h3>
+              <div class="pay-form">
+                <mat-form-field appearance="outline">
+                  <mat-label>Medio de pago</mat-label>
+                  <mat-select [(ngModel)]="payment.paymentMethodId">
+                    @for (m of methods(); track m.id) { <mat-option [value]="m.id">{{ m.name }}</mat-option> }
+                  </mat-select>
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>Referencia (n.º de transferencia, opcional)</mat-label>
+                  <input matInput maxlength="100" [(ngModel)]="payment.externalReference">
+                </mat-form-field>
+                <mat-form-field appearance="outline" class="wide">
+                  <mat-label>Observaciones (opcional)</mat-label>
+                  <input matInput maxlength="500" [(ngModel)]="payment.notes">
+                </mat-form-field>
+              </div>
+              <div class="pay-actions">
+                <span class="total">Total a cobrar: <strong>{{ money(payTotal()) }}</strong></span>
+                <button mat-flat-button color="primary" [disabled]="!canPay()" (click)="registerPayment()">
+                  <mat-icon>point_of_sale</mat-icon> Registrar pago y emitir comprobante
+                </button>
+              </div>
+              @if (!payTotal()) { <p class="hint">Tilde las cuotas que paga el alumno; puede cambiar el importe para un pago parcial.</p> }
+            </mat-card>
+          }
+
+          <h3 class="section-title">Pagos y comprobantes</h3>
+          @if (!payments().length) {
+            <p class="hint">Todavía no hay pagos registrados.</p>
+          } @else {
+            <div class="table-wrap">
+              <table class="grid">
+                <thead><tr><th>Fecha</th><th>Medio</th><th>Importe</th><th>Estado</th><th>Referencia</th><th>Comprobante</th></tr></thead>
+                <tbody>
+                  @for (p of payments(); track p.publicId) {
+                    <tr>
+                      <td>{{ date(p.confirmedAt || p.createdAt) }}</td>
+                      <td>{{ p.method.name }}</td>
+                      <td>{{ money(p.amount) }}</td>
+                      <td>{{ paymentStatus[p.status] || p.status }}</td>
+                      <td>{{ p.externalReference || '—' }}</td>
+                      <td>
+                        @if (p.receipt) {
+                          <button mat-button color="primary" (click)="downloadReceipt(p)"><mat-icon>download</mat-icon> {{ p.receipt.receiptNumber }}</button>
+                        } @else { — }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+      </div>
+    </mat-tab>
+
+    <!-- ── Conceptos y aranceles ───────────────────────────────── -->
+    <mat-tab label="Conceptos y aranceles">
+      <div class="tab-body">
+        <h3 class="section-title">Conceptos</h3>
+        <p class="hint">Qué se cobra: por ejemplo «CUOTA» (cuota mensual) o «MATRICULA».</p>
+        <div class="inline-form">
+          <mat-form-field appearance="outline"><mat-label>Código</mat-label><input matInput maxlength="30" [(ngModel)]="conceptForm.code"></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Nombre</mat-label><input matInput maxlength="150" [(ngModel)]="conceptForm.name"></mat-form-field>
+          <mat-form-field appearance="outline" class="wide"><mat-label>Descripción (opcional)</mat-label><input matInput maxlength="500" [(ngModel)]="conceptForm.description"></mat-form-field>
+          <button mat-flat-button color="primary" [disabled]="conceptForm.code.trim().length < 2 || conceptForm.name.trim().length < 2" (click)="createConcept()">Agregar concepto</button>
+        </div>
+        @if (concepts().length) {
+          <table class="grid">
+            <thead><tr><th>Código</th><th>Nombre</th><th>Descripción</th><th>Estado</th></tr></thead>
+            <tbody>
+              @for (c of concepts(); track c.id) {
+                <tr><td>{{ c.code }}</td><td>{{ c.name }}</td><td>{{ c.description || '—' }}</td><td>{{ c.isActive ? 'Activo' : 'Inactivo' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+
+        <h3 class="section-title">Aranceles</h3>
+        <p class="hint">Cuánto vale cada concepto por carrera y año. El recargo se aplica a las cuotas que se generan ya vencidas.</p>
+        <div class="inline-form">
+          <mat-form-field appearance="outline">
+            <mat-label>Concepto</mat-label>
+            <mat-select [(ngModel)]="rateForm.conceptId">
+              @for (c of activeConcepts(); track c.id) { <mat-option [value]="c.id">{{ c.name }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Carrera</mat-label>
+            <mat-select [(ngModel)]="rateForm.careerId">
+              @for (c of careers(); track c.id) { <mat-option [value]="c.id">{{ c.name }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="narrow"><mat-label>Año</mat-label><input matInput type="number" min="2000" max="2200" [(ngModel)]="rateForm.academicYear"></mat-form-field>
+          <mat-form-field appearance="outline" class="narrow"><mat-label>Importe ($)</mat-label><input matInput type="number" min="0.01" step="0.01" [(ngModel)]="rateForm.amount"></mat-form-field>
+          <mat-form-field appearance="outline" class="narrow"><mat-label>Recargo (%)</mat-label><input matInput type="number" min="0" max="100" [(ngModel)]="rateForm.surchargePercentage"></mat-form-field>
+          <button mat-flat-button color="primary" [disabled]="!rateValid()" (click)="createRate()">Agregar arancel</button>
+        </div>
+        @if (rates().length) {
+          <table class="grid">
+            <thead><tr><th>Concepto</th><th>Carrera</th><th>Año</th><th>Importe</th><th>Recargo</th><th>Estado</th></tr></thead>
+            <tbody>
+              @for (r of rates(); track r.id) {
+                <tr><td>{{ conceptName(r.conceptId) }}</td><td>{{ careerName(r.careerId) }}</td><td>{{ r.academicYear }}</td>
+                  <td>{{ money(r.amount) }}</td><td>{{ r.surchargePercentage }} %</td><td>{{ r.isActive ? 'Vigente' : 'Inactivo' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </mat-tab>
+
+    <!-- ── Planes de cobro ─────────────────────────────────────── -->
+    <mat-tab label="Planes de cobro">
+      <div class="tab-body">
+        <p class="hint">Un plan define las cuotas de una carrera para un año (concepto, número de cuota y vencimiento). Con el plan se generan las cuotas de cada alumno.</p>
+        <mat-card class="plan-card">
+          <div class="inline-form">
+            <mat-form-field appearance="outline" class="wide"><mat-label>Nombre del plan</mat-label><input matInput maxlength="150" [(ngModel)]="planForm.name" placeholder="Cuotas 2027 - Desarrollo de Software"></mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Carrera</mat-label>
+              <mat-select [(ngModel)]="planForm.careerId">
+                @for (c of careers(); track c.id) { <mat-option [value]="c.id">{{ c.name }}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="narrow"><mat-label>Año</mat-label><input matInput type="number" min="2000" max="2200" [(ngModel)]="planForm.academicYear"></mat-form-field>
+          </div>
+          @for (item of planForm.items; track $index; let i = $index) {
+            <div class="inline-form plan-item">
+              <mat-form-field appearance="outline">
+                <mat-label>Concepto</mat-label>
+                <mat-select [(ngModel)]="item.conceptId">
+                  @for (c of activeConcepts(); track c.id) { <mat-option [value]="c.id">{{ c.name }}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="narrow"><mat-label>Cuota n.º</mat-label><input matInput type="number" min="1" [(ngModel)]="item.installmentNumber"></mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Vencimiento</mat-label>
+                <input matInput [matDatepicker]="dp" [(ngModel)]="item.dueDate" placeholder="DD/MM/AAAA">
+                <mat-datepicker-toggle matSuffix [for]="dp"></mat-datepicker-toggle>
+                <mat-datepicker #dp></mat-datepicker>
+              </mat-form-field>
+              <button mat-icon-button aria-label="Quitar cuota" [disabled]="planForm.items.length === 1" (click)="removePlanItem(i)"><mat-icon>delete</mat-icon></button>
+            </div>
+          }
+          <div class="actions">
+            <button mat-stroked-button (click)="addPlanItem()"><mat-icon>add</mat-icon> Agregar cuota</button>
+            <button mat-flat-button color="primary" [disabled]="!planValid()" (click)="createPlan()">Crear plan</button>
+          </div>
+          @if (missingRates().length) {
+            <p class="warn-text"><mat-icon>warning</mat-icon> Falta el arancel de {{ missingRates().join(', ') }} para esa carrera y año: sin él no se van a poder generar las cuotas.</p>
+          }
+        </mat-card>
+
+        @if (plans().length) {
+          <table class="grid">
+            <thead><tr><th>Plan</th><th>Carrera</th><th>Año</th><th>Cuotas</th><th>Estado</th></tr></thead>
+            <tbody>
+              @for (p of plans(); track p.id) {
+                <tr><td>{{ p.name }}</td><td>{{ careerName(p.careerId) }}</td><td>{{ p.academicYear }}</td>
+                  <td>@for (it of p.items; track it.id) { <div>{{ conceptName(it.conceptId) }} {{ it.installmentNumber }} · vence {{ date(it.dueDate) }}</div> }</td>
+                  <td>{{ p.isActive ? 'Activo' : 'Inactivo' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="hint">Todavía no hay planes de cobro.</p>
+        }
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+</div>

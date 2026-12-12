@@ -164,6 +164,12 @@ const routes: Routes = [
     canActivate: [RoleGuard],
     data: { roles: [UserRole.Admin], permission: 'ManageEnrollments' }
   },
+  {
+    path: 'treasury',
+    canActivate: [RoleGuard],
+    data: { roles: [UserRole.Admin], permission: 'ManageTreasury' },
+    loadComponent: () => import('./treasury/treasury.component').then(m => m.TreasuryComponent)
+  },
   { path: '', redirectTo: 'users', pathMatch: 'full' }
 ];
 

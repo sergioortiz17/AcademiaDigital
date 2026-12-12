@@ -26,5 +26,7 @@ public enum Permission
     /// <summary>Eventos institucionales del calendario.</summary>
     ManageCalendar,
     /// <summary>Reportes y exportaciones a Excel.</summary>
-    ViewReports
+    ViewReports,
+    /// <summary>Tesorería: cuotas, pagos y comprobantes (servicio de Finanzas).</summary>
+    ManageTreasury
 }

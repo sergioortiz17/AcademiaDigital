@@ -28,6 +28,7 @@ const MENU_ALUMNO: MenuItem[] = [
   { id: 'grades',       title: 'Calificaciones',  url: '/app/grades',            icon: 'grade' },
   { id: 'academic-history', title: 'Historial académico', url: '/app/academic-history', icon: 'history_edu' },
   { id: 'my-attendance', title: 'Asistencias',    url: '/app/attendance/me',     icon: 'fact_check' },
+  { id: 'my-payments',  title: 'Mis pagos',       url: '/app/my-payments',       icon: 'payments' },
 ];
 
 const MENU_PROFESOR: MenuItem[] = [
@@ -79,6 +80,7 @@ const MENU_ADMIN: MenuItem[] = [
     { id: 'exam-form', permission: 'ManageExams', title: 'Formulario de inscripción', url: '/app/admin/exam-form' },
     { id: 'exam-schedule', permission: 'ManageExams', title: 'Armar mesas automáticas', url: '/app/admin/exam-schedule' }
   ] },
+  { id: 'treasury', permission: 'ManageTreasury', title: 'Tesorería', url: '/app/admin/treasury', icon: 'account_balance' },
   { id: 'reports', permission: 'ViewReports', title: 'Reportes y Excel', url: '/app/admin/reports', icon: 'table_view' },
   { id: 'users', permission: 'ManageUsers', title: 'Gestión de Usuarios', url: '/app/admin/users', icon: 'manage_accounts' },
   { id: 'careers-admin', permission: 'ManageCareers', title: 'Gestión de Carreras', url: '/app/admin/careers', icon: 'school' },

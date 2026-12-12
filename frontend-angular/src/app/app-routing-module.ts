@@ -72,6 +72,12 @@ const routes: Routes = [
         loadComponent: () => import('./features/admin/students-condition/students-condition.component').then(m => m.StudentsConditionComponent)
       },
       {
+        path: 'my-payments',
+        canActivate: [RoleGuard],
+        data: { roles: [UserRole.Alumno] },
+        loadComponent: () => import('./features/my-payments/my-payments.component').then(m => m.MyPaymentsComponent)
+      },
+      {
         path: 'admin',
         loadChildren: () => import('./features/admin/admin.module').then(m => m.AdminModule)
       },

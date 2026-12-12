@@ -1,0 +1,34 @@
+.treasury-wrap { padding: 16px; h1 { color: #0d4f86; margin: 0 0 8px; } }
+.intro { color: #536575; margin: 0 0 12px; }
+.tab-body { padding: 16px 4px; }
+.hint { color: #6b7a88; margin: 4px 0 12px; }
+.msg--error { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; background: #fff3f0; color: #9d3222; margin-bottom: 12px; }
+.search { width: 100%; max-width: 520px; }
+.results { max-width: 620px; background: #fff; border: 1px solid #e3e8ed; border-radius: 8px; }
+.student-card { padding: 16px; margin-bottom: 8px; }
+.student-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;
+  h2 { margin: 0; color: #20384e; } p { margin: 4px 0 0; color: #536575; } }
+.kpis { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.kpi { background: #eef3f7; border-radius: 8px; padding: 8px 14px; display: flex; flex-direction: column;
+  span { color: #536575; font-size: 0.85rem; } strong { font-size: 1.25rem; color: #0d4f86; }
+  &.warn strong { color: #b3261e; } }
+.section-title { color: #0d4f86; margin: 20px 0 8px; font-size: 1.15rem; }
+.generate, .inline-form, .pay-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+  mat-form-field { flex: 1 1 200px; } .narrow { flex: 0 1 130px; } .wide { flex: 2 1 320px; } }
+.table-wrap { overflow-x: auto; }
+.grid { width: 100%; border-collapse: collapse; background: #fff; margin-bottom: 12px;
+  th, td { padding: 6px 10px; border-bottom: 1px solid #e3e8ed; text-align: left; vertical-align: middle; }
+  th { background: #eef3f7; color: #31536e; white-space: nowrap; }
+  tr.overdue td { background: #fff8f6; } }
+.amount { width: 110px; padding: 4px 6px; border: 1px solid #b8c4ce; border-radius: 4px; }
+.field-error { color: #b3261e; font-size: 0.8rem; }
+.benefit { color: #2e7d32; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.8rem; background: #e8eef3; color: #31536e; margin-left: 4px;
+  &.badge--Paid { background: #e5f4e7; color: #2e7d32; }
+  &.badge--PartiallyPaid { background: #fff4dc; color: #8a5a00; }
+  &.badge--Cancelled { background: #eee; color: #777; }
+  &.badge--warn { background: #fde7e4; color: #b3261e; } }
+.pay-card, .plan-card { padding: 16px; margin: 12px 0; h3 { margin: 0 0 8px; color: #20384e; } }
+.pay-actions, .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.total { font-size: 1.05rem; }
+.warn-text { display: flex; align-items: center; gap: 6px; color: #8a5a00; margin: 10px 0 0; }

@@ -28,7 +28,7 @@ public static class RolePermissions
             },
             [UserRole.Cooperadora] = new HashSet<Permission>
             {
-                Permission.ViewStudents, Permission.ViewReports
+                Permission.ViewStudents, Permission.ViewReports, Permission.ManageTreasury
             }
         };
 
