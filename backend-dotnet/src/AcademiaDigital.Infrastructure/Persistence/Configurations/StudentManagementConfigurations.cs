@@ -82,6 +82,21 @@ public class DocumentRequirementConfiguration : IEntityTypeConfiguration<Documen
     }
 }
 
+public class StudentDocumentStatusChangeConfiguration : IEntityTypeConfiguration<StudentDocumentStatusChange>
+{
+    public void Configure(EntityTypeBuilder<StudentDocumentStatusChange> b)
+    {
+        b.ToTable("StudentDocumentStatusChanges");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.FromStatus).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.ToStatus).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Reason).HasMaxLength(500);
+        b.HasIndex(x => x.StudentDocumentId);
+        b.HasOne(x => x.StudentDocument).WithMany().HasForeignKey(x => x.StudentDocumentId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(x => x.ChangedByUser).WithMany().HasForeignKey(x => x.ChangedByUserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 public class StudentDocumentConfiguration : IEntityTypeConfiguration<StudentDocument>
 {
     public void Configure(EntityTypeBuilder<StudentDocument> b)

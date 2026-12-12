@@ -1,12 +1,13 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import Swal from 'sweetalert2';
+import { MatDialog } from '@angular/material/dialog';
+import { StudentRecordDialogComponent } from '../student-record-dialog/student-record-dialog.component';
 import {
   AdmissionDocumentsService,
   StudentDocumentReviewItem,
   StudentDocumentStatus,
   documentStatusLabel,
-  saveBlob
-} from '../../../core/services/admission-documents.service';
+  saveBlob, StudentDocumentStatusChange } from '../../../core/services/admission-documents.service';
 
 /** Bandeja de Administración para revisar los requisitos de ingreso que suben los alumnos. */
 @Component({
@@ -23,6 +24,9 @@ export class StudentDocumentsReviewComponent implements OnInit {
   processingId: number | null = null;
   errorMsg = '';
   readonly statusLabel = documentStatusLabel;
+  /** Documento con el historial desplegado y los historiales ya cargados. */
+  openHistoryId: number | null = null;
+  history: Record<number, StudentDocumentStatusChange[]> = {};
   readonly statuses: { value: StudentDocumentStatus | null; label: string }[] = [
     { value: 'Submitted', label: 'En revisión' },
     { value: 'Approved', label: 'Aprobados' },
@@ -31,6 +35,7 @@ export class StudentDocumentsReviewComponent implements OnInit {
   ];
 
   constructor(
+    private readonly dialog: MatDialog,
     private readonly service: AdmissionDocumentsService,
     private readonly cdr: ChangeDetectorRef
   ) {}
@@ -93,7 +98,56 @@ export class StudentDocumentsReviewComponent implements OnInit {
     if (result.isConfirmed) this.review(item, 'Rejected', String(result.value).trim());
   }
 
-  private review(item: StudentDocumentReviewItem, status: 'Approved' | 'Rejected', observation: string | null): void {
+  /** Corrige una decisión ya tomada: nuevo estado y motivo obligatorio; queda en el historial. */
+  async changeStatus(item: StudentDocumentReviewItem): Promise<void> {
+    const options: Record<string, string> = {};
+    for (const s of ['Submitted', 'Approved', 'Rejected'] as const)
+      if (s !== item.document.status) options[s] = documentStatusLabel(s);
+    const result = await Swal.fire({
+      titleText: 'Cambiar estado',
+      html: `${item.document.requirementName} de <b>${item.studentName}</b>: hoy está <b>${documentStatusLabel(item.document.status)}</b>.`,
+      input: 'select',
+      inputOptions: options,
+      inputPlaceholder: 'Nuevo estado',
+      showCancelButton: true,
+      confirmButtonText: 'Siguiente',
+      cancelButtonText: 'Cancelar',
+      inputValidator: value => value ? null : 'Elija el nuevo estado.'
+    });
+    if (!result.isConfirmed) return;
+    const status = result.value as 'Submitted' | 'Approved' | 'Rejected';
+    const reason = await Swal.fire({
+      titleText: 'Motivo del cambio',
+      input: 'textarea',
+      inputPlaceholder: 'Ej: se revisó de nuevo el analítico y está completo.',
+      showCancelButton: true,
+      confirmButtonText: 'Guardar cambio',
+      cancelButtonText: 'Cancelar',
+      inputValidator: value => (value?.trim().length ?? 0) < 3 ? 'Escriba el motivo (al menos 3 caracteres).' : null
+    });
+    if (reason.isConfirmed) this.review(item, status, String(reason.value).trim());
+  }
+
+  toggleHistory(item: StudentDocumentReviewItem): void {
+    const id = item.document.id;
+    this.openHistoryId = this.openHistoryId === id ? null : id;
+    if (this.openHistoryId === id) {
+      delete this.history[id];
+      this.service.history(item.document.studentId, id).subscribe({
+        next: changes => { this.history[id] = changes; this.cdr.markForCheck(); },
+        error: () => { this.history[id] = []; this.cdr.markForCheck(); }
+      });
+    }
+  }
+
+  openStudent(item: StudentDocumentReviewItem): void {
+    this.dialog.open(StudentRecordDialogComponent, {
+      width: '760px', maxWidth: '95vw',
+      data: { studentId: item.document.studentId, studentName: item.studentName }
+    });
+  }
+
+  private review(item: StudentDocumentReviewItem, status: 'Submitted' | 'Approved' | 'Rejected', observation: string | null): void {
     this.processingId = item.document.id;
     this.service.review(item.document.studentId, item.document.id, status, observation).subscribe({
       next: () => {

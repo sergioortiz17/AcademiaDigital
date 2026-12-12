@@ -1,0 +1,59 @@
+<h2 mat-dialog-title>Ficha de {{ data.studentName }}</h2>
+<mat-dialog-content>
+  <div class="loading" *ngIf="isLoading"><mat-spinner diameter="36"></mat-spinner></div>
+  <div *ngIf="errorMsg" class="msg msg--error" role="alert"><mat-icon>error</mat-icon> {{ errorMsg }}</div>
+  <div *ngIf="successMsg" class="msg msg--success"><mat-icon>check_circle</mat-icon> {{ successMsg }}</div>
+
+  <ng-container *ngIf="record && form">
+    <section>
+      <h3>Datos personales</h3>
+      <div class="grid read">
+        <div><span>Nombre</span>{{ record.personalData.firstName }} {{ record.personalData.lastName }}</div>
+        <div><span>DNI</span>{{ record.personalData.dni || '—' }}</div>
+        <div><span>CUIL</span>{{ record.personalData.cuil || '—' }}</div>
+        <div><span>Nacimiento</span>{{ record.personalData.birthDate ? (record.personalData.birthDate | date:'dd/MM/yyyy') : '—' }}</div>
+        <div><span>Correo</span>{{ record.personalData.email }}</div>
+        <div><span>Teléfono</span>{{ record.personalData.phone || '—' }}</div>
+        <div><span>Estado</span>{{ record.student.status }}</div>
+        <div><span>Ingreso</span>{{ record.student.enrollmentDate | date:'dd/MM/yyyy' }}</div>
+      </div>
+      <p class="hint">El nombre, el DNI y el correo los carga cada alumno en su perfil.</p>
+    </section>
+
+    <section>
+      <h3>Legajo, domicilio y contacto de emergencia</h3>
+      <div class="grid">
+        <mat-form-field appearance="outline"><mat-label>Legajo</mat-label><input matInput [(ngModel)]="form.legajoNumber" maxlength="30"></mat-form-field>
+        <mat-form-field appearance="outline" class="wide"><mat-label>Domicilio</mat-label><input matInput [(ngModel)]="form.addressLine" maxlength="200"></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Ciudad</mat-label><input matInput [(ngModel)]="form.city" maxlength="100"></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Provincia</mat-label><input matInput [(ngModel)]="form.province" maxlength="100"></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Código postal</mat-label><input matInput [(ngModel)]="form.postalCode" maxlength="20"></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Contacto de emergencia</mat-label><input matInput [(ngModel)]="form.emergencyContactName" maxlength="150"></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Vínculo</mat-label><input matInput [(ngModel)]="form.emergencyContactRelationship" maxlength="80"></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Teléfono de emergencia</mat-label><input matInput [(ngModel)]="form.emergencyContactPhone" maxlength="30"></mat-form-field>
+      </div>
+    </section>
+
+    <section>
+      <h3>Documentación presentada</h3>
+      <p class="hint" *ngIf="documents.length === 0">Todavía no subió documentos.</p>
+      <div class="doc" *ngFor="let d of documents">
+        <div class="doc-head">
+          <strong>{{ d.requirementName }}</strong>
+          <span class="status status--{{ d.status | lowercase }}">{{ statusLabel(d.status) }}</span>
+          <small>Enviado el {{ d.submittedAt | date:'dd/MM/yyyy' }}</small>
+        </div>
+        <small class="observation" *ngIf="d.observation">{{ d.observation }}</small>
+        <ul class="history" *ngIf="history[d.id]?.length">
+          <li *ngFor="let h of history[d.id]">
+            {{ h.changedAt | date:'dd/MM/yyyy HH:mm' }} · {{ h.changedBy }}: {{ statusLabel(h.fromStatus) }} → {{ statusLabel(h.toStatus) }}<ng-container *ngIf="h.reason"> ({{ h.reason }})</ng-container>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </ng-container>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="close()">Cerrar</button>
+  <button mat-raised-button color="primary" type="button" [disabled]="!form || isSaving" (click)="save()">Guardar datos</button>
+</mat-dialog-actions>

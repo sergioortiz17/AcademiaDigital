@@ -2836,6 +2836,46 @@ namespace AcademiaDigital.Infrastructure.Migrations
                     b.ToTable("StudentDocuments", (string)null);
                 });
 
+            modelBuilder.Entity("AcademiaDigital.Domain.Entities.StudentDocumentStatusChange", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("ChangedByUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FromStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<long>("StudentDocumentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangedByUserId");
+
+                    b.HasIndex("StudentDocumentId");
+
+                    b.ToTable("StudentDocumentStatusChanges", (string)null);
+                });
+
             modelBuilder.Entity("AcademiaDigital.Domain.Entities.StudentRematriculation", b =>
                 {
                     b.Property<long>("Id")
@@ -4580,6 +4620,25 @@ namespace AcademiaDigital.Infrastructure.Migrations
                     b.Navigation("ReviewedByUser");
 
                     b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AcademiaDigital.Domain.Entities.StudentDocumentStatusChange", b =>
+                {
+                    b.HasOne("AcademiaDigital.Domain.Entities.User", "ChangedByUser")
+                        .WithMany()
+                        .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AcademiaDigital.Domain.Entities.StudentDocument", "StudentDocument")
+                        .WithMany()
+                        .HasForeignKey("StudentDocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChangedByUser");
+
+                    b.Navigation("StudentDocument");
                 });
 
             modelBuilder.Entity("AcademiaDigital.Domain.Entities.StudentRematriculation", b =>

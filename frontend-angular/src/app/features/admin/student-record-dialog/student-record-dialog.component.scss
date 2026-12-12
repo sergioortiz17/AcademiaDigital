@@ -1,0 +1,14 @@
+h3 { margin: 16px 0 8px; font-size: 1rem; color: #31536e; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 12px; .wide { grid-column: span 2; } }
+.grid.read { gap: 8px 16px; div { display: flex; flex-direction: column; font-size: .9rem; } span { font-size: .75rem; color: #6b7a88; } }
+.hint { color: #6b7a88; font-size: .8rem; margin: 6px 0 0; }
+.loading { display: flex; justify-content: center; padding: 24px; }
+.msg { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 12px; border-radius: 6px;
+  &--success { background: #eff8f1; color: #23683c; } &--error { background: #fff3f0; color: #9d3222; } }
+.doc { padding: 8px 0; border-bottom: 1px solid #e5ebf0; }
+.doc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; small { color: #6b7a88; } }
+.status { padding: 1px 8px; border-radius: 10px; font-size: .75rem; font-weight: 600; background: #eef2f5;
+  &--approved { background: #e8f5e9; color: #1b5e20; } &--rejected { background: #ffebee; color: #b71c1c; } &--submitted { background: #fff8e1; color: #8a6100; } }
+.observation { display: block; color: #9d3222; margin-top: 2px; }
+.history { margin: 6px 0 0; padding-left: 18px; font-size: .8rem; color: #455a6b; }
+@media (max-width: 600px) { .grid .wide { grid-column: auto; } }

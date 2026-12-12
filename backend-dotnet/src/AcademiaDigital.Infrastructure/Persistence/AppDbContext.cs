@@ -54,6 +54,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<StudentAcademicAssignment> StudentAcademicAssignments => Set<StudentAcademicAssignment>();
     public DbSet<DocumentRequirement> DocumentRequirements => Set<DocumentRequirement>();
     public DbSet<StudentDocument> StudentDocuments => Set<StudentDocument>();
+    public DbSet<StudentDocumentStatusChange> StudentDocumentStatusChanges => Set<StudentDocumentStatusChange>();
     public DbSet<Scholarship> Scholarships => Set<Scholarship>();
     public DbSet<StudentScholarship> StudentScholarships => Set<StudentScholarship>();
     public DbSet<CustomFieldDefinition> CustomFieldDefinitions => Set<CustomFieldDefinition>();
@@ -114,6 +115,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.ApplyConfiguration(new StudentAcademicAssignmentConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentRequirementConfiguration());
         modelBuilder.ApplyConfiguration(new StudentDocumentConfiguration());
+        modelBuilder.ApplyConfiguration(new StudentDocumentStatusChangeConfiguration());
         modelBuilder.ApplyConfiguration(new ScholarshipConfiguration());
         modelBuilder.ApplyConfiguration(new StudentScholarshipConfiguration());
         modelBuilder.ApplyConfiguration(new CustomFieldDefinitionConfiguration());

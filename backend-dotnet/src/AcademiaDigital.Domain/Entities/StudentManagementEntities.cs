@@ -91,6 +91,23 @@ public class StudentDocument
     public string? Observation { get; set; }
 }
 
+/// <summary>
+/// Historial de estados de un documento de ingreso: cada revisión o corrección queda registrada con
+/// el estado anterior, el nuevo, el motivo, quién lo hizo y cuándo.
+/// </summary>
+public class StudentDocumentStatusChange
+{
+    public long Id { get; set; }
+    public long StudentDocumentId { get; set; }
+    public StudentDocument StudentDocument { get; set; } = null!;
+    public StudentDocumentStatus FromStatus { get; set; }
+    public StudentDocumentStatus ToStatus { get; set; }
+    public string? Reason { get; set; }
+    public long ChangedByUserId { get; set; }
+    public User ChangedByUser { get; set; } = null!;
+    public DateTime ChangedAt { get; set; } = DateTime.UtcNow;
+}
+
 public class Scholarship
 {
     public int Id { get; set; }

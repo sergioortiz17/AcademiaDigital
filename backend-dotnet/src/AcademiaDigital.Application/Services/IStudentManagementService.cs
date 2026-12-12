@@ -34,6 +34,7 @@ public interface IStudentManagementService
     /// <summary>Documentos de todos los alumnos para que Administración los revise (por defecto, los enviados).</summary>
     Task<IReadOnlyList<StudentDocumentReviewItemDto>> GetDocumentsForReviewAsync(StudentDocumentStatus? status, CancellationToken ct);
     Task<StudentDocumentDto> ReviewDocumentAsync(long studentId, long documentId, ReviewStudentDocumentRequest request, long actorId, CancellationToken ct);
+    Task<IReadOnlyList<StudentDocumentStatusChangeDto>> GetDocumentHistoryAsync(long studentId, long documentId, CancellationToken ct);
     Task DeleteDocumentAsync(long studentId, long documentId, CancellationToken ct);
     Task<IReadOnlyList<DocumentRequirementDto>> GetPendingDocumentsAsync(long studentId, CancellationToken ct);
 

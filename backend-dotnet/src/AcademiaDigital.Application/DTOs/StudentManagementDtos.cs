@@ -22,6 +22,8 @@ public sealed record StudentDocumentDto(long Id, long StudentId, int DocumentReq
     string FileUrl, string OriginalFileName, string ContentType, long FileSizeBytes, StudentDocumentStatus Status,
     DateTime SubmittedAt, DateTime? ReviewedAt, string? Observation);
 public sealed record StudentDocumentReviewItemDto(StudentDocumentDto Document, string StudentName, string LegajoNumber, string? Dni);
+public sealed record StudentDocumentStatusChangeDto(long Id, StudentDocumentStatus FromStatus, StudentDocumentStatus ToStatus,
+    string? Reason, string ChangedBy, DateTime ChangedAt);
 public sealed record ScholarshipDto(int Id, string Code, string Name, string? Description, bool IsActive);
 public sealed record StudentScholarshipDto(long Id, long StudentId, int ScholarshipId, string ScholarshipName,
     int AcademicYear, StudentScholarshipStatus Status, DateTime? GrantedAt, DateOnly? ValidFrom, DateOnly? ValidTo, string? Notes);

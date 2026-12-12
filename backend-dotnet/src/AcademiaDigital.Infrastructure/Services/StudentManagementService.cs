@@ -342,11 +342,38 @@ public sealed class StudentManagementService(Persistence.AppDbContext db) : IStu
     {
         var x = await db.StudentDocuments.Include(y => y.DocumentRequirement).SingleOrDefaultAsync(y => y.Id == documentId && y.StudentId == studentId, ct)
             ?? throw new KeyNotFoundException("Documento no encontrado.");
-        if (x.Status != StudentDocumentStatus.Submitted) throw new InvalidOperationException("Solo se pueden revisar documentos enviados.");
-        if (r.Status is not (StudentDocumentStatus.Approved or StudentDocumentStatus.Rejected)) throw new ArgumentException("El estado de revisión debe ser Aprobado o Rechazado.");
-        if (r.Status == StudentDocumentStatus.Rejected && string.IsNullOrWhiteSpace(r.Observation)) throw new ArgumentException("La observación es obligatoria al rechazar.");
-        x.Status = r.Status; x.Observation = Clean(r.Observation); x.ReviewedAt = DateTime.UtcNow; x.ReviewedByUserId = actorId;
+        // Se revisa un documento enviado (Aprobado o Rechazado) o se corrige una decisión anterior
+        // (también se puede volver a "En revisión"). Corregir exige motivo, y todo queda en el historial.
+        if (x.Status is not (StudentDocumentStatus.Submitted or StudentDocumentStatus.Approved or StudentDocumentStatus.Rejected))
+            throw new InvalidOperationException("Este documento ya no se puede revisar.");
+        if (r.Status is not (StudentDocumentStatus.Submitted or StudentDocumentStatus.Approved or StudentDocumentStatus.Rejected))
+            throw new ArgumentException("El estado debe ser En revisión, Aprobado o Rechazado.");
+        if (r.Status == x.Status) throw new ArgumentException("El documento ya tiene ese estado.");
+        var reason = Clean(r.Observation);
+        if (r.Status == StudentDocumentStatus.Rejected && reason is null) throw new ArgumentException("La observación es obligatoria al rechazar.");
+        if (x.Status != StudentDocumentStatus.Submitted && reason is null)
+            throw new ArgumentException("Para cambiar una decisión ya tomada hay que indicar el motivo.");
+        db.StudentDocumentStatusChanges.Add(new StudentDocumentStatusChange
+        {
+            StudentDocumentId = x.Id, FromStatus = x.Status, ToStatus = r.Status, Reason = reason,
+            ChangedByUserId = actorId, ChangedAt = DateTime.UtcNow
+        });
+        x.Status = r.Status; x.Observation = reason;
+        x.ReviewedAt = r.Status == StudentDocumentStatus.Submitted ? null : DateTime.UtcNow;
+        x.ReviewedByUserId = r.Status == StudentDocumentStatus.Submitted ? null : actorId;
         await db.SaveChangesAsync(ct); return Map(x);
+    }
+
+    public async Task<IReadOnlyList<StudentDocumentStatusChangeDto>> GetDocumentHistoryAsync(long studentId, long documentId, CancellationToken ct)
+    {
+        if (!await db.StudentDocuments.AnyAsync(d => d.Id == documentId && d.StudentId == studentId, ct))
+            throw new KeyNotFoundException("Documento no encontrado.");
+        return await db.StudentDocumentStatusChanges.AsNoTracking()
+            .Where(h => h.StudentDocumentId == documentId)
+            .OrderByDescending(h => h.ChangedAt)
+            .Select(h => new StudentDocumentStatusChangeDto(h.Id, h.FromStatus, h.ToStatus, h.Reason,
+                (h.ChangedByUser.Username + " " + h.ChangedByUser.LastName).Trim(), h.ChangedAt))
+            .ToListAsync(ct);
     }
     public async Task DeleteDocumentAsync(long studentId, long documentId, CancellationToken ct)
     {
