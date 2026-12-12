@@ -8,8 +8,17 @@ public sealed class TeacherProfilePolicy
     {
         if (string.IsNullOrWhiteSpace(employeeNumber))
             throw new ArgumentException("El número de legajo es obligatorio.");
+        if (IsPlaceholder(employeeNumber))
+            throw new ArgumentException("El legajo parece un texto de plantilla (por ejemplo \"N°_LEGAJO_LABORAL_DOCENTE\"). Cargue el número real.");
 
         return employeeNumber.Trim().ToUpperInvariant();
+    }
+
+    /// <summary>Texto de plantilla sin completar, como "N°_LEGAJO_LABORAL_DOCENTE .....".</summary>
+    public static bool IsPlaceholder(string employeeNumber)
+    {
+        var text = employeeNumber.Trim().ToUpperInvariant();
+        return text.Contains("LEGAJO") || text.Contains("...") || text.Contains("N°_") || text.Contains("Nº_");
     }
 
     public void ValidateHireDate(DateTime hireDate, DateTime now)
