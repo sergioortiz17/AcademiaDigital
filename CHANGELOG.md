@@ -4,6 +4,47 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+## [1.18.0] - 2026-12-12
+
+Correcciones del Testing por roles de la 1.17.0 (alumno, docente y administración), Tesorería integrada y mejoras en el celular.
+
+> **Antes de desplegar:** esta versión trae dos migraciones de base de datos (`FixGradebookEqualWeights` y `AddStudentDocumentStatusHistory`). Sacar un snapshot de la base antes del deploy.
+
+### Agregado
+
+- **Tesorería** (Administración y Cooperadora, menú "Tesorería"): conceptos de cobro, aranceles por carrera y año (con recargo para cuotas vencidas), planes de cobro con sus cuotas y vencimientos, generación de las cuotas de cada alumno, registro de pagos (total o parcial, por cuota) con emisión del comprobante y descarga del comprobante en PDF. Avisa si a un plan le falta el arancel de algún concepto. Los datos viven en el servicio de Finanzas, que no se publica: el backend controla la sesión y el permiso nuevo **Tesorería** (`ManageTreasury`, de Cooperadora; Administración lo tiene siempre) y reenvía por la red interna. La carrera y la condición del alumno para generar cuotas las resuelve el servidor desde la ficha.
+- **Mis pagos** (alumno): saldo adeudado, cuotas vencidas, próxima cuota a pagar, detalle de cada cuota y pagos con su comprobante para descargar.
+- **Requisitos de ingreso**: un documento aprobado o rechazado se puede cambiar de estado indicando el motivo, cada documento guarda el historial de cambios (quién, cuándo, de qué estado a cuál y por qué) y el botón "Ver ficha" abre la ficha editable del alumno.
+- **Inscribir un curso en sus materias**: al terminar muestra el detalle por alumno (inscripto, ya estaba, movido de curso o con error) y materia.
+- **Nueva comisión**: si la carrera no tiene cursos, un botón "Crear un curso" lleva a Cursos con la carrera elegida.
+
+### Cambiado
+
+- **Celular**: el botón del tour es redondo, más chico y con un signo de pregunta, para no tapar el del perfil. Mi perfil, Google Classroom y Cerrar sesión pasan al final del menú lateral.
+- **Fechas**: todos los campos de fecha usan el formato DD/MM/AAAA con validación (no aceptan años de 5 cifras ni fechas inexistentes). Mesas de examen y Reportes eligen las fechas con calendario. Los errores de validación del servidor llegan en español (por ejemplo, "El valor de «Hasta» no es válido.").
+- **Mis asignaciones** (docente): muestra turno y cantidad de alumnos; los campos sin dato dicen "Sin horario asignado" o "No informado". El buscador filtra las dos pestañas.
+- **Planillas de calificaciones**: los pesos de las instancias se reparten en partes iguales y suman exactamente 100 % (una migración corrige las planillas que sumaban 100,02 %). El encabezado muestra el peso de cada instancia y el cuatrimestre de la comisión.
+- **Asistencia**: cada día muestra su franja horaria (dos clases el mismo día ya no se confunden) y el candado dice "Cerrar el día (ya no se podrá modificar)".
+- **Asignar curso a alumnos**: avisa que asignar el curso no inscribe en las materias y ofrece "Inscribir este curso en sus materias".
+- **Alumnos** (administración): el buscador se ve desde el inicio y se habilita al elegir la materia. **Analíticos**: el buscador se habilita al elegir la carrera.
+- **Formulario de inscripción a mesas**: el botón dice "Guardar borrador en este navegador", porque no se guarda en el servidor.
+- **Inicio**: el carrusel no muestra anuncios vencidos; si no hay ninguno vigente, no aparece.
+- **Textos**: "Descargar resumen" (sin tilde), cuatrimestre como "1.er cuatr." y "2.º cuatr.", estados de asistencia en español en el CSV, diálogo de Aspirantes con los nombres, legajo docente "Pendiente" en vez de textos de plantilla, campo Carrera de Asistencias sin cortar y tour docente aclarando que los eventos del calendario son institucionales.
+
+### Corregido
+
+- **Login**: el correo ya no distingue mayúsculas de minúsculas.
+- **Perfil**: una fecha de nacimiento inválida muestra el error en el campo y no se guarda.
+- **Planillas**: no se pueden guardar, enviar, aprobar ni publicar con fechas de instancias fuera del ciclo lectivo o fuera de orden (el recuperatorio después del primer parcial y el IEFI al final). Los recuperatorios solo se habilitan para quien desaprobó o estuvo ausente.
+- **Asistencia**: cerrar el día con el candado ahora persiste.
+- **Alumnos del docente**: tiene su propia ruta (`/app/students`) en lugar de la de administración.
+- **Cambio de curso**: al pasar a un alumno a otro curso, sus inscripciones del año se mueven a las comisiones del curso nuevo; las listas por materia quedan coherentes.
+- **Asignar curso a alumnos** y **Alumnos**: solo listan cuentas de alumno (una docente con una ficha vieja de alumna ya no aparece).
+- **Gestión de Inscripciones**: cerrar y reabrir un período fallaba siempre por un control de concurrencia; ahora funciona. Los errores de datos duplicados explican qué pasó en lugar de un mensaje genérico, y en la cobertura de cursos de un período quedan tildados de entrada todos los años a los que les falta curso.
+- **Legajo docente**: no acepta textos de plantilla como legajo.
+- **Peticiones de certificados**: "Rechazar" queda deshabilitado hasta escribir un motivo de al menos 3 caracteres.
+- **Certificados** (alumno): la pestaña azul queda unida al panel, como en Plan de estudios.
+
 ## [1.17.0] - 2026-11-23
 
 ### Agregado

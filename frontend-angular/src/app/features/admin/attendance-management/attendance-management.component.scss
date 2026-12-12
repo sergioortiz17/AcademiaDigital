@@ -50,6 +50,12 @@
     flex: 0 1 180px;
     min-width: 150px;
   }
+
+  // El nombre de la carrera es largo ("Desarrollo de Software"): que no se corte.
+  &--career {
+    flex: 1 1 300px;
+    min-width: 260px;
+  }
 }
 
 .toolbar {
