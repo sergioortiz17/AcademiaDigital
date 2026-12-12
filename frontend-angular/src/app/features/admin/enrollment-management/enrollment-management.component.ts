@@ -93,6 +93,10 @@ export class EnrollmentManagementComponent implements OnInit {
     this.enrollmentService.getCommissionCoverage(periodId).subscribe({
       next: res => {
         this.coverageByPeriod[periodId] = res.data.gaps;
+        // Todos los años con cursos faltantes vienen tildados: "Crear automáticamente (n)" muestra
+        // lo que se va a crear (antes arrancaba en 0 y parecía no hacer nada).
+        if (!this.bulkYearsByPeriod[periodId]?.size)
+          this.bulkYearsByPeriod[periodId] = new Set(res.data.gaps.map(g => g.yearNumber));
         this.cdr.detectChanges();
       },
       error: () => { /* el aviso es best-effort; si falla, no rompe la pantalla */ }

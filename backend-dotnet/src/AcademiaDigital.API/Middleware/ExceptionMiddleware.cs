@@ -54,7 +54,9 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
             KeyNotFoundException e             => (StatusCodes.Status404NotFound,       e.Message),
             ArgumentException e               => (StatusCodes.Status400BadRequest,     e.Message),
             InvalidOperationException e        => (StatusCodes.Status409Conflict,       e.Message),
-            DbUpdateException                  => (StatusCodes.Status409Conflict,       "Ya existe una inscripción para este alumno en una de las materias seleccionadas."),
+            // Antes cualquier error de datos decía "Ya existe una inscripción...", aunque no tuviera que ver.
+            DbUpdateConcurrencyException       => (StatusCodes.Status409Conflict,       "Otra persona modificó este dato al mismo tiempo. Recargue la página e intente de nuevo."),
+            DbUpdateException e                => (StatusCodes.Status409Conflict,       DescribeDbUpdate(e)),
             _                                  => (StatusCodes.Status500InternalServerError, "An internal error occurred")
         };
 
@@ -64,5 +66,15 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
         var response = new { success = false, msg };
         await context.Response.WriteAsync(JsonSerializer.Serialize(response));
         return statusCode;
+    }
+
+    /// <summary>Mensaje claro para un error de la base: duplicado de inscripción, otro duplicado o genérico.</summary>
+    private static string DescribeDbUpdate(DbUpdateException e)
+    {
+        if (e.InnerException is Npgsql.PostgresException pg && pg.SqlState == Npgsql.PostgresErrorCodes.UniqueViolation)
+            return (pg.ConstraintName ?? pg.TableName ?? "").Contains("Enrollments", StringComparison.OrdinalIgnoreCase)
+                ? "Ya existe una inscripción para este alumno en una de las materias seleccionadas."
+                : "Ya existe un registro con esos mismos datos.";
+        return "No se pudo guardar el cambio. Recargue la página e intente de nuevo; si el problema sigue, avise a soporte.";
     }
 }
