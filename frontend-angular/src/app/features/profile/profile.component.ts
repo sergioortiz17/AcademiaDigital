@@ -215,6 +215,7 @@ export class ProfileComponent implements OnInit {
   saveProfile(): void {
     if (this.profileForm.invalid) {
       this.profileForm.markAllAsTouched();
+      this.profileError = 'Revise los campos marcados en rojo antes de guardar.';
       return;
     }
 

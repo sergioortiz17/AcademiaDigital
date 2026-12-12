@@ -4,6 +4,7 @@ import Swal from 'sweetalert2';
 import { Career, CareerDivision, CareerService } from '../../../core/services/career.service';
 import { StudentListItem, StudentService } from '../../../core/services/student.service';
 import { BulkActionsService, BulkEnrollResult, BulkGraduateResult } from '../../../core/services/bulk-actions.service';
+import { fromIsoDate, toIsoDate } from '../../../core/dates/ar-date-adapter';
 
 /**
  * Acciones masivas: egresar alumnos con fecha e inscribir un curso en las materias de su año.
@@ -25,7 +26,10 @@ export class BulkActionsComponent implements OnInit {
   selected = new Set<number>();
   search = '';
   onlyFinalYear = true;
-  graduatedOn = new Date().toISOString().slice(0, 10);
+  graduatedOn: string | null = toIsoDate(new Date());
+  /** Fecha de egreso con calendario (DD/MM/AAAA); queda null si se escribe una fecha inválida. */
+  get graduatedOnDate(): Date | null { return fromIsoDate(this.graduatedOn); }
+  set graduatedOnDate(value: Date | null) { this.graduatedOn = toIsoDate(value); }
   reason = '';
   loadingStudents = false;
   graduating = false;
@@ -114,12 +118,12 @@ export class BulkActionsComponent implements OnInit {
     const confirm = await Swal.fire({
       icon: 'question',
       titleText: `¿Marcar ${this.selected.size} alumno(s) como egresados?`,
-      text: `Fecha de egreso: ${this.graduatedOn.split('-').reverse().join('/')}. Queda registrado en el historial de cada alumno.`,
+      text: `Fecha de egreso: ${(this.graduatedOn ?? '').split('-').reverse().join('/')}. Queda registrado en el historial de cada alumno.`,
       showCancelButton: true, confirmButtonText: 'Sí, egresar', cancelButtonText: 'Cancelar'
     });
     if (!confirm.isConfirmed) return;
     this.graduating = true;
-    this.bulk.graduate([...this.selected], this.graduatedOn, this.reason.trim()).subscribe({
+    this.bulk.graduate([...this.selected], this.graduatedOn!, this.reason.trim()).subscribe({
       next: result => {
         this.graduateResult = result;
         this.graduating = false;

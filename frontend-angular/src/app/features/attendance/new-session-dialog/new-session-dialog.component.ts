@@ -40,7 +40,7 @@ export class NewSessionDialogComponent {
 
   /** Mismo control que el selector, pero también para fechas escritas a mano. */
   get dateError(): string | null {
-    if (!this.sessionDate || isNaN(this.sessionDate.getTime())) return 'Ingrese una fecha válida.';
+    if (!this.sessionDate || isNaN(this.sessionDate.getTime())) return 'Ingrese una fecha válida con el formato DD/MM/AAAA.';
     const day = startOfDay(this.sessionDate);
     if (day > this.maxDate) return 'No se puede cargar asistencia de días futuros.';
     if (this.assignmentStart && day < this.assignmentStart)

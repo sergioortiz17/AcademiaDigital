@@ -303,7 +303,10 @@ builder.Services.AddRateLimiter(options =>
 });
 
 // ── Controllers ───────────────────────────────────────────────────────────────
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    // Errores de validación en español y sin detalles internos (ver SpanishValidationResponse).
+    .ConfigureApiBehaviorOptions(options =>
+        options.InvalidModelStateResponseFactory = AcademiaDigital.API.Validation.SpanishValidationResponse.Create);
 
 // ── Swagger ───────────────────────────────────────────────────────────────────
 builder.Services.AddEndpointsApiExplorer();

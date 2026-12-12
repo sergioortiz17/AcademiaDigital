@@ -92,6 +92,12 @@
               <input matInput [matDatepicker]="picker" formControlName="birthDate" [max]="maxBirthDate">
               <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
               <mat-datepicker #picker></mat-datepicker>
+              <mat-error *ngIf="profileForm.get('birthDate')?.hasError('matDatepickerParse')">
+                Ingrese una fecha de nacimiento válida con el formato DD/MM/AAAA.
+              </mat-error>
+              <mat-error *ngIf="profileForm.get('birthDate')?.hasError('matDatepickerMax')">
+                La fecha de nacimiento no puede ser posterior a hoy.
+              </mat-error>
             </mat-form-field>
         </div>
         <div class="field-group field-group-3">

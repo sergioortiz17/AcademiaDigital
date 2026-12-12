@@ -11,9 +11,22 @@
       </mat-form-field>
       <mat-form-field appearance="outline" class="small"><mat-label>Año académico</mat-label><input matInput type="number" [(ngModel)]="academicYear"></mat-form-field>
       <mat-form-field appearance="outline" class="small"><mat-label>Llamado</mat-label><input matInput type="number" min="1" max="10" [(ngModel)]="callNumber"></mat-form-field>
-      <mat-form-field appearance="outline"><mat-label>Desde</mat-label><input matInput type="date" [(ngModel)]="fromDate"></mat-form-field>
-      <mat-form-field appearance="outline"><mat-label>Hasta</mat-label><input matInput type="date" [(ngModel)]="toDate"></mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Desde</mat-label>
+        <input matInput [matDatepicker]="fromPicker" [(ngModel)]="fromDate">
+        <mat-datepicker-toggle matSuffix [for]="fromPicker"></mat-datepicker-toggle>
+        <mat-datepicker #fromPicker></mat-datepicker>
+        <mat-error>Ingrese una fecha válida (DD/MM/AAAA).</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Hasta</mat-label>
+        <input matInput [matDatepicker]="toPicker" [(ngModel)]="toDate">
+        <mat-datepicker-toggle matSuffix [for]="toPicker"></mat-datepicker-toggle>
+        <mat-datepicker #toPicker></mat-datepicker>
+        <mat-error>Ingrese una fecha válida (DD/MM/AAAA).</mat-error>
+      </mat-form-field>
     </div>
+    <p class="range-error" *ngIf="rangeError" role="alert">{{ rangeError }}</p>
     <div class="row">
       <span class="label">Años:</span>
       <mat-checkbox *ngFor="let y of years" [checked]="selectedYears.has(y)" (change)="toggleYear(y, $event.checked)">{{ y }}.º</mat-checkbox>
@@ -42,7 +55,7 @@
             <td><mat-checkbox [(ngModel)]="e.include" [disabled]="e.ok === true"></mat-checkbox></td>
             <td>{{ e.row.courseName }}</td>
             <td class="c">{{ e.row.yearNumber }}.º</td>
-            <td><input type="date" [(ngModel)]="e.date" [class.warn]="sameDayWarning(e)" [disabled]="e.ok === true"
+            <td><input type="date" [(ngModel)]="e.date" [min]="minIso" [max]="maxIso" [class.warn]="sameDayWarning(e)" [disabled]="e.ok === true"
               [title]="sameDayWarning(e) ? 'Otra materia del mismo año tiene mesa ese día' : ''"></td>
             <td>
               <select [(ngModel)]="e.presidentId" [disabled]="e.ok === true">
