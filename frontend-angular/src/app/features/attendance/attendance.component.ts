@@ -408,16 +408,25 @@ export class AttendanceComponent implements OnInit {
     });
   }
 
+  /** "19:00–20:00" para una clase por horas; "Día completo" para el día entero. */
+  sessionTimeLabel(session: AttendanceSession): string {
+    const hhmm = (t: string | null) => (t ?? '').slice(0, 5);
+    if (session.startTime && session.endTime) return `${hhmm(session.startTime)}–${hhmm(session.endTime)}`;
+    if (session.startTime) return `desde ${hhmm(session.startTime)}`;
+    return session.scope === 'FullDay' ? 'Día completo' : '';
+  }
+
   closeSession(session: AttendanceSession, event: Event): void {
     event.stopPropagation();
-    if (!confirm(`¿Cerrar la sesión del ${this.formatDay(session.sessionDate)}? Ya no se podrá editar salvo reapertura administrativa.`)) return;
+    const time = this.sessionTimeLabel(session);
+    if (!confirm(`¿Cerrar el día ${this.formatDay(session.sessionDate)}${time ? ' (' + time + ')' : ''}? Ya no se podrá editar salvo reapertura administrativa.`)) return;
 
     this.attendanceService.closeSession(session.id).subscribe({
       next: () => {
         this.loadSessions();
       },
       error: (err) => {
-        this.showError(translateAttendanceError(err.message, 'Error al cerrar la sesión.'));
+        this.showError(translateAttendanceError(err.message, 'Error al cerrar el día.'));
       }
     });
   }

@@ -206,7 +206,7 @@ export class TeacherCourseAssignmentComponent implements OnInit {
   }
 
   semesterLabel(course: StudyPlanCourse): string {
-    return course.isAnnual ? 'Anual' : `${course.semester}° cuatr.`;
+    return course.isAnnual ? 'Anual' : (course.semester === 1 ? '1.er cuatr.' : '2.º cuatr.');
   }
 
   positionLabel(type: string): string {

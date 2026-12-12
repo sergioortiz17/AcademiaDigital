@@ -16,7 +16,10 @@
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Fecha de egreso</mat-label>
-        <input matInput type="date" [(ngModel)]="graduatedOn">
+        <input matInput [matDatepicker]="gradPicker" [(ngModel)]="graduatedOnDate">
+        <mat-datepicker-toggle matSuffix [for]="gradPicker"></mat-datepicker-toggle>
+        <mat-datepicker #gradPicker></mat-datepicker>
+        <mat-error>Ingrese una fecha válida (DD/MM/AAAA).</mat-error>
       </mat-form-field>
       <mat-form-field appearance="outline" class="grow">
         <mat-label>Motivo / acto administrativo</mat-label>
@@ -46,7 +49,7 @@
         <p class="empty" *ngIf="visibleStudents.length === 0">No hay alumnos para mostrar.</p>
       </div>
       <button mat-raised-button color="primary" type="button"
-        [disabled]="selected.size === 0 || reason.trim().length < 3 || graduating" (click)="graduate()">
+        [disabled]="selected.size === 0 || reason.trim().length < 3 || !graduatedOn || graduating" (click)="graduate()">
         <mat-icon>workspace_premium</mat-icon> Egresar {{ selected.size }} alumno(s)
       </button>
       <ng-container *ngIf="graduateResult as r">
@@ -84,8 +87,21 @@
       <mat-icon>how_to_reg</mat-icon> Inscribir curso
     </button>
     <ng-container *ngIf="enrollResult as r">
-      <p class="result">{{ r.students }} alumno(s): {{ r.created }} inscripción(es) nuevas, {{ r.alreadyEnrolled }} ya existían.</p>
+      <p class="result">{{ r.students }} alumno(s): {{ r.created }} inscripción(es) nuevas, {{ r.alreadyEnrolled }} ya existían<ng-container *ngIf="r.moved">, {{ r.moved }} pasadas a este curso desde otro</ng-container>.</p>
       <p class="courses">Materias: {{ r.courses.join(', ') }}.</p>
+      <!-- Detalle por alumno: quiénes fueron y qué pasó con cada materia. -->
+      <table class="enroll-detail" *ngIf="r.details?.length">
+        <thead><tr><th>Alumno</th><th>Legajo</th><th>Inscripciones nuevas</th><th>Ya inscripto</th><th>Pasadas a este curso</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let d of r.details">
+            <td>{{ d.fullName }}</td>
+            <td>{{ d.legajo || '—' }}</td>
+            <td>{{ d.created.length ? d.created.join(', ') : '—' }}</td>
+            <td>{{ d.alreadyEnrolled.length ? d.alreadyEnrolled.join(', ') : '—' }}</td>
+            <td>{{ d.moved.length ? d.moved.join(', ') : '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
     </ng-container>
   </mat-card>
 </div>

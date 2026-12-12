@@ -22,7 +22,10 @@ public sealed class StudentManagementService(Persistence.AppDbContext db) : IStu
         StudentStatus? status, int? academicYear, int? commissionId, int page, int pageSize, CancellationToken ct)
     {
         ValidatePage(ref page, ref pageSize);
-        var query = db.Students.AsNoTracking().Include(x => x.User).Include(x => x.Career).AsQueryable();
+        // Solo cuentas con rol de alumno: una docente con una ficha de alumno vieja no se lista
+        // ni se puede asignar a un curso como alumna.
+        var query = db.Students.AsNoTracking().Include(x => x.User).Include(x => x.Career)
+            .Where(x => x.User.Role == AcademiaDigital.Domain.Enums.UserRole.Alumno).AsQueryable();
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
@@ -238,7 +241,9 @@ public sealed class StudentManagementService(Persistence.AppDbContext db) : IStu
                 commission.AcademicYear != r.AcademicYear || commission.YearNumber != r.YearNumber)
                 throw new InvalidOperationException("La carrera, el plan, la comisión y el ciclo académico son incompatibles.");
             var current = await db.StudentAcademicAssignments.Where(x => x.StudentCareerId == membership.Id && x.IsCurrent).ToListAsync(ct);
+            var previousDivisionIds = current.Where(x => x.DivisionId != null).Select(x => x.DivisionId!.Value).ToArray();
             foreach (var x in current) { x.IsCurrent = false; x.EndedAt = DateTime.UtcNow; }
+            await MoveEnrollmentsToDivisionAsync(membership.Id, previousDivisionIds, r.DivisionId, r.AcademicYear, ct);
             var plans = await db.StudentStudyPlans.Where(x => x.StudentCareerId == membership.Id && x.IsCurrent).ToListAsync(ct);
             foreach (var x in plans) { x.IsCurrent = false; x.EndedAt = DateTime.UtcNow; }
             var assignment = new StudentAcademicAssignment { StudentId = studentId, StudentCareerId = membership.Id,
@@ -251,6 +256,30 @@ public sealed class StudentManagementService(Persistence.AppDbContext db) : IStu
             assignment.Division = commission;
             return Map(assignment);
         }, ct);
+    }
+
+    /// <summary>
+    /// Al cambiar a un alumno de curso, sus inscripciones del ciclo que estaban en comisiones del
+    /// curso anterior pasan a la comisión de la misma materia en el curso nuevo (o quedan sin
+    /// comisión si el curso nuevo no la tiene). Sin esto, el alumno seguía en las listas del curso
+    /// de origen y no aparecía en las del nuevo. Las de otros cursos (recursantes) no se tocan.
+    /// </summary>
+    private async Task MoveEnrollmentsToDivisionAsync(long studentCareerId, int[] previousDivisionIds, int newDivisionId, int academicYear, CancellationToken ct)
+    {
+        if (previousDivisionIds.Length == 0 || previousDivisionIds.All(id => id == newDivisionId)) return;
+        var enrollments = await db.Enrollments
+            .Where(e => e.StudentCareerId == studentCareerId && e.AcademicYear == academicYear
+                && e.Status == EnrollmentStatus.Enrolled && e.CourseSectionId != null
+                && db.CourseSections.Any(s => s.Id == e.CourseSectionId && s.DivisionId != null && previousDivisionIds.Contains(s.DivisionId.Value)))
+            .ToListAsync(ct);
+        if (enrollments.Count == 0) return;
+        var courseIds = enrollments.Select(e => e.CourseId).Distinct().ToArray();
+        var sections = await db.CourseSections.AsNoTracking()
+            .Where(s => s.DivisionId == newDivisionId && s.AcademicYear == academicYear && s.IsActive && courseIds.Contains(s.CourseId))
+            .Select(s => new { s.Id, s.CourseId, s.Semester })
+            .ToListAsync(ct);
+        foreach (var e in enrollments)
+            e.CourseSectionId = sections.FirstOrDefault(s => s.CourseId == e.CourseId && s.Semester == e.Semester)?.Id;
     }
 
     public async Task<IReadOnlyList<AcademicAssignmentDto>> GetAssignmentsAsync(long id, int? year, CancellationToken ct)
@@ -313,11 +342,38 @@ public sealed class StudentManagementService(Persistence.AppDbContext db) : IStu
     {
         var x = await db.StudentDocuments.Include(y => y.DocumentRequirement).SingleOrDefaultAsync(y => y.Id == documentId && y.StudentId == studentId, ct)
             ?? throw new KeyNotFoundException("Documento no encontrado.");
-        if (x.Status != StudentDocumentStatus.Submitted) throw new InvalidOperationException("Solo se pueden revisar documentos enviados.");
-        if (r.Status is not (StudentDocumentStatus.Approved or StudentDocumentStatus.Rejected)) throw new ArgumentException("El estado de revisión debe ser Aprobado o Rechazado.");
-        if (r.Status == StudentDocumentStatus.Rejected && string.IsNullOrWhiteSpace(r.Observation)) throw new ArgumentException("La observación es obligatoria al rechazar.");
-        x.Status = r.Status; x.Observation = Clean(r.Observation); x.ReviewedAt = DateTime.UtcNow; x.ReviewedByUserId = actorId;
+        // Se revisa un documento enviado (Aprobado o Rechazado) o se corrige una decisión anterior
+        // (también se puede volver a "En revisión"). Corregir exige motivo, y todo queda en el historial.
+        if (x.Status is not (StudentDocumentStatus.Submitted or StudentDocumentStatus.Approved or StudentDocumentStatus.Rejected))
+            throw new InvalidOperationException("Este documento ya no se puede revisar.");
+        if (r.Status is not (StudentDocumentStatus.Submitted or StudentDocumentStatus.Approved or StudentDocumentStatus.Rejected))
+            throw new ArgumentException("El estado debe ser En revisión, Aprobado o Rechazado.");
+        if (r.Status == x.Status) throw new ArgumentException("El documento ya tiene ese estado.");
+        var reason = Clean(r.Observation);
+        if (r.Status == StudentDocumentStatus.Rejected && reason is null) throw new ArgumentException("La observación es obligatoria al rechazar.");
+        if (x.Status != StudentDocumentStatus.Submitted && reason is null)
+            throw new ArgumentException("Para cambiar una decisión ya tomada hay que indicar el motivo.");
+        db.StudentDocumentStatusChanges.Add(new StudentDocumentStatusChange
+        {
+            StudentDocumentId = x.Id, FromStatus = x.Status, ToStatus = r.Status, Reason = reason,
+            ChangedByUserId = actorId, ChangedAt = DateTime.UtcNow
+        });
+        x.Status = r.Status; x.Observation = reason;
+        x.ReviewedAt = r.Status == StudentDocumentStatus.Submitted ? null : DateTime.UtcNow;
+        x.ReviewedByUserId = r.Status == StudentDocumentStatus.Submitted ? null : actorId;
         await db.SaveChangesAsync(ct); return Map(x);
+    }
+
+    public async Task<IReadOnlyList<StudentDocumentStatusChangeDto>> GetDocumentHistoryAsync(long studentId, long documentId, CancellationToken ct)
+    {
+        if (!await db.StudentDocuments.AnyAsync(d => d.Id == documentId && d.StudentId == studentId, ct))
+            throw new KeyNotFoundException("Documento no encontrado.");
+        return await db.StudentDocumentStatusChanges.AsNoTracking()
+            .Where(h => h.StudentDocumentId == documentId)
+            .OrderByDescending(h => h.ChangedAt)
+            .Select(h => new StudentDocumentStatusChangeDto(h.Id, h.FromStatus, h.ToStatus, h.Reason,
+                (h.ChangedByUser.Username + " " + h.ChangedByUser.LastName).Trim(), h.ChangedAt))
+            .ToListAsync(ct);
     }
     public async Task DeleteDocumentAsync(long studentId, long documentId, CancellationToken ct)
     {

@@ -17,7 +17,8 @@ import { LoginComponent } from './login/login.component';
 import { RegisterComponent } from './register/register.component';
 import { ForgotPasswordComponent } from './forgot-password/forgot-password.component';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatNativeDateModule } from '@angular/material/core';
+import { DateAdapter, MAT_DATE_FORMATS, MatNativeDateModule } from '@angular/material/core';
+import { AR_DATE_FORMATS, ArDateAdapter } from '../../core/dates/ar-date-adapter';
 
 @NgModule({
   declarations: [
@@ -45,6 +46,11 @@ import { MatNativeDateModule } from '@angular/material/core';
     MatNativeDateModule,
     MatProgressSpinnerModule,
     MatCheckboxModule
+  ],
+  // Fechas en DD/MM/AAAA (ver ArDateAdapter): los proveedores propios ganan a MatNativeDateModule.
+  providers: [
+    { provide: DateAdapter, useClass: ArDateAdapter },
+    { provide: MAT_DATE_FORMATS, useValue: AR_DATE_FORMATS }
   ]
 })
 export class AuthModule {}

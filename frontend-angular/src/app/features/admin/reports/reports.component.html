@@ -25,11 +25,15 @@
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>{{ dateLabel }} desde</mat-label>
-        <input matInput type="date" [(ngModel)]="filter.from">
+        <input matInput [matDatepicker]="fromPicker" [(ngModel)]="fromDate">
+        <mat-datepicker-toggle matSuffix [for]="fromPicker"></mat-datepicker-toggle>
+        <mat-datepicker #fromPicker></mat-datepicker>
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>hasta</mat-label>
-        <input matInput type="date" [(ngModel)]="filter.to">
+        <input matInput [matDatepicker]="toPicker" [(ngModel)]="toDate" [min]="fromDate">
+        <mat-datepicker-toggle matSuffix [for]="toPicker"></mat-datepicker-toggle>
+        <mat-datepicker #toPicker></mat-datepicker>
       </mat-form-field>
     </div>
     <div class="actions">

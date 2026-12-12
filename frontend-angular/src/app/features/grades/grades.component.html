@@ -99,7 +99,7 @@
       <ng-container *ngIf="!isLoading && detail as d">
 
         <div class="gradebook-caption">
-          {{ d.gradebook.courseName }} · {{ d.gradebook.divisionName }} · {{ d.gradebook.academicYear }}
+          {{ d.gradebook.courseName }} · {{ d.gradebook.divisionName }} · {{ periodOf(d.gradebook.semester) }} {{ d.gradebook.academicYear }}
         </div>
 
         <div class="status-row">
@@ -139,7 +139,7 @@
               <tr>
                 <th class="student-col" rowspan="2">Alumno</th>
                 <ng-container *ngFor="let group of evaluationGroups; trackBy: trackEvaluationGroup">
-                  <th class="evaluation-group-col" [class.evaluation-group-col--recovery]="group.evaluation.isRecovery" colspan="2">{{ group.label }}</th>
+                  <th class="evaluation-group-col" [class.evaluation-group-col--recovery]="group.evaluation.isRecovery" colspan="2">{{ group.label }}<span class="weight" *ngIf="!group.evaluation.isRecovery" matTooltip="Peso de la instancia: el 100 % se reparte en partes iguales entre las instancias regulares"> · {{ group.evaluation.weightPercentage | number:'1.0-2' }} %</span></th>
                 </ng-container>
                 <th class="evaluation-group-col exam-group-col" colspan="3">EXAMEN REGULAR-LIBRE</th>
                 <th class="evaluation-group-col" colspan="5">FINAL</th>
@@ -166,10 +166,10 @@
                 <ng-container *ngFor="let group of evaluationGroups; trackBy: trackEvaluationGroup">
                   <ng-container *ngIf="group.evaluation as ev">
                   <td class="date-col">{{ evaluationDateLabel(ev) }}</td>
-                  <td class="score-col" [class.score-col--invalid]="isGradeInvalid(row, ev.id)">
+                  <td class="score-col" [class.score-col--invalid]="isGradeInvalid(row, ev.id) || isRecoveryNotAllowed(row, ev)">
                     <input type="text" inputmode="decimal" list="grade-options" autocomplete="off"
                       [attr.aria-label]="'Nota de ' + row.studentName + ' en ' + group.label"
-                      [title]="gradeHint(row, ev)"
+                      [title]="isRecoveryNotAllowed(row, ev) ? 'Este recuperatorio no corresponde: el alumno no desaprobó ni faltó a suficientes instancias. Quite la nota.' : gradeHint(row, ev)"
                       [disabled]="!canEdit || isSubmitting || !isRecoveryEnabled(row, ev)"
                       [ngModel]="gradeText(row, ev.id)" (ngModelChange)="updateGradeText(row, ev, $event)">
                   </td>
@@ -233,8 +233,8 @@
               <button class="download-link" type="button" (click)="downloadGradesTemplate()" matTooltip="Excel con sus alumnos y una columna por instancia">
                 Plantilla de notas <mat-icon>table_view</mat-icon>
               </button>
-              <input #gradesInput type="file" hidden accept=".xlsx" (change)="importGrades(gradesInput)">
-              <button class="download-link" type="button" (click)="gradesInput.click()">
+              <input #gradesInput type="file" hidden accept=".xlsx,.xls,.csv,.txt,.htm,.html" (change)="importGrades(gradesInput)">
+              <button class="download-link" type="button" (click)="gradesInput.click()" matTooltip="Acepta la plantilla, la planilla de calificaciones descargada del sistema (.xls) o un CSV">
                 Importar Excel <mat-icon>upload_file</mat-icon>
               </button>
             </ng-container>
@@ -291,7 +291,7 @@
               <tr>
                 <th class="student-col" rowspan="2">Materia</th>
                 <ng-container *ngFor="let group of studentEvaluationGroups; trackBy: trackEvaluationGroup">
-                  <th class="evaluation-group-col" [class.evaluation-group-col--recovery]="group.evaluation.isRecovery" colspan="2">{{ group.label }}</th>
+                  <th class="evaluation-group-col" [class.evaluation-group-col--recovery]="group.evaluation.isRecovery" colspan="2">{{ group.label }}<span class="weight" *ngIf="!group.evaluation.isRecovery" matTooltip="Peso de la instancia: el 100 % se reparte en partes iguales entre las instancias regulares"> · {{ group.evaluation.weightPercentage | number:'1.0-2' }} %</span></th>
                 </ng-container>
                 <th class="evaluation-group-col exam-group-col" colspan="3">EXAMEN REGULAR-LIBRE</th>
                 <th class="evaluation-group-col" colspan="5">FINAL</th>

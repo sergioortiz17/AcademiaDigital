@@ -72,6 +72,10 @@ export interface TeacherAssignment {
   endedAt: string | null;
   /** Carrera del curso de la comisión (null si la comisión no tiene curso). */
   careerId?: number | null;
+  /** Turno del curso de la comisión. */
+  shift?: string | null;
+  /** Alumnos inscriptos en la comisión (solo en "Mis asignaciones"). */
+  enrolledCount?: number | null;
   /** La comisión dura todo el año (si no, es del cuatrimestre `semester`). */
   isAnnual?: boolean;
 }

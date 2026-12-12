@@ -10,7 +10,7 @@
     <div *ngIf="errorMsg" class="msg msg--error"><mat-icon>error</mat-icon> {{ errorMsg }}</div>
 
     <div class="filters-row">
-      <mat-form-field appearance="outline" class="filter-field filter-field--small">
+      <mat-form-field appearance="outline" class="filter-field filter-field--career">
         <mat-label>Carrera</mat-label>
         <mat-select [(ngModel)]="selectedCareerId" (selectionChange)="onFiltersChange()">
           <mat-option *ngFor="let c of careers" [value]="c.id">{{ c.name }}</mat-option>
@@ -140,7 +140,7 @@
           </button>
 
           <button class="download-link" type="button" (click)="downloadSummary()">
-            Descargar Resúmen
+            Descargar resumen
             <mat-icon>file_download</mat-icon>
           </button>
         </div>

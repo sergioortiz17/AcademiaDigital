@@ -1,0 +1,19 @@
+.payments-wrap { padding: 16px; h1 { color: #0d4f86; margin: 0 0 8px; } }
+.intro, .hint { color: #536575; margin: 0 0 12px; }
+.loading { display: flex; justify-content: center; padding: 32px; }
+.msg--error { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; background: #fff3f0; color: #9d3222; }
+.kpis { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.kpi { background: #eef3f7; border-radius: 8px; padding: 8px 14px; display: flex; flex-direction: column; min-width: 150px;
+  span { color: #536575; font-size: 0.85rem; } strong { font-size: 1.25rem; color: #0d4f86; } small { color: #536575; }
+  &.warn strong { color: #b3261e; } }
+.section-title { color: #0d4f86; margin: 20px 0 8px; font-size: 1.15rem; }
+.table-wrap { overflow-x: auto; }
+.grid { width: 100%; border-collapse: collapse; background: #fff;
+  th, td { padding: 6px 10px; border-bottom: 1px solid #e3e8ed; text-align: left; }
+  th { background: #eef3f7; color: #31536e; white-space: nowrap; }
+  tr.overdue td { background: #fff8f6; } }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.8rem; background: #e8eef3; color: #31536e; margin-left: 4px;
+  &.badge--Paid { background: #e5f4e7; color: #2e7d32; }
+  &.badge--PartiallyPaid { background: #fff4dc; color: #8a5a00; }
+  &.badge--Cancelled { background: #eee; color: #777; }
+  &.badge--warn { background: #fde7e4; color: #b3261e; } }

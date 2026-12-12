@@ -84,6 +84,8 @@
               <th *ngFor="let s of visibleSessions" class="day-col">
                 <span class="day-name">{{ weekday(s.sessionDate) }}</span>
                 {{ formatDay(s.sessionDate) }}
+                <!-- Franja horaria: distingue dos clases del mismo día. -->
+                <span class="session-time">{{ sessionTimeLabel(s) }}</span>
                 <button *ngIf="isSessionEditable(s)" mat-icon-button class="all-present-btn"
                   matTooltip="Todos presentes" (click)="markAllPresent(s, $event)">
                   <mat-icon>done_all</mat-icon>
@@ -92,7 +94,7 @@
                   *ngIf="s.status === 'Open'"
                   mat-icon-button
                   class="close-btn"
-                  matTooltip="Cerrar sesión"
+                  matTooltip="Cerrar el día (ya no se podrá modificar)"
                   (click)="closeSession(s, $event)">
                   <mat-icon>lock_open</mat-icon>
                 </button>
@@ -144,7 +146,7 @@
 
         <div class="detail-actions">
           <button class="download-link" type="button" (click)="downloadSummary()">
-            Descargar Resúmen
+            Descargar resumen
             <mat-icon>file_download</mat-icon>
           </button>
 

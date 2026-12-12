@@ -51,3 +51,5 @@
   .observation { display: block; color: #b71c1c; }
   .actions { white-space: nowrap; display: flex; gap: 6px; }
 }
+
+.history-row td { background: #f6f9fc; font-size: .82rem; color: #455a6b; ul { margin: 4px 0; padding-left: 18px; } }

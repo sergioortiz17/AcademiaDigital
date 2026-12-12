@@ -14,8 +14,9 @@ import { ProfileData, UserService } from '../../core/services/user.service';
 import { GradebookExam, Gradebook, GradebookService, GradebookDetail, GradebookEvaluation, GradebookStudent, SaveGradeEntryInput, StudentPublishedGradebook } from '../../core/services/gradebook.service';
 import { EvaluationSetupDialogComponent, EvaluationSetupDialogData } from './evaluation-setup-dialog/evaluation-setup-dialog.component';
 import { GradebookEvaluationLayoutInput } from '../../core/services/gradebook.service';
-import { courseDisplayName, mostFrequentId } from '../../core/utils/academic-labels';
-import { downloadExcel, normalizeHeader, readExcelRows } from '../../core/utils/excel';
+import { courseDisplayName, mostFrequentId, periodLabel } from '../../core/utils/academic-labels';
+import { downloadExcel, normalizeHeader } from '../../core/utils/excel';
+import { GradeImportError, mapGradeImport, readSpreadsheet } from '../../core/utils/grades-import';
 import { GradebookActionDialogComponent } from './gradebook-action-dialog.component';
 
 interface EditableGrade {
@@ -328,6 +329,11 @@ export class GradesComponent implements OnInit {
     if (this.selectedProfessorCourse) this.onCourseChange();
   }
 
+  /** Período de la planilla para el encabezado ("1.er cuatrimestre", "2.º cuatrimestre"). */
+  periodOf(semester: number | null | undefined): string {
+    return semester ? periodLabel(semester) : '';
+  }
+
   professorCourseLabel(course: ProfessorCourseOption): string {
     const name = courseDisplayName(course.courseName, course.semester, course.isAnnual);
     return course.section ? name : `${name} · Sin sección docente`;
@@ -355,7 +361,23 @@ export class GradesComponent implements OnInit {
   isRecoveryEnabled(row: EditableRow, evaluation: GradebookEvaluation): boolean {
     if (!evaluation.isRecovery) return true;
     const grade = row.editableGrades[evaluation.id];
+    // Si ya tiene nota queda editable, para poder corregirla o quitarla (ver isRecoveryNotAllowed).
     if (grade?.score != null || grade?.isAbsent || grade?.invalidText != null) return true;
+    return this.recoveryCorresponds(row, evaluation);
+  }
+
+  /**
+   * Nota de recuperatorio cargada a un alumno al que no le corresponde (aprobó las instancias o no
+   * desaprobó suficientes): se marca en rojo y el servidor no la acepta al guardarla.
+   */
+  isRecoveryNotAllowed(row: EditableRow, evaluation: GradebookEvaluation): boolean {
+    if (!evaluation.isRecovery) return false;
+    const grade = row.editableGrades[evaluation.id];
+    const hasValue = grade?.score != null || !!grade?.isAbsent;
+    return hasValue && !this.recoveryCorresponds(row, evaluation);
+  }
+
+  private recoveryCorresponds(row: EditableRow, evaluation: GradebookEvaluation): boolean {
     const recoveries = this.evaluationGroups.map(g => g.evaluation).filter(e => e.isRecovery);
     const position = recoveries.findIndex(e => e.id === evaluation.id) + 1;
     const failed = this.evaluationGroups.map(g => g.evaluation).filter(e => !e.isRecovery).filter(e => {
@@ -449,7 +471,8 @@ export class GradesComponent implements OnInit {
           courseCode: course.courseCode,
           courseName: course.courseName,
           yearNumber: course.yearNumber,
-          semester: course.semester,
+          // El cuatrimestre es el de la comisión: la misma materia puede dictarse en los dos.
+          semester: section.semester ?? course.semester,
           isAnnual: course.isAnnual,
           section
         });
@@ -896,43 +919,32 @@ export class GradesComponent implements OnInit {
     this.errorMsg = '';
     this.importSummary = '';
     try {
-      const { headers, rows } = await readExcelRows(file, ['legajo', 'dni', 'alumno']);
-      const col = (names: string[]) => headers.findIndex(h => names.includes(normalizeHeader(h)));
-      const legajoCol = col(['legajo']);
-      const dniCol = col(['dni', 'documento']);
-      if (legajoCol < 0 && dniCol < 0) {
-        this.errorMsg = 'El Excel necesita una columna Legajo o DNI para reconocer a cada alumno. Use la plantilla.';
-        this.cdr.detectChanges();
-        return;
+      const evaluations = this.evaluationGroups.map(group => group.evaluation);
+      const result = mapGradeImport(await readSpreadsheet(file), evaluations, this.rows);
+      // Primero las instancias y después los recuperatorios, para saber a quién le corresponde recuperar.
+      const recoveryIds = new Set(evaluations.filter(e => e.isRecovery).map(e => e.id));
+      const ordered = [...result.grades].sort((a, b) => Number(recoveryIds.has(a.evaluationId)) - Number(recoveryIds.has(b.evaluationId)));
+      let skippedAbsences = 0;
+      for (const { student, evaluationId, text } of ordered) {
+        const evaluation = evaluations.find(e => e.id === evaluationId);
+        if (!evaluation) continue;
+        // Un «AUS» en un recuperatorio que el alumno no necesitaba no es una nota: se omite.
+        if (evaluation.isRecovery && text === 'A' && !this.recoveryCorresponds(student, evaluation)) { skippedAbsences++; continue; }
+        this.updateGradeText(student, evaluation, text);
       }
-      const evaluationCols = this.evaluationGroups
-        .map(group => ({ evaluation: group.evaluation, index: col([normalizeHeader(group.evaluation.name)]) }))
-        .filter(item => item.index >= 0);
-      if (evaluationCols.length === 0) {
-        this.errorMsg = 'Ninguna columna del Excel coincide con las instancias de la planilla.';
-        this.cdr.detectChanges();
-        return;
-      }
-      const byLegajo = new Map(this.rows.map(r => [String(r.legajoNumber ?? '').trim(), r]));
-      const byDni = new Map(this.rows.map(r => [String(r.dni ?? '').replace(/\D/g, ''), r]));
-      let loaded = 0;
-      const unknown: number[] = [];
-      for (const { rowNumber, cells } of rows) {
-        const student = (legajoCol >= 0 ? byLegajo.get((cells[legajoCol] ?? '').trim()) : undefined)
-          ?? (dniCol >= 0 ? byDni.get((cells[dniCol] ?? '').replace(/\D/g, '')) : undefined);
-        if (!student) { unknown.push(rowNumber); continue; }
-        for (const { evaluation, index } of evaluationCols) {
-          const text = (cells[index] ?? '').trim();
-          if (!text) continue;
-          this.updateGradeText(student, evaluation, text);
-          loaded++;
-        }
-      }
-      this.importSummary = `Se cargaron ${loaded} nota(s) del Excel. Revíselas y toque Guardar.`
-        + (unknown.length ? ` Filas sin alumno en la planilla: ${unknown.join(', ')}.` : '')
+      const loadedCount = result.grades.length - skippedAbsences;
+      const students = new Set(result.grades.map(g => g.student)).size;
+      const mapping = result.mapping.filter(m => normalizeHeader(m.column) !== normalizeHeader(m.evaluation))
+        .map(m => `${m.column} → ${m.evaluation}`);
+      this.importSummary = `Se cargaron ${loadedCount} nota(s) de ${students} alumno(s). Revíselas y toque Guardar.`
+        + (skippedAbsences ? ` Se omitieron ${skippedAbsences} ausente(s) en recuperatorios que no correspondían.` : '')
+        + (mapping.length ? ` Columnas: ${mapping.join(', ')}.` : '')
+        + (result.unmatchedColumns.length ? ` No se cargaron ${result.unmatchedColumns.join(', ')}: la planilla no tiene esa instancia.` : '')
+        + (result.unknownRows.length ? ` Sin alumno en esta planilla: ${result.unknownRows.slice(0, 8).map(r => r.label).join(', ')}${result.unknownRows.length > 8 ? ` y ${result.unknownRows.length - 8} más` : ''}.` : '')
         + (this.invalidGradeCount ? ` ${this.invalidGradeCount} nota(s) inválidas quedaron en rojo.` : '');
-    } catch {
-      this.errorMsg = 'No se pudo leer el archivo. Debe ser un Excel (.xlsx).';
+    } catch (error) {
+      this.errorMsg = error instanceof GradeImportError ? error.message
+        : 'No se pudo leer el archivo. Puede subir el Excel (.xlsx), la planilla descargada del sistema (.xls) o un CSV.';
     }
     this.cdr.detectChanges();
   }

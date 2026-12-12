@@ -68,21 +68,46 @@ public sealed class BulkStudentActionsService(AppDbContext db) : IBulkStudentAct
             .Select(s => new { s.Id, s.CourseId, s.Semester })
             .ToListAsync(ct);
         var studentIds = assignments.Select(a => a.StudentId).ToArray();
-        var existing = (await db.Enrollments.AsNoTracking()
-            .Where(e => studentIds.Contains(e.StudentId) && e.AcademicYear == division.AcademicYear && courseIds.Contains(e.CourseId))
-            .Select(e => new { e.StudentId, e.CourseId, e.Semester })
-            .ToListAsync(ct))
-            .Select(e => (e.StudentId, e.CourseId, e.Semester)).ToHashSet();
+        // Inscripciones que ya existen (con seguimiento: si apuntan a la comisión de otro curso, se
+        // pasan a la de este curso; si no, el alumno seguía en las listas de su curso anterior).
+        var existingRows = await db.Enrollments
+            .Where(e => studentIds.Contains(e.StudentId) && e.AcademicYear == division.AcademicYear && courseIds.Contains(e.CourseId)
+                && e.Status != EnrollmentStatus.Withdrawn)
+            .ToListAsync(ct);
+        var existing = existingRows.Select(e => (e.StudentId, e.CourseId, e.Semester)).ToHashSet();
+        var people = await db.Students.AsNoTracking().Where(s => studentIds.Contains(s.Id))
+            .Select(s => new { s.Id, Name = (s.User.LastName + ", " + s.User.Username).Trim(), s.LegajoNumber })
+            .ToDictionaryAsync(s => s.Id, ct);
+        var detail = studentIds.Distinct().ToDictionary(id => id, _ => (Created: new List<string>(), Already: new List<string>(), Moved: new List<string>()));
 
         var created = 0;
         var already = 0;
+        var moved = 0;
         var now = DateTime.UtcNow;
         foreach (var assignment in assignments)
         {
             foreach (var course in planCourses.Where(c => c.StudyPlanId == assignment.StudyPlanId))
             {
                 var enrollmentSemester = course.IsAnnual ? 1 : course.Semester;
-                if (!existing.Add((assignment.StudentId, course.CourseId, enrollmentSemester))) { already++; continue; }
+                var sectionId = sections.FirstOrDefault(s => s.CourseId == course.CourseId && s.Semester == enrollmentSemester)?.Id;
+                if (!existing.Add((assignment.StudentId, course.CourseId, enrollmentSemester)))
+                {
+                    var row = existingRows.FirstOrDefault(e => e.StudentId == assignment.StudentId && e.CourseId == course.CourseId && e.Semester == enrollmentSemester);
+                    if (row is not null && sectionId is not null && row.CourseSectionId != sectionId && row.Status == EnrollmentStatus.Enrolled)
+                    {
+                        row.CourseSectionId = sectionId;
+                        row.Shift = division.Shift;
+                        moved++;
+                        detail[assignment.StudentId].Moved.Add(course.CourseName);
+                    }
+                    else
+                    {
+                        already++;
+                        detail[assignment.StudentId].Already.Add(course.CourseName);
+                    }
+                    continue;
+                }
+                detail[assignment.StudentId].Created.Add(course.CourseName);
                 db.Enrollments.Add(new Enrollment
                 {
                     AcademicYear = division.AcademicYear,
@@ -93,14 +118,20 @@ public sealed class BulkStudentActionsService(AppDbContext db) : IBulkStudentAct
                     StudentCareerId = assignment.StudentCareerId,
                     CourseId = course.CourseId,
                     StudyPlanCourseId = course.Id,
-                    CourseSectionId = sections.FirstOrDefault(s => s.CourseId == course.CourseId && s.Semester == enrollmentSemester)?.Id,
+                    CourseSectionId = sectionId,
                     Shift = division.Shift
                 });
                 created++;
             }
         }
         await db.SaveChangesAsync(ct);
+        var details = detail
+            .Select(d => new BulkEnrollStudentDetail(d.Key,
+                people.TryGetValue(d.Key, out var p) ? p.Name : $"Alumno {d.Key}",
+                people.TryGetValue(d.Key, out var q) ? q.LegajoNumber : "",
+                d.Value.Created, d.Value.Already, d.Value.Moved))
+            .OrderBy(d => d.FullName).ToArray();
         return new BulkEnrollResult(assignments.Count, created, already,
-            planCourses.Select(c => c.CourseName).Distinct().OrderBy(n => n).ToArray());
+            planCourses.Select(c => c.CourseName).Distinct().OrderBy(n => n).ToArray(), moved, details);
     }
 }

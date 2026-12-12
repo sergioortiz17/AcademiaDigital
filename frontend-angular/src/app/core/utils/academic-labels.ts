@@ -25,3 +25,11 @@ export function mostFrequentId(ids: (number | null | undefined)[]): number | nul
   }
   return best;
 }
+
+/** Legajo docente para mostrar: un texto de plantilla sin completar se muestra como "Pendiente". */
+export function employeeNumberLabel(value: string | null | undefined): string {
+  const text = (value ?? '').trim();
+  if (!text) return 'Pendiente';
+  const upper = text.toUpperCase();
+  return upper.includes('LEGAJO') || upper.includes('...') || upper.includes('N°_') || upper.includes('Nº_') ? 'Pendiente' : text;
+}

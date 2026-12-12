@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { TeacherService, Teacher, SaveTeacherRequest } from '../../../core/services/teacher.service';
 import { TeacherFormDialogComponent } from './teacher-form-dialog/teacher-form-dialog.component';
+import { employeeNumberLabel } from '../../../core/utils/academic-labels';
 
 @Component({
   selector: 'app-teacher-management',
@@ -11,6 +12,9 @@ import { TeacherFormDialogComponent } from './teacher-form-dialog/teacher-form-d
   standalone: false
 })
 export class TeacherManagementComponent implements OnInit {
+  /** Legajo para mostrar ("Pendiente" si quedó un texto de plantilla). */
+  readonly employeeNumberLabel = employeeNumberLabel;
+
   teachers: Teacher[] = [];
   searchTerm = '';
   includeInactive = false;

@@ -46,6 +46,11 @@ public class StudentManagementController(IStudentManagementService service) : Ap
     public async Task<IActionResult> Review(long studentId, long documentId, ReviewStudentDocumentRequest request, CancellationToken ct)
     { var g = Admin(); if (g is not null) return g; return Ok(await service.ReviewDocumentAsync(studentId, documentId, request, CurrentUserId!.Value, ct)); }
 
+    // GET .../documents/{documentId}/history — quién cambió el estado, cuándo y por qué
+    [HttpGet("documents/{documentId:long}/history")]
+    public async Task<IActionResult> DocumentHistory(long studentId, long documentId, CancellationToken ct)
+    { var g = Admin(); if (g is not null) return g; return Ok(await service.GetDocumentHistoryAsync(studentId, documentId, ct)); }
+
     [HttpDelete("documents/{documentId:long}")]
     public async Task<IActionResult> DeleteDocument(long studentId, long documentId, CancellationToken ct)
     { var g = Admin(); if (g is not null) return g; await service.DeleteDocumentAsync(studentId, documentId, ct); return NoContent(); }

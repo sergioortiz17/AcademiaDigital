@@ -31,6 +31,8 @@ export class StudentCommissionAssignmentComponent implements OnInit {
   isSubmitting = false;
   errorMsg = '';
   successMsg = '';
+  /** Curso de la última asignación, para ofrecer inscribirlo en sus materias. */
+  lastAssignedDivisionId: number | null = null;
   failures: { name: string; reason: string }[] = [];
 
   constructor(
@@ -124,8 +126,9 @@ export class StudentCommissionAssignmentComponent implements OnInit {
           if (s) { s.divisionId = division.id; s.divisionName = division.name; }
         }
         this.successMsg = res.assigned.length
-          ? `${res.assigned.length} alumno(s) asignado(s) al curso ${division.code} (año ${division.academicYear}, ${division.yearNumber}° año del plan).`
+          ? `${res.assigned.length} alumno(s) asignado(s) al curso ${division.code} (año ${division.academicYear}, ${division.yearNumber}° año del plan). Todavía no están inscriptos en las materias.`
           : '';
+        this.lastAssignedDivisionId = res.assigned.length ? division.id : null;
         this.failures = res.failed.map(f => ({ name: names.get(f.studentId) ?? `Alumno ${f.studentId}`, reason: f.reason }));
         this.cdr.detectChanges();
       },

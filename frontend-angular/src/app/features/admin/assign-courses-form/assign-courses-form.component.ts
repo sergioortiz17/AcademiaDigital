@@ -202,7 +202,7 @@ export class AssignCoursesFormComponent implements OnInit, OnChanges {
   }
 
   semesterLabel(course: StudyPlanCourse): string {
-    return course.isAnnual ? 'Anual' : `${course.semester}° cuatr.`;
+    return course.isAnnual ? 'Anual' : (course.semester === 1 ? '1.er cuatr.' : '2.º cuatr.');
   }
 
   get canSubmit(): boolean {

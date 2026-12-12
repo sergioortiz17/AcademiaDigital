@@ -152,6 +152,7 @@ public sealed class CreateGradebookCommandHandler(
             DisplayOrder = index + 1,
             IsRecovery = item.IsRecovery
         }).ToArray();
+        GradebookPolicy.DistributeEqualWeights(evaluations); // los pesos del navegador redondeaban a 100,02 %
         policy.EnsureCanCreate(position, evaluations);
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var result = await unitOfWork.ExecuteInSerializableTransactionAsync(
@@ -195,6 +196,7 @@ public sealed class SaveGradeEntriesCommandHandler(
             // Ausente se guarda como 0: así cuenta como instancia desaprobada al calcular la condición.
             foreach (var input in command.Grades.Where(item => !item.IsAbsent && !item.Clear))
                 policy.EnsureScoreIsValid(evaluations[input.EvaluationId], input.Score);
+            EnsureRecoveriesAllowed(gradebook, command.Grades, roster.ToDictionary(r => r.EnrollmentId, r => r.StudentName));
             var cleared = command.Grades.Where(item => item.Clear)
                 .Select(item => (item.EvaluationId, item.EnrollmentId)).ToArray();
             if (cleared.Length > 0)
@@ -218,6 +220,34 @@ public sealed class SaveGradeEntriesCommandHandler(
             return true;
         }, ct);
         return await GradebookMapper.LoadDetail(repository, policy, command.GradebookId, ct);
+    }
+
+    /// <summary>Rechaza notas de recuperatorio para alumnos que no desaprobaron ni faltaron lo suficiente.</summary>
+    private static void EnsureRecoveriesAllowed(Gradebook gradebook, IReadOnlyCollection<GradeEntryInput> grades, IReadOnlyDictionary<long, string> names)
+    {
+        var ordered = gradebook.Evaluations.OrderBy(e => e.DisplayOrder).ToArray();
+        var recoveries = ordered.Where(e => e.IsRecovery).ToArray();
+        var regular = ordered.Where(e => !e.IsRecovery).ToArray();
+        foreach (var input in grades.Where(g => !g.Clear))
+        {
+            var position = Array.FindIndex(recoveries, e => e.Id == input.EvaluationId) + 1;
+            if (position == 0) continue; // no es recuperatorio
+            var current = regular.Select(e =>
+            {
+                var incoming = grades.FirstOrDefault(g => g.EvaluationId == e.Id && g.EnrollmentId == input.EnrollmentId);
+                if (incoming is not null)
+                    return incoming.Clear ? (false, false, 0m, e.MaximumScore) : (true, incoming.IsAbsent, incoming.IsAbsent ? 0m : incoming.Score, e.MaximumScore);
+                var saved = gradebook.GradeRevisions.FirstOrDefault(r => r.IsCurrent && r.EvaluationId == e.Id && r.EnrollmentId == input.EnrollmentId);
+                return saved is null ? (false, false, 0m, e.MaximumScore) : (true, saved.IsAbsent, saved.Score, e.MaximumScore);
+            });
+            if (!GradebookPolicy.IsRecoveryAllowed(position, current))
+            {
+                var name = names.TryGetValue(input.EnrollmentId, out var n) ? n : "El alumno";
+                var evaluation = recoveries[position - 1].Name;
+                throw new InvalidOperationException(
+                    $"{name}: «{evaluation}» no corresponde porque no tiene {position} instancia(s) regular(es) desaprobada(s) o ausente(s). Quite esa nota para guardar.");
+            }
+        }
     }
 }
 
@@ -273,6 +303,7 @@ public sealed class UpdateGradebookEvaluationsCommandHandler(
             GradebookPolicy.DistributeEqualWeights(gradebook.Evaluations);
             policy.ValidateEvaluations(gradebook.Evaluations.ToArray());
             GradebookPolicy.EnsureMinimumInstances(gradebook.CourseSection.IsAnnual, gradebook.Evaluations.ToArray());
+            GradebookPolicy.EnsureEvaluationDatesConsistent(gradebook, gradebook.CourseSection.AcademicYear);
             await repository.SaveAsync(gradebook, transactionCt);
             return true;
         }, ct);
@@ -295,6 +326,7 @@ public sealed class SubmitGradebookCommandHandler(
                 ?? throw new KeyNotFoundException("Planilla no encontrada.");
             var roster = await repository.GetRosterAsync(gradebook, transactionCt);
             policy.EnsureCanSubmit(gradebook, roster.Count);
+            GradebookPolicy.EnsureEvaluationDatesConsistent(gradebook, gradebook.CourseSection.AcademicYear);
             // Reenviar no cambia el estado: una planilla aprobada o publicada sigue así y solo se
             // actualiza la fecha del último envío, para que Secretaría vea que hubo cambios.
             if (gradebook.Status == GradebookStatus.Draft)
@@ -319,6 +351,7 @@ public sealed class ApproveGradebookCommandHandler(
         => GradebookTransitions.Change(repository, unitOfWork, command.GradebookId, ct, gradebook =>
         {
             policy.EnsureCanApprove(gradebook);
+            GradebookPolicy.EnsureEvaluationDatesConsistent(gradebook, gradebook.CourseSection.AcademicYear);
             gradebook.Status = GradebookStatus.Approved;
             gradebook.ApprovedAt = timeProvider.GetUtcNow().UtcDateTime;
             gradebook.ApprovedByUserId = command.ActorUserId;
@@ -335,6 +368,7 @@ public sealed class PublishGradebookCommandHandler(
         => GradebookTransitions.Change(repository, unitOfWork, command.GradebookId, ct, gradebook =>
         {
             policy.EnsureCanPublish(gradebook);
+            GradebookPolicy.EnsureEvaluationDatesConsistent(gradebook, gradebook.CourseSection.AcademicYear);
             gradebook.Status = GradebookStatus.Published;
             gradebook.PublishedAt = timeProvider.GetUtcNow().UtcDateTime;
             gradebook.PublishedByUserId = command.ActorUserId;

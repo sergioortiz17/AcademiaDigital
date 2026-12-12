@@ -4,6 +4,7 @@ import { CareerService, Career } from '../../../../core/services/career.service'
 import { CourseService, Course } from '../../../../core/services/course.service';
 import { CommissionService, Commission } from '../../../../core/services/commission.service';
 import { SaveTeachingPositionRequest, TeachingPosition } from '../../../../core/services/teaching-position.service';
+import { Router } from '@angular/router';
 
 export interface TeachingPositionFormDialogData {
   position: TeachingPosition | null;
@@ -40,6 +41,7 @@ export class TeachingPositionFormDialogComponent implements OnInit {
 
   constructor(
     public dialogRef: MatDialogRef<TeachingPositionFormDialogComponent>,
+    private readonly router: Router,
     @Inject(MAT_DIALOG_DATA) public data: TeachingPositionFormDialogData,
     private readonly careerService: CareerService,
     private readonly courseService: CourseService,
@@ -103,5 +105,11 @@ export class TeachingPositionFormDialogComponent implements OnInit {
       maxStudents: this.maxStudents
     };
     this.dialogRef.close(request);
+  }
+
+  /** Cierra el diálogo y abre Cursos con la carrera elegida, para crear el curso que falta. */
+  goToCreateCourse(): void {
+    this.dialogRef.close(null);
+    this.router.navigate(['/app/admin/commissions'], { queryParams: { careerId: this.selectedCareerId } });
   }
 }

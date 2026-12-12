@@ -11,3 +11,7 @@
 .courses { color: #536575; margin: 0; }
 .failures { color: #9d3222; }
 .msg--error { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px; background: #fff3f0; color: #9d3222; margin-bottom: 12px; }
+
+.enroll-detail { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: .82rem;
+  th, td { padding: 5px 8px; border-bottom: 1px solid #e5ebf0; text-align: left; vertical-align: top; }
+  th { color: #31536e; font-weight: 600; } }

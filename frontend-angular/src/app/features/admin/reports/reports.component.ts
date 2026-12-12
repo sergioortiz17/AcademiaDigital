@@ -8,6 +8,7 @@ import {
   StudentStatusFilter
 } from '../../../core/services/reports.service';
 import { downloadExcel, ExcelColumn } from '../../../core/utils/excel';
+import { fromIsoDate, toIsoDate } from '../../../core/dates/ar-date-adapter';
 
 const COLUMNS: ExcelColumn<StudentReportRow>[] = [
   { header: 'Legajo', value: r => r.legajoNumber, width: 12 },
@@ -56,6 +57,12 @@ function formatDate(value: string | null): string {
 export class ReportsComponent implements OnInit {
   careers: Career[] = [];
   filter: StudentReportFilter = { kind: 'Students', status: null, careerId: null, from: null, to: null };
+
+  /** Las fechas se eligen con calendario (DD/MM/AAAA) y se guardan como AAAA-MM-DD en el filtro. */
+  get fromDate(): Date | null { return fromIsoDate(this.filter.from); }
+  set fromDate(value: Date | null) { this.filter.from = toIsoDate(value); }
+  get toDate(): Date | null { return fromIsoDate(this.filter.to); }
+  set toDate(value: Date | null) { this.filter.to = toIsoDate(value); }
   rows: StudentReportRow[] = [];
   loaded = false;
   isLoading = false;

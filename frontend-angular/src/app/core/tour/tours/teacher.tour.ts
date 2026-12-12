@@ -45,7 +45,7 @@ export const TEACHER_TOUR: IStepOption[] = [
   },
   {
     anchorId: 'students.page',
-    route: '/app/admin/students-condition',
+    route: '/app/students',
     title: 'Alumnos',
     content: 'Elija una de sus materias para ver la condición de cada alumno (regular, promocional o libre), '
       + 'calculada con las notas cargadas.'
@@ -66,7 +66,8 @@ export const TEACHER_TOUR: IStepOption[] = [
     anchorId: 'calendar.header',
     route: '/app/calendar',
     title: 'Calendario',
-    content: 'Feriados, mesas de examen y eventos del instituto. También puede cargar eventos propios.'
+    content: 'Feriados, mesas de examen y eventos del instituto. También puede cargar eventos propios, siempre '
+      + 'relacionados con la institución (por ejemplo, una clase de consulta o una entrega), no personales.'
   },
   {
     anchorId: 'header.tour-button',

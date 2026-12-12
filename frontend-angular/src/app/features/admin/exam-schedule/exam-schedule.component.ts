@@ -5,6 +5,7 @@ import Swal from 'sweetalert2';
 import { Career, CareerService } from '../../../core/services/career.service';
 import { Teacher, TeacherService } from '../../../core/services/teacher.service';
 import { ExamProposalRow, ExamScheduleService } from '../../../core/services/exam-schedule.service';
+import { toIsoDate } from '../../../core/dates/ar-date-adapter';
 
 interface EditableExam {
   row: ExamProposalRow;
@@ -32,8 +33,9 @@ export class ExamScheduleComponent implements OnInit {
   careerId: number | null = null;
   academicYear = new Date().getFullYear();
   callNumber = 1;
-  fromDate = '';
-  toDate = '';
+  /** Rango para proponer fechas: se eligen con el calendario (DD/MM/AAAA). */
+  fromDate: Date | null = null;
+  toDate: Date | null = null;
   years = [1, 2, 3];
   selectedYears = new Set<number>([1, 2, 3]);
   examTime = '18:00';
@@ -69,9 +71,27 @@ export class ExamScheduleComponent implements OnInit {
     if (checked) this.selectedYears.add(year); else this.selectedYears.delete(year);
   }
 
-  get canPropose(): boolean {
-    return this.careerId != null && !!this.fromDate && !!this.toDate && this.selectedYears.size > 0;
+  private isValidDate(d: Date | null): d is Date {
+    return d instanceof Date && !isNaN(d.getTime());
   }
+
+  /** Error del rango Desde/Hasta, para mostrarlo debajo de los campos antes de enviar. */
+  get rangeError(): string {
+    if (!this.isValidDate(this.fromDate) || !this.isValidDate(this.toDate)) return '';
+    if (this.fromDate > this.toDate) return '"Desde" tiene que ser anterior o igual a "Hasta".';
+    const days = Math.round((this.toDate.getTime() - this.fromDate.getTime()) / 86_400_000);
+    if (days > 120) return 'El rango de fechas puede ser de hasta 120 días.';
+    return '';
+  }
+
+  get canPropose(): boolean {
+    return this.careerId != null && this.isValidDate(this.fromDate) && this.isValidDate(this.toDate)
+      && !this.rangeError && this.selectedYears.size > 0;
+  }
+
+  /** Límites del calendario de cada mesa (AAAA-MM-DD), dentro del rango propuesto. */
+  get minIso(): string { return toIsoDate(this.fromDate) ?? ''; }
+  get maxIso(): string { return toIsoDate(this.toDate) ?? ''; }
 
   propose(): void {
     if (!this.canPropose) return;
@@ -79,7 +99,7 @@ export class ExamScheduleComponent implements OnInit {
     this.errorMsg = '';
     const blockedDates = this.blockedText.split(/[\s,;]+/).map(d => d.trim()).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
     this.service.propose({
-      careerId: this.careerId!, academicYear: this.academicYear, from: this.fromDate, to: this.toDate,
+      careerId: this.careerId!, academicYear: this.academicYear, from: toIsoDate(this.fromDate)!, to: toIsoDate(this.toDate)!,
       yearNumbers: [...this.selectedYears], blockedDates
     }).subscribe({
       next: rows => {
@@ -100,6 +120,8 @@ export class ExamScheduleComponent implements OnInit {
   /** El tribunal necesita presidente y al menos un vocal distinto (2 a 5 docentes). */
   problem(exam: EditableExam): string | null {
     if (!exam.date) return 'Falta la fecha.';
+    // El campo nativo deja escribir años de más de 4 cifras: solo se acepta AAAA-MM-DD.
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(exam.date)) return 'La fecha no es válida.';
     if (exam.presidentId == null) return 'Falta el presidente del tribunal.';
     const vocals = exam.vocalIds.filter(id => id !== exam.presidentId);
     if (vocals.length === 0) return 'Falta al menos un vocal.';

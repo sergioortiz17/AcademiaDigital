@@ -1,6 +1,6 @@
 <div class="review-wrap">
   <h1 tourAnchor="admin.student-documents">Requisitos de ingreso</h1>
-  <p class="intro">Documentos que subieron los alumnos (analítico y otros). Apruébelos o rechácelos indicando el motivo.</p>
+  <p class="intro">Documentos que subieron los alumnos (analítico y otros). Apruébelos o rechácelos indicando el motivo. Una decisión ya tomada se puede cambiar con su motivo, y cada cambio queda en el historial.</p>
 
   <div class="filters">
     <mat-form-field appearance="outline">
@@ -32,7 +32,8 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let item of filteredItems">
+        <ng-container *ngFor="let item of filteredItems">
+        <tr>
           <td>{{ item.studentName }}<small *ngIf="item.dni"> · DNI {{ item.dni }}</small></td>
           <td>{{ item.legajoNumber || '—' }}</td>
           <td>
@@ -50,8 +51,28 @@
               <button mat-stroked-button color="primary" type="button" [disabled]="processingId !== null" (click)="approve(item)">Aprobar</button>
               <button mat-stroked-button color="warn" type="button" [disabled]="processingId !== null" (click)="reject(item)">Rechazar</button>
             </ng-container>
+            <button *ngIf="item.document.status === 'Approved' || item.document.status === 'Rejected'" mat-stroked-button type="button"
+              [disabled]="processingId !== null" (click)="changeStatus(item)">Cambiar estado</button>
+            <button mat-icon-button type="button" matTooltip="Historial de cambios" aria-label="Historial de cambios" (click)="toggleHistory(item)">
+              <mat-icon>history</mat-icon>
+            </button>
+            <button mat-icon-button type="button" matTooltip="Ver ficha del alumno" aria-label="Ver ficha del alumno" (click)="openStudent(item)">
+              <mat-icon>badge</mat-icon>
+            </button>
           </td>
         </tr>
+        <tr *ngIf="openHistoryId === item.document.id" class="history-row">
+          <td colspan="6">
+            <span *ngIf="!history[item.document.id]">Cargando…</span>
+            <span *ngIf="history[item.document.id]?.length === 0">Sin cambios registrados todavía.</span>
+            <ul *ngIf="history[item.document.id]?.length">
+              <li *ngFor="let h of history[item.document.id]">
+                {{ h.changedAt | date:'dd/MM/yyyy HH:mm' }} · {{ h.changedBy }}: {{ statusLabel(h.fromStatus) }} → {{ statusLabel(h.toStatus) }}<ng-container *ngIf="h.reason"> ({{ h.reason }})</ng-container>
+              </li>
+            </ul>
+          </td>
+        </tr>
+        </ng-container>
       </tbody>
     </table>
   </div>

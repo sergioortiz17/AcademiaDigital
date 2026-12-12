@@ -58,7 +58,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     { value: UserRole.Secretario, label: 'Secretaría', hint: 'Alumnos, aspirantes, docentes, notas, asistencia, mesas, inscripciones, certificados y reportes' },
     { value: UserRole.Coordinador, label: 'Coordinación', hint: 'Planillas de notas, asistencia, mesas, calendario y reportes' },
     { value: UserRole.Preceptor, label: 'Preceptoría', hint: 'Asistencia, calendario y consulta de alumnos' },
-    { value: UserRole.Cooperadora, label: 'Cooperadora', hint: 'Consulta de alumnos y reportes' }
+    { value: UserRole.Cooperadora, label: 'Cooperadora', hint: 'Tesorería (cuotas, pagos y comprobantes), consulta de alumnos y reportes' }
   ];
 
   getRoleLabel(role: number): string {

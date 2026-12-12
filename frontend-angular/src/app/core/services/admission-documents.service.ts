@@ -29,6 +29,16 @@ export interface StudentDocument {
   observation: string | null;
 }
 
+/** Un cambio de estado de un documento: de qué a qué, por qué, quién y cuándo. */
+export interface StudentDocumentStatusChange {
+  id: number;
+  fromStatus: StudentDocumentStatus;
+  toStatus: StudentDocumentStatus;
+  reason: string | null;
+  changedBy: string;
+  changedAt: string;
+}
+
 export interface AdmissionDocuments {
   requirements: DocumentRequirement[];
   documents: StudentDocument[];
@@ -73,8 +83,18 @@ export class AdmissionDocumentsService {
     return this.http.get(`${this.base}v1/students/${studentId}/documents/${documentId}/file`, { responseType: 'blob' });
   }
 
-  review(studentId: number, documentId: number, status: 'Approved' | 'Rejected', observation: string | null): Observable<StudentDocument> {
+  /** Revisa o corrige el estado (también volver a "En revisión"); corregir una decisión exige motivo. */
+  review(studentId: number, documentId: number, status: 'Submitted' | 'Approved' | 'Rejected', observation: string | null): Observable<StudentDocument> {
     return this.http.patch<StudentDocument>(`${this.base}v1/students/${studentId}/documents/${documentId}/status`, { status, observation });
+  }
+
+  history(studentId: number, documentId: number): Observable<StudentDocumentStatusChange[]> {
+    return this.http.get<StudentDocumentStatusChange[]>(`${this.base}v1/students/${studentId}/documents/${documentId}/history`);
+  }
+
+  /** Todos los documentos de un alumno (ficha del alumno). */
+  getStudentDocuments(studentId: number): Observable<StudentDocument[]> {
+    return this.http.get<StudentDocument[]>(`${this.base}v1/students/${studentId}/documents`);
   }
 }
 

@@ -16,7 +16,9 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatBadgeModule } from '@angular/material/badge';
-import { MatRippleModule, MatNativeDateModule } from '@angular/material/core';
+import { DateAdapter, MAT_DATE_FORMATS, MatRippleModule, MatNativeDateModule } from '@angular/material/core';
+import { AR_DATE_FORMATS, ArDateAdapter } from '../core/dates/ar-date-adapter';
+import { DateInputDirective } from '../core/dates/date-input.directive';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatTableModule } from '@angular/material/table';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -36,5 +38,17 @@ const MATERIAL_MODULES = [
   MatExpansionModule, MatSortModule, MatPaginatorModule, MatRadioModule
 ];
 
-@NgModule({ imports: MATERIAL_MODULES, exports: MATERIAL_MODULES })
+/**
+ * Las fechas se escriben y se muestran como DD/MM/AAAA en toda la aplicación (ArDateAdapter).
+ * Se declara aquí, y no solo en la raíz, porque los módulos que se cargan aparte importan
+ * MatNativeDateModule y volverían a usar el adaptador nativo.
+ */
+@NgModule({
+  imports: [...MATERIAL_MODULES, DateInputDirective],
+  exports: [...MATERIAL_MODULES, DateInputDirective],
+  providers: [
+    { provide: DateAdapter, useClass: ArDateAdapter },
+    { provide: MAT_DATE_FORMATS, useValue: AR_DATE_FORMATS }
+  ]
+})
 export class MaterialModule {}

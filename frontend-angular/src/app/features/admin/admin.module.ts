@@ -32,6 +32,7 @@ import { GradebookManagementComponent } from './gradebook-management/gradebook-m
 import { ReopenGradebookDialogComponent } from './gradebook-management/reopen-gradebook-dialog/reopen-gradebook-dialog.component';
 import { AdminApproveDialogComponent } from './gradebook-management/admin-approve-dialog/admin-approve-dialog.component';
 import { StudentsConditionComponent } from './students-condition/students-condition.component';
+import { StudentRecordDialogComponent } from './student-record-dialog/student-record-dialog.component';
 import { ApproveReasonDialogComponent } from './students-condition/approve-reason-dialog/approve-reason-dialog.component';
 import { ApprovalRulesComponent } from './approval-rules/approval-rules.component';import { StudyPlanImportComponent } from './study-plan-import/study-plan-import.component';
 import { CareerCreateComponent } from './career-create/career-create.component';
@@ -75,8 +76,8 @@ import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
     GradebookManagementComponent,
     ReopenGradebookDialogComponent,
     AdminApproveDialogComponent,
-    StudentsConditionComponent,
     ApproveReasonDialogComponent,
+    StudentRecordDialogComponent,
     ApprovalRulesComponent,
     StudyPlanImportComponent,
     CareerCreateComponent,
@@ -87,6 +88,6 @@ import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
     CommissionManagementComponent,
     CommissionFormDialogComponent
   ],
-  imports: [TourAnchorMatMenuDirective, CommonModule, FormsModule, MaterialModule, AdminRoutingModule, ReactiveFormsModule, NgxMatSelectSearchModule, DragDropModule],
+  imports: [StudentsConditionComponent, TourAnchorMatMenuDirective, CommonModule, FormsModule, MaterialModule, AdminRoutingModule, ReactiveFormsModule, NgxMatSelectSearchModule, DragDropModule],
 })
 export class AdminModule {}

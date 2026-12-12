@@ -2,6 +2,8 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { AdminLayoutComponent } from './layouts/admin-layout/admin-layout.component';
 import { AuthGuard } from './core/guards/auth.guard';
+import { RoleGuard } from './core/guards/role.guard';
+import { UserRole } from './store/account/account.actions';
 import { platformEntryFor } from './core/routing/platform-hosts';
 
 const routes: Routes = [
@@ -61,6 +63,19 @@ const routes: Routes = [
       {
         path: 'admission-documents',
         loadChildren: () => import('./features/admission-documents/admission-documents.module').then(m => m.AdmissionDocumentsModule)
+      },
+      {
+        // Alumnos del docente (antes usaba la ruta de administración).
+        path: 'students',
+        canActivate: [RoleGuard],
+        data: { roles: [UserRole.Profesor], permission: 'ManageGrades' },
+        loadComponent: () => import('./features/admin/students-condition/students-condition.component').then(m => m.StudentsConditionComponent)
+      },
+      {
+        path: 'my-payments',
+        canActivate: [RoleGuard],
+        data: { roles: [UserRole.Alumno] },
+        loadComponent: () => import('./features/my-payments/my-payments.component').then(m => m.MyPaymentsComponent)
       },
       {
         path: 'admin',

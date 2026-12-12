@@ -159,7 +159,9 @@ public sealed class CloseEnrollmentPeriodCommandHandler(IEnrollmentPeriodReposit
 {
     public async Task Handle(CloseEnrollmentPeriodCommand command, CancellationToken ct = default)
     {
-        var period = await repository.FindByIdAsync(command.PeriodId, ct)
+        // Carga con seguimiento y token de concurrencia (xmin): con FindByIdAsync (sin seguimiento)
+        // el token se perdía y cerrar fallaba siempre con un conflicto de concurrencia.
+        var period = await repository.LockForEnrollmentAsync(command.PeriodId, ct)
             ?? throw new KeyNotFoundException("Período de inscripción no encontrado.");
 
         period.IsActive = false;
@@ -277,7 +279,7 @@ public sealed class ActivateEnrollmentPeriodCommandHandler(IEnrollmentPeriodRepo
 {
     public async Task Handle(ActivateEnrollmentPeriodCommand command, CancellationToken ct = default)
     {
-        var period = await repository.FindByIdAsync(command.PeriodId, ct)
+        var period = await repository.LockForEnrollmentAsync(command.PeriodId, ct)
             ?? throw new KeyNotFoundException("Período de inscripción no encontrado.");
 
         period.IsActive = true;

@@ -44,7 +44,7 @@
 
         <ng-container matColumnDef="employeeNumber">
           <th mat-header-cell *matHeaderCellDef>Legajo</th>
-          <td mat-cell *matCellDef="let t">{{ t.employeeNumber }}</td>
+          <td mat-cell *matCellDef="let t" [class.pending]="employeeNumberLabel(t.employeeNumber) === 'Pendiente'">{{ employeeNumberLabel(t.employeeNumber) }}</td>
         </ng-container>
 
         <ng-container matColumnDef="department">

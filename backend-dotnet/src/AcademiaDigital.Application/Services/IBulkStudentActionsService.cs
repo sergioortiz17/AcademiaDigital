@@ -2,7 +2,12 @@ namespace AcademiaDigital.Application.Services;
 
 public sealed record BulkFailure(long Id, string Reason);
 public sealed record BulkGraduateResult(int Graduated, IReadOnlyList<BulkFailure> Failed);
-public sealed record BulkEnrollResult(int Students, int Created, int AlreadyEnrolled, IReadOnlyList<string> Courses);
+public sealed record BulkEnrollResult(int Students, int Created, int AlreadyEnrolled, IReadOnlyList<string> Courses,
+    int Moved = 0, IReadOnlyList<BulkEnrollStudentDetail>? Details = null);
+
+/// <summary>Resultado de la inscripción masiva para un alumno: materias nuevas, ya existentes y movidas al curso.</summary>
+public sealed record BulkEnrollStudentDetail(long StudentId, string FullName, string Legajo,
+    IReadOnlyList<string> Created, IReadOnlyList<string> AlreadyEnrolled, IReadOnlyList<string> Moved);
 
 /// <summary>Actos administrativos de a muchos alumnos (egreso e inscripción al cursado).</summary>
 public interface IBulkStudentActionsService

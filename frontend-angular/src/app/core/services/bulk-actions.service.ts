@@ -8,11 +8,23 @@ export interface BulkGraduateResult {
   failed: { id: number; reason: string }[];
 }
 
+export interface BulkEnrollStudentDetail {
+  studentId: number;
+  fullName: string;
+  legajo: string;
+  created: string[];
+  alreadyEnrolled: string[];
+  /** Inscripciones que estaban en la comisión de otro curso y se pasaron a este. */
+  moved: string[];
+}
+
 export interface BulkEnrollResult {
   students: number;
   created: number;
   alreadyEnrolled: number;
   courses: string[];
+  moved?: number;
+  details?: BulkEnrollStudentDetail[];
 }
 
 @Injectable({ providedIn: 'root' })

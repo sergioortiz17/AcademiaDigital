@@ -14,6 +14,10 @@ import {
   AdminApproveDialogResult
 } from '../gradebook-management/admin-approve-dialog/admin-approve-dialog.component';
 import { ApproveReasonDialogComponent } from './approve-reason-dialog/approve-reason-dialog.component';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
+import { MaterialModule } from '../../../shared/material.module';
 
 const RESULT_LABELS: Record<string, string> = {
   Promoted: 'Promocionado',
@@ -42,7 +46,9 @@ interface SectionInfo {
   selector: 'app-students-condition',
   templateUrl: './students-condition.component.html',
   styleUrls: ['./students-condition.component.scss'],
-  standalone: false
+  standalone: true,
+  // Standalone para tener también la ruta del docente (/app/students), fuera de Administración.
+  imports: [CommonModule, FormsModule, MaterialModule, TourAnchorMatMenuDirective]
 })
 export class StudentsConditionComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();

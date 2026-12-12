@@ -13,15 +13,20 @@ public class UserRepository(AppDbContext db, IPasswordHasher passwordHasher) : I
     public async Task<User?> FindByIdAsync(long id, CancellationToken ct = default)
         => await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct);
 
+    // El correo no distingue mayúsculas de minúsculas ("claU@..." es la misma cuenta que "clau@...").
     public async Task<User?> FindByEmailAsync(string email, CancellationToken ct = default)
-        => await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == email.Trim(), ct);
+    {
+        var normalized = email.Trim().ToLowerInvariant();
+        return await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email.ToLower() == normalized, ct);
+    }
 
     public async Task<User?> FindByDniAsync(string dni, CancellationToken ct = default)
         => await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Dni == dni.Trim(), ct);
 
     public async Task<User?> AuthenticateAsync(string email, string password, CancellationToken ct = default)
     {
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email.Trim(), ct);
+        var normalized = email.Trim().ToLowerInvariant();
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == normalized, ct);
         if (user is null) return null;
         return passwordHasher.Verify(password, user.Password) ? user : null;
     }

@@ -6,14 +6,15 @@ import { UserRole } from '../../store/account/account.actions';
  */
 export type Permission =
   | 'ManageUsers' | 'ManageCareers' | 'ViewStudents' | 'ManageStudents' | 'ManageTeachers' | 'ManageGrades'
-  | 'ManageAttendance' | 'ManageExams' | 'ManageEnrollments' | 'ManageCertificates' | 'ManageCalendar' | 'ViewReports';
+  | 'ManageAttendance' | 'ManageExams' | 'ManageEnrollments' | 'ManageCertificates' | 'ManageCalendar' | 'ViewReports'
+  | 'ManageTreasury';
 
 const MATRIX: Partial<Record<UserRole, Permission[]>> = {
   [UserRole.Secretario]: ['ViewStudents', 'ManageStudents', 'ManageTeachers', 'ManageGrades', 'ManageAttendance',
     'ManageExams', 'ManageEnrollments', 'ManageCertificates', 'ManageCalendar', 'ViewReports'],
   [UserRole.Coordinador]: ['ViewStudents', 'ManageGrades', 'ManageAttendance', 'ManageExams', 'ManageCalendar', 'ViewReports'],
   [UserRole.Preceptor]: ['ViewStudents', 'ManageAttendance', 'ManageCalendar'],
-  [UserRole.Cooperadora]: ['ViewStudents', 'ViewReports']
+  [UserRole.Cooperadora]: ['ViewStudents', 'ViewReports', 'ManageTreasury']
 };
 
 export function hasPermission(role: UserRole | null | undefined, permission: Permission): boolean {

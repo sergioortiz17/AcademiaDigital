@@ -166,3 +166,19 @@
     display: none;
   }
 }
+// Celular: Mi perfil y Cerrar sesión al final del menú lateral.
+.sidenav-account {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e5ebf0;
+}
+.sidenav-account-label {
+  display: block; padding: 8px nav.$inset 4px;
+  font-size: 10px; font-weight: 500; text-transform: uppercase; color: var(--text-primary, #454545);
+}
+.sidenav-account-row {
+  display: flex; align-items: center; gap: nav.$gap; width: 100%; height: nav.$row-height;
+  padding: 0 nav.$inset; border: 0; background: none; cursor: pointer; text-decoration: none;
+  font: inherit; font-size: nav.$font-size; color: var(--text-primary, #454545); text-align: left;
+  mat-icon { width: nav.$icon-size; height: nav.$icon-size; font-size: nav.$icon-size; color: nav.$accent; }
+}

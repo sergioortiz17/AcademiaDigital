@@ -34,7 +34,7 @@
         </div>
 
         <div class="profile-grid">
-          <div><span class="label">Legajo</span> {{ t.employeeNumber }}</div>
+          <div><span class="label">Legajo</span> {{ employeeNumberLabel(t.employeeNumber) }}</div>
           <div><span class="label">Ingreso</span> {{ t.hireDate | date:'dd/MM/yyyy' }}</div>
           <div><span class="label">Área</span> {{ t.department || '—' }}</div>
           <div><span class="label">Especialidad</span> {{ t.specializationArea || '—' }}</div>

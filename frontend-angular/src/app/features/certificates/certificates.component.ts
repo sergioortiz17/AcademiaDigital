@@ -313,9 +313,9 @@ async rejectRequest(request: CertificateRequest): Promise<void> {
     const result = await Swal.fire<string>({
       icon: 'warning',
       titleText: 'Rechazar solicitud',
-      text: `Ingresá el motivo para rechazar la solicitud de ${request.certificateType} de ${this.applicantName(request)}.`,
+      text: `Ingrese el motivo para rechazar la solicitud de ${request.certificateType} de ${this.applicantName(request)} (al menos 3 caracteres).`,
       input: 'textarea',
-      inputPlaceholder: 'Explicá brevemente por qué se rechaza la solicitud',
+      inputPlaceholder: 'Explique brevemente por qué se rechaza la solicitud',
       inputAttributes: {
         'aria-label': 'Motivo del rechazo',
         maxlength: '1000',
@@ -327,6 +327,14 @@ async rejectRequest(request: CertificateRequest): Promise<void> {
       confirmButtonColor: '#dc3545',
       reverseButtons: true,
       focusCancel: true,
+      // "Rechazar" queda deshabilitado hasta escribir un motivo de al menos 3 caracteres.
+      didOpen: () => {
+        const confirm = Swal.getConfirmButton();
+        const input = Swal.getInput();
+        if (!confirm || !input) return;
+        confirm.disabled = true;
+        input.addEventListener('input', () => { confirm.disabled = input.value.trim().length < 3; });
+      },
       preConfirm: (value) => {
         const reason = value.trim();
         if (reason.length < 3) {

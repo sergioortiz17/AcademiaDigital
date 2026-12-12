@@ -4,6 +4,7 @@ import Swal from 'sweetalert2';
 import { Career, CareerDivision, CareerService } from '../../../core/services/career.service';
 import { StudentListItem, StudentService } from '../../../core/services/student.service';
 import { BulkActionsService, BulkEnrollResult, BulkGraduateResult } from '../../../core/services/bulk-actions.service';
+import { fromIsoDate, toIsoDate } from '../../../core/dates/ar-date-adapter';
 
 /**
  * Acciones masivas: egresar alumnos con fecha e inscribir un curso en las materias de su año.
@@ -25,7 +26,10 @@ export class BulkActionsComponent implements OnInit {
   selected = new Set<number>();
   search = '';
   onlyFinalYear = true;
-  graduatedOn = new Date().toISOString().slice(0, 10);
+  graduatedOn: string | null = toIsoDate(new Date());
+  /** Fecha de egreso con calendario (DD/MM/AAAA); queda null si se escribe una fecha inválida. */
+  get graduatedOnDate(): Date | null { return fromIsoDate(this.graduatedOn); }
+  set graduatedOnDate(value: Date | null) { this.graduatedOn = toIsoDate(value); }
   reason = '';
   loadingStudents = false;
   graduating = false;
@@ -33,6 +37,8 @@ export class BulkActionsComponent implements OnInit {
 
   // --- Inscripción de un curso ---
   enrollCareerId: number | null = null;
+  /** Curso que llega desde "Asignar curso a alumnos" (?divisionId=). */
+  private presetDivisionId: number | null = null;
   divisions: CareerDivision[] = [];
   divisionId: number | null = null;
   semester = 1;
@@ -56,6 +62,7 @@ export class BulkActionsComponent implements OnInit {
     const query = this.route.snapshot.queryParamMap;
     this.mode = query.get('accion') === 'inscribir-division' ? 'enroll' : 'all';
     const presetCareerId = Number(query.get('careerId')) || null;
+    this.presetDivisionId = Number(query.get('divisionId')) || null;
     this.careerService.getCareers().subscribe(careers => {
       this.careers = careers;
       if (this.mode === 'enroll' && presetCareerId && careers.some(c => c.id === presetCareerId)) {
@@ -114,12 +121,12 @@ export class BulkActionsComponent implements OnInit {
     const confirm = await Swal.fire({
       icon: 'question',
       titleText: `¿Marcar ${this.selected.size} alumno(s) como egresados?`,
-      text: `Fecha de egreso: ${this.graduatedOn.split('-').reverse().join('/')}. Queda registrado en el historial de cada alumno.`,
+      text: `Fecha de egreso: ${(this.graduatedOn ?? '').split('-').reverse().join('/')}. Queda registrado en el historial de cada alumno.`,
       showCancelButton: true, confirmButtonText: 'Sí, egresar', cancelButtonText: 'Cancelar'
     });
     if (!confirm.isConfirmed) return;
     this.graduating = true;
-    this.bulk.graduate([...this.selected], this.graduatedOn, this.reason.trim()).subscribe({
+    this.bulk.graduate([...this.selected], this.graduatedOn!, this.reason.trim()).subscribe({
       next: result => {
         this.graduateResult = result;
         this.graduating = false;
@@ -145,6 +152,8 @@ export class BulkActionsComponent implements OnInit {
     this.careerService.getDivisions(this.enrollCareerId).subscribe(divisions => {
       this.divisions = divisions.filter(d => d.isActive)
         .sort((a, b) => b.academicYear - a.academicYear || a.yearNumber - b.yearNumber || a.name.localeCompare(b.name));
+      if (this.presetDivisionId && this.divisions.some(d => d.id === this.presetDivisionId)) this.divisionId = this.presetDivisionId;
+      this.presetDivisionId = null;
       this.cdr.markForCheck();
     });
   }
