@@ -84,6 +84,8 @@
               <th *ngFor="let s of visibleSessions" class="day-col">
                 <span class="day-name">{{ weekday(s.sessionDate) }}</span>
                 {{ formatDay(s.sessionDate) }}
+                <!-- Franja horaria: distingue dos clases del mismo día. -->
+                <span class="session-time">{{ sessionTimeLabel(s) }}</span>
                 <button *ngIf="isSessionEditable(s)" mat-icon-button class="all-present-btn"
                   matTooltip="Todos presentes" (click)="markAllPresent(s, $event)">
                   <mat-icon>done_all</mat-icon>
