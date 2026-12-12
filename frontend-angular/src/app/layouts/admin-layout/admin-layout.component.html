@@ -20,6 +20,19 @@
     [opened]="!isMobile">
     <div class="sidenav-inner">
       <app-navigation (menuItemClick)="isMobile && sidenav.close()"></app-navigation>
+      <!-- Celular: el menú de perfil de la barra superior se muestra aquí, al final. -->
+      <nav class="sidenav-account" *ngIf="isMobile" aria-label="Mi cuenta">
+        <span class="sidenav-account-label">Mi cuenta</span>
+        <a class="sidenav-account-row" routerLink="/app/profile" (click)="sidenav.close()">
+          <mat-icon aria-hidden="true">person</mat-icon> Mi perfil
+        </a>
+        <a class="sidenav-account-row" href="https://classroom.google.com/" target="_blank" rel="noopener noreferrer">
+          <mat-icon aria-hidden="true">school</mat-icon> Google Classroom
+        </a>
+        <button type="button" class="sidenav-account-row" (click)="sidenav.close(); logout()">
+          <mat-icon aria-hidden="true">logout</mat-icon> Cerrar sesión
+        </button>
+      </nav>
       <!-- Versión publicada (VERSION del repo, la sincroniza tools/version.sh) -->
       <div class="sidenav-version">Versión {{ appVersion }}</div>
     </div>

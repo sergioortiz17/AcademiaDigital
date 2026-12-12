@@ -14,13 +14,21 @@
 </div>
 
 <!-- Tour guiado del rol (alumno, docente y administración) -->
-<button mat-stroked-button class="tour-btn" *ngIf="tourLabel$ | async as tourLabel" (click)="startTour()"
-  tourAnchor="header.tour-button" [attr.aria-label]="tourLabel + ': recorrido guiado'">
-  <mat-icon>tour</mat-icon> {{ tourLabel }}
-</button>
+<ng-container *ngIf="tourLabel$ | async as tourLabel">
+  <button *ngIf="!isMobile" mat-stroked-button class="tour-btn" (click)="startTour()"
+    tourAnchor="header.tour-button" [attr.aria-label]="tourLabel + ': recorrido guiado'">
+    <mat-icon>tour</mat-icon> {{ tourLabel }}
+  </button>
+  <!-- Celular: redondo y solo con "?", para no tapar nada. -->
+  <button *ngIf="isMobile" mat-icon-button class="tour-btn-round" (click)="startTour()"
+    tourAnchor="header.tour-button" [matTooltip]="tourLabel" [attr.aria-label]="tourLabel + ': recorrido guiado'">
+    <mat-icon>help</mat-icon>
+  </button>
+</ng-container>
 
 <!-- User menu -->
-<button mat-icon-button class="action-btn profile-btn" [matMenuTriggerFor]="userMenu" matTooltip="Mi cuenta">
+<!-- En el celular, Mi perfil y Cerrar sesión están al final del menú lateral. -->
+<button *ngIf="!isMobile" mat-icon-button class="action-btn profile-btn" [matMenuTriggerFor]="userMenu" matTooltip="Mi cuenta">
   <mat-icon>account_circle</mat-icon>
 </button>
 

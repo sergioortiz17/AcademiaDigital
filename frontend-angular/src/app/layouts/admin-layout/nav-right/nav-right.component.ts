@@ -9,6 +9,8 @@ import { ThemeService } from '../../../core/services/theme.service';
 import { TimeTravelService, TimeTravelStatus } from '../../../core/services/time-travel.service';
 import { selectToken, selectUser } from '../../../store/account/account.selectors';
 import { GuidedTourService } from '../../../core/tour/guided-tour.service';
+import { SessionLogoutService } from '../../../core/services/session-logout.service';
+import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { take } from 'rxjs/operators';
 
 @Component({
@@ -25,12 +27,15 @@ export class NavRightComponent implements OnInit, OnDestroy {
   private offsetMs = 0;
   private timeSub?: Subscription;
   private tickSub?: Subscription;
+  private mobileSub?: Subscription;
 
   /** Texto del botón del tour según el rol; null si el rol no tiene tour (no se muestra). */
   get tourLabel$() { return this.guidedTour.label$; }
 
   constructor(
     private readonly guidedTour: GuidedTourService,
+    private readonly sessionLogout: SessionLogoutService,
+    private readonly breakpoints: BreakpointObserver,
     private readonly store: Store,
     private readonly router: Router,
     private readonly authService: AuthService,
@@ -40,7 +45,12 @@ export class NavRightComponent implements OnInit, OnDestroy {
     this.user$ = this.store.select(selectUser);
   }
 
+  /** En el celular el tour es un botón redondo con "?" y el perfil pasa al menú lateral. */
+  isMobile = false;
+
   ngOnInit(): void {
+    this.mobileSub = this.breakpoints.observe([Breakpoints.Handset, Breakpoints.TabletPortrait])
+      .subscribe(result => this.isMobile = result.matches);
     // Resync liviano cada 30s contra el backend (no cada segundo): solo para enterarse si
     // "Volver al futuro" está prendido/apagado o si la fecha simulada cambió desde otro lado
     // (otra pestaña, DevTools, curl). El reloj mostrado en pantalla NO pega al backend: se
@@ -55,6 +65,7 @@ export class NavRightComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.timeSub?.unsubscribe();
     this.tickSub?.unsubscribe();
+    this.mobileSub?.unsubscribe();
   }
 
   private applyStatus(status: TimeTravelStatus | null): void {
@@ -69,16 +80,7 @@ export class NavRightComponent implements OnInit, OnDestroy {
   }
 
   handleLogout(): void {
-    this.store.select(selectToken).pipe(take(1)).subscribe((token) => {
-      if (token) {
-        this.authService.logoutApi(token).subscribe({
-          error: () => {}
-        });
-      }
-      this.store.dispatch(logout());
-      this.authService.clearSession();
-      this.router.navigate(['/auth/signin']);
-    });
+    this.sessionLogout.logout();
   }
 
   toggleProfile(): void {
