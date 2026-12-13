@@ -5,6 +5,7 @@ import { CourseService, Course } from '../../../../core/services/course.service'
 import { CommissionService, Commission } from '../../../../core/services/commission.service';
 import { SaveTeachingPositionRequest, TeachingPosition } from '../../../../core/services/teaching-position.service';
 import { Router } from '@angular/router';
+import { allowedAcademicYears } from '../../../../core/utils/academic-cycle';
 
 export interface TeachingPositionFormDialogData {
   position: TeachingPosition | null;
@@ -35,6 +36,9 @@ export class TeachingPositionFormDialogComponent implements OnInit {
   courseId: number | null = null;
   commissionId: number | null = null;
   academicYear = new Date().getFullYear();
+  /** Años permitidos para una comisión nueva; al editar se respeta el año que ya tenía. */
+  readonly years = allowedAcademicYears();
+  private originalYear: number | null = null;
   semester = 1;
   positionType = 'Titular';
   maxStudents = 30;
@@ -53,6 +57,7 @@ export class TeachingPositionFormDialogComponent implements OnInit {
       this.courseId = data.position.courseId;
       this.commissionId = data.position.divisionId;
       this.academicYear = data.position.academicYear;
+      this.originalYear = data.position.academicYear;
       this.semester = data.position.semester;
       this.positionType = data.position.positionType;
       this.maxStudents = data.position.maxStudents;
@@ -85,9 +90,14 @@ export class TeachingPositionFormDialogComponent implements OnInit {
     });
   }
 
+  get yearAllowed(): boolean {
+    return this.academicYear === this.originalYear
+      || (this.academicYear >= this.years.min && this.academicYear <= this.years.max);
+  }
+
   get isValid(): boolean {
     if (!this.isEdit && (!this.courseId || !this.commissionId)) return false;
-    return this.academicYear >= 2000 && (this.semester === 1 || this.semester === 2) && this.maxStudents > 0;
+    return this.yearAllowed && (this.semester === 1 || this.semester === 2) && this.maxStudents > 0;
   }
 
   cancel(): void {

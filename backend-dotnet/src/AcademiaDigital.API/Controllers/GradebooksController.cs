@@ -18,7 +18,8 @@ public sealed class GradebooksController(
     ReopenGradebookCommandHandler reopenHandler,
     GetMyGradesQueryHandler myGradesHandler,
     GetSectionStudentsQueryHandler sectionStudentsHandler,
-    UpdateGradebookEvaluationsCommandHandler evaluationsHandler) : ApiControllerBase
+    UpdateGradebookEvaluationsCommandHandler evaluationsHandler,
+    SetConditionOverrideCommandHandler conditionHandler) : ApiControllerBase
 {
     protected override Permission? Area => Permission.ManageGrades;
 
@@ -150,6 +151,19 @@ public sealed class GradebooksController(
             id, request.Reason, CurrentUserId!.Value), ct));
     }
 
+    /// <summary>
+    /// Condición asignada a mano (excepciones): solo el rol Administrador. Tiene prioridad sobre la
+    /// calculada, que se conserva. Con status null se quita y vuelve a regir la calculada.
+    /// </summary>
+    [HttpPut("{id:long}/students/{enrollmentId:long}/condition")]
+    public async Task<IActionResult> SetCondition(long id, long enrollmentId, [FromBody] SetConditionRequest request, CancellationToken ct)
+    {
+        if (CurrentUserId is null) return Unauthorized();
+        if (CurrentUserRole != UserRole.Admin) return StatusCode(StatusCodes.Status403Forbidden);
+        return Ok(await conditionHandler.Handle(new SetConditionOverrideCommand(
+            id, enrollmentId, request.Status, request.Reason, CurrentUserId.Value), ct));
+    }
+
     private IActionResult? RequireAdminOrProfessor()
     {
         if (CurrentUserId is null) return Unauthorized();
@@ -166,6 +180,10 @@ public sealed class GradebooksController(
             : StatusCode(StatusCodes.Status403Forbidden);
     }
 }
+
+public sealed record SetConditionRequest(
+    [StringLength(20)] string? Status,
+    [Required, StringLength(1000, MinimumLength = 5, ErrorMessage = "El motivo debe tener entre 5 y 1000 caracteres.")] string Reason);
 
 public sealed record CreateGradebookRequest(
     [Range(1, int.MaxValue)] int CourseSectionId,

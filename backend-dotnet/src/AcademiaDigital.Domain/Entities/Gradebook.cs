@@ -27,6 +27,7 @@ public sealed class Gradebook
     public ICollection<GradebookEvaluation> Evaluations { get; set; } = [];
     public ICollection<GradeEntryRevision> GradeRevisions { get; set; } = [];
     public ICollection<GradebookReopening> Reopenings { get; set; } = [];
+    public ICollection<GradebookConditionOverride> ConditionOverrides { get; set; } = [];
 }
 
 public sealed class GradebookEvaluation
@@ -88,4 +89,25 @@ public enum GradebookStatus
     Approved = 2,
     Published = 3,
     Closed = 4
+}
+
+/// <summary>
+/// Condición asignada a mano por Administración a un alumno de la planilla, para las excepciones
+/// que el cálculo no contempla. Tiene prioridad sobre la condición calculada, que no se borra: se
+/// sigue mostrando al lado. Cada cambio agrega un registro (historial); el vigente es el único con
+/// IsCurrent. Status null = se quitó la condición asignada y vuelve a regir la calculada.
+/// </summary>
+public sealed class GradebookConditionOverride
+{
+    public long Id { get; set; }
+    public long GradebookId { get; set; }
+    public Gradebook Gradebook { get; set; } = null!;
+    public long EnrollmentId { get; set; }
+    public Enrollment Enrollment { get; set; } = null!;
+    public EnrollmentStatus? Status { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public bool IsCurrent { get; set; } = true;
+    public DateTime CreatedAt { get; set; }
+    public long CreatedByUserId { get; set; }
+    public User CreatedByUser { get; set; } = null!;
 }

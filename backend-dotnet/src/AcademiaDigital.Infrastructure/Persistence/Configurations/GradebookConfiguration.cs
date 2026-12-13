@@ -106,3 +106,25 @@ public sealed class GradebookReopeningConfiguration : IEntityTypeConfiguration<G
         builder.HasOne(item => item.ReopenedByUser).WithMany().HasForeignKey(item => item.ReopenedByUserId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public sealed class GradebookConditionOverrideConfiguration : IEntityTypeConfiguration<GradebookConditionOverride>
+{
+    public void Configure(EntityTypeBuilder<GradebookConditionOverride> builder)
+    {
+        builder.ToTable("GradebookConditionOverrides");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.Id).HasColumnName("id").ValueGeneratedOnAdd();
+        builder.Property(item => item.GradebookId).HasColumnName("gradebook_id");
+        builder.Property(item => item.EnrollmentId).HasColumnName("enrollment_id");
+        builder.Property(item => item.Status).HasColumnName("status").HasConversion<int?>();
+        builder.Property(item => item.Reason).HasColumnName("reason").HasMaxLength(1000).IsRequired();
+        builder.Property(item => item.IsCurrent).HasColumnName("is_current");
+        builder.Property(item => item.CreatedAt).HasColumnName("created_at");
+        builder.Property(item => item.CreatedByUserId).HasColumnName("created_by_user_id");
+        builder.HasIndex(item => new { item.GradebookId, item.EnrollmentId })
+            .IsUnique().HasFilter("is_current");
+        builder.HasOne(item => item.Gradebook).WithMany(item => item.ConditionOverrides).HasForeignKey(item => item.GradebookId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(item => item.Enrollment).WithMany().HasForeignKey(item => item.EnrollmentId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(item => item.CreatedByUser).WithMany().HasForeignKey(item => item.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

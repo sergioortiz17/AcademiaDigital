@@ -220,7 +220,16 @@
             <p><strong>Legajo:</strong> {{ s.legajoNumber }}</p>
             <p><strong>DNI:</strong> {{ s.dni }}</p>
             <p><strong>Condición:</strong> {{ resultLabel(s.resultStatus) }}{{ s.average != null ? ' · Promedio ' + s.average : '' }}
-              <small>(se recalcula al guardar)</small></p>
+              <small *ngIf="!s.conditionOverride">(se recalcula al guardar)</small></p>
+            <p class="condition-override" *ngIf="s.conditionOverride as o">
+              <mat-icon inline>admin_panel_settings</mat-icon>
+              Asignada por Administración ({{ o.createdBy || 'Administración' }}, {{ o.createdAt | date:'dd/MM/yyyy' }}): {{ o.reason }}.
+              Calculada por las notas: {{ resultLabel(s.calculatedStatus ?? null) }}.
+            </p>
+            <button *ngIf="isAdmin" class="download-link" type="button" (click)="openConditionDialog(s)"
+              matTooltip="Asignar la condición a mano por una excepción; tiene prioridad sobre la calculada">
+              Cambiar condición <mat-icon>edit</mat-icon>
+            </button>
           </div>
 
           <div class="detail-actions">

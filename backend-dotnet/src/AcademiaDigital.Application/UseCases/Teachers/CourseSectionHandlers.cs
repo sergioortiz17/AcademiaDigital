@@ -107,7 +107,8 @@ public sealed class CreateCourseSectionCommandHandler(
         var commission = await commissionRepository.FindByIdAsync(command.DivisionId, ct)
             ?? throw new KeyNotFoundException("Comisión no encontrada.");
         policy.ValidatePositionDefinition(
-            command.AcademicYear, command.Semester, command.MaxStudents, course, commission);
+            command.AcademicYear, command.Semester, command.MaxStudents, course, commission,
+            DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime));
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
         var created = await unitOfWork.ExecuteInSerializableTransactionAsync(async transactionCt =>
@@ -180,8 +181,10 @@ public sealed class UpdateCourseSectionCommandHandler(
                 ?? throw new KeyNotFoundException("Materia no encontrada.");
             var commission = await commissionRepository.FindByIdAsync(command.DivisionId, transactionCt)
                 ?? throw new KeyNotFoundException("Comisión no encontrada.");
+            // Al editar solo se controla el año si cambia: una comisión vieja se puede corregir igual.
             policy.ValidatePositionDefinition(
-                command.AcademicYear, command.Semester, command.MaxStudents, course, commission);
+                command.AcademicYear, command.Semester, command.MaxStudents, course, commission,
+                position.AcademicYear == command.AcademicYear ? null : DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime));
             policy.EnsurePositionCanChange(position,
                 await assignmentRepository.HasHistoryForPositionAsync(position.Id, transactionCt));
 

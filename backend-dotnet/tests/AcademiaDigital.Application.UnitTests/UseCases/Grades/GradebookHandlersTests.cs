@@ -231,6 +231,99 @@ public sealed class GradebookHandlersTests
             Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task Close_gradebook_gives_precedence_to_condition_assigned_by_admin()
+    {
+        var repository = Substitute.For<IGradebookRepository>();
+        var gradebook = Gradebook();
+        gradebook.Status = GradebookStatus.Published;
+        var enrollment = Enrollment();
+        gradebook.GradeRevisions =
+        [
+            Revision(gradebook.Evaluations.ElementAt(0), enrollment, 8m),
+            Revision(gradebook.Evaluations.ElementAt(1), enrollment, 9m)
+        ];
+        gradebook.ConditionOverrides =
+        [
+            new GradebookConditionOverride { EnrollmentId = 30, Status = EnrollmentStatus.Regularized, Reason = "Excepción de prueba", IsCurrent = true }
+        ];
+        repository.FindForUpdateAsync(10, Arg.Any<CancellationToken>()).Returns(gradebook);
+        repository.FindAsync(10, Arg.Any<CancellationToken>()).Returns(gradebook);
+        repository.GetRosterAsync(gradebook, Arg.Any<CancellationToken>()).Returns([Roster()]);
+        var handler = new CloseGradebookCommandHandler(
+            repository, new GradebookPolicy(), new ImmediateUnitOfWork(), new FixedTimeProvider(Now));
+
+        await handler.Handle(new CloseGradebookCommand(10, 99), TestContext.Current.CancellationToken);
+
+        await repository.Received(1).ApplyFinalResultsAsync(gradebook,
+            Arg.Is<IReadOnlyList<EnrollmentGradebookResult>>(values =>
+                values.Single().Average == 8.60m && values.Single().Status == EnrollmentStatus.Regularized),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Admin_condition_override_wins_and_keeps_calculated_condition_and_history()
+    {
+        var repository = Substitute.For<IGradebookRepository>();
+        var gradebook = Gradebook();
+        var enrollment = Enrollment();
+        gradebook.GradeRevisions =
+        [
+            Revision(gradebook.Evaluations.ElementAt(0), enrollment, 8m),
+            Revision(gradebook.Evaluations.ElementAt(1), enrollment, 9m)
+        ];
+        repository.FindForUpdateAsync(10, Arg.Any<CancellationToken>()).Returns(gradebook);
+        repository.FindAsync(10, Arg.Any<CancellationToken>()).Returns(gradebook);
+        repository.GetRosterAsync(gradebook, Arg.Any<CancellationToken>()).Returns([Roster()]);
+        repository.GetLatestExamResultsAsync(2, 2027, Arg.Any<IReadOnlyCollection<long>>(), Arg.Any<CancellationToken>())
+            .Returns([]);
+        var handler = new SetConditionOverrideCommandHandler(
+            repository, new GradebookPolicy(), new ImmediateUnitOfWork(), new FixedTimeProvider(Now));
+
+        await handler.Handle(new SetConditionOverrideCommand(10, 30, "Failed", "Primer cambio", 99), TestContext.Current.CancellationToken);
+        var detail = await handler.Handle(new SetConditionOverrideCommand(10, 30, "Regularized", "Resolución de Dirección", 99), TestContext.Current.CancellationToken);
+
+        var student = Assert.Single(detail.Students);
+        Assert.Equal("Regularized", student.ResultStatus);
+        Assert.Equal("Promoted", student.CalculatedStatus);
+        Assert.Equal("Resolución de Dirección", student.ConditionOverride!.Reason);
+        Assert.Equal(2, student.ConditionHistory!.Count);
+        Assert.Single(gradebook.ConditionOverrides, item => item.IsCurrent);
+
+        var cleared = await handler.Handle(new SetConditionOverrideCommand(10, 30, null, "Vuelve a la calculada", 99), TestContext.Current.CancellationToken);
+        Assert.Equal("Promoted", cleared.Students.Single().ResultStatus);
+        Assert.Null(cleared.Students.Single().ConditionOverride);
+    }
+
+    [Theory]
+    [InlineData("Failed", "")]
+    [InlineData("Approved", "Motivo válido")]
+    public async Task Condition_override_requires_reason_and_a_valid_condition(string status, string reason)
+    {
+        var repository = Substitute.For<IGradebookRepository>();
+        var handler = new SetConditionOverrideCommandHandler(
+            repository, new GradebookPolicy(), new ImmediateUnitOfWork(), new FixedTimeProvider(Now));
+
+        await Assert.ThrowsAsync<ArgumentException>(() => handler.Handle(
+            new SetConditionOverrideCommand(10, 30, status, reason, 99), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Grades_cannot_be_loaded_in_a_closed_academic_cycle()
+    {
+        var repository = Substitute.For<IGradebookRepository>();
+        var gradebook = Gradebook();
+        gradebook.CourseSection.AcademicYear = 2015;
+        repository.FindForUpdateAsync(10, Arg.Any<CancellationToken>()).Returns(gradebook);
+        repository.GetRosterAsync(gradebook, Arg.Any<CancellationToken>()).Returns([Roster()]);
+        var handler = new SaveGradeEntriesCommandHandler(
+            repository, new GradebookPolicy(), new ImmediateUnitOfWork(), new FixedTimeProvider(Now));
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(new SaveGradeEntriesCommand(
+            10, [new GradeEntryInput(100, 30, 8m, null)], 99, true), TestContext.Current.CancellationToken));
+        Assert.Contains("2015", error.Message);
+    }
+
     private static GradeEntryRevision Revision(GradebookEvaluation evaluation, Enrollment enrollment, decimal score)
         => new()
         {

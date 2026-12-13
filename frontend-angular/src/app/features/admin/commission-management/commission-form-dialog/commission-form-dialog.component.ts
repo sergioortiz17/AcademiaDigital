@@ -2,6 +2,7 @@ import { Component, Inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Commission, UpsertCommissionRequest } from '../../../../core/services/commission.service';
 import { Campus } from '../../../../core/services/career.service';
+import { allowedAcademicYears } from '../../../../core/utils/academic-cycle';
 
 export interface CommissionFormDialogData {
   commission: Commission | null;
@@ -29,8 +30,6 @@ const SHIFTS = [
 // Es la convención única del sistema: todos los DTOs del backend validan [Range(2000, 2100)] y el
 // auto-match de la Parte 6 compara Period.AcademicYear == Commission.AcademicYear por año calendario.
 // Este rango coincide con esa validación del backend (no es un número arbitrario).
-const MIN_ACADEMIC_YEAR = 2000;
-const MAX_ACADEMIC_YEAR = 2100;
 
 @Component({
   selector: 'app-commission-form-dialog',
@@ -45,6 +44,9 @@ export class CommissionFormDialogComponent {
   code = '';
   name = '';
   academicYear = new Date().getFullYear();
+  /** Años permitidos para un curso nuevo (el ciclo vigente); al editar se respeta el año que ya tenía. */
+  readonly years = allowedAcademicYears();
+  private originalYear: number | null = null;
   yearNumber = 1;
   shift = 'Mañana';
   campusId: number | null = null;
@@ -62,6 +64,7 @@ export class CommissionFormDialogComponent {
       this.code = data.commission.code;
       this.name = data.commission.name;
       this.academicYear = data.commission.academicYear;
+      this.originalYear = data.commission.academicYear;
       this.yearNumber = data.commission.yearNumber;
       this.shift = data.commission.shift;
       this.campusId = data.commission.campusId ?? null;
@@ -78,10 +81,15 @@ export class CommissionFormDialogComponent {
     return SHIFTS.find(s => s.value === shift)?.label ?? shift;
   }
 
+  get yearAllowed(): boolean {
+    return this.academicYear === this.originalYear
+      || (this.academicYear >= this.years.min && this.academicYear <= this.years.max);
+  }
+
   get isValid(): boolean {
     return !!this.code.trim()
       && !!this.name.trim()
-      && this.academicYear >= MIN_ACADEMIC_YEAR && this.academicYear <= MAX_ACADEMIC_YEAR
+      && this.yearAllowed
       && this.yearNumber >= 1 && this.yearNumber <= 20
       && SHIFTS.some(s => s.value === this.shift);
   }

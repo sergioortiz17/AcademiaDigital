@@ -306,3 +306,11 @@
   white-space: nowrap;
   clip-path: inset(50%);
 }
+
+.condition-override {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: #8a5a00;
+}

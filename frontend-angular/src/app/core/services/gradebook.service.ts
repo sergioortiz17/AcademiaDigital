@@ -35,8 +35,23 @@ export interface GradebookStudent {
   dni: string;
   grades: GradeEntry[];
   average: number | null;
+  /** Condición vigente: la asignada por Administración si hay una; si no, la calculada. */
   resultStatus: string | null;
   latestExam: GradebookExam | null;
+  /** Condición que sale del cálculo de las notas (se conserva aunque haya una asignada). */
+  calculatedStatus?: string | null;
+  /** Condición asignada a mano por Administración (tiene prioridad sobre la calculada). */
+  conditionOverride?: ConditionOverride | null;
+  /** Historial de cambios de condición, del más reciente al más antiguo. */
+  conditionHistory?: ConditionOverride[];
+}
+
+/** Cambio de condición hecho por Administración. status null = se quitó y volvió la calculada. */
+export interface ConditionOverride {
+  status: string | null;
+  reason: string;
+  createdAt: string;
+  createdBy: string;
 }
 
 export interface SectionStudent {
@@ -187,6 +202,15 @@ export class GradebookService {
 
   closeGradebook(id: number): Observable<Gradebook> {
     return this.http.post<Gradebook>(`${this.base}v1/gradebooks/${id}/close`, {});
+  }
+
+  /**
+   * Condición asignada por Administración a un alumno de la planilla (Promoted, Regularized o
+   * Failed). Con status null se quita y vuelve a regir la calculada. Devuelve la planilla actualizada.
+   */
+  setCondition(gradebookId: number, enrollmentId: number, status: string | null, reason: string): Observable<GradebookDetail> {
+    return this.http.put<GradebookDetail>(
+      `${this.base}v1/gradebooks/${gradebookId}/students/${enrollmentId}/condition`, { status, reason });
   }
 
   reopenGradebook(id: number, reason: string): Observable<Gradebook> {

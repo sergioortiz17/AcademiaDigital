@@ -4,6 +4,26 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+## [1.18.1] - 2026-12-12
+
+Se quita la simulación de fecha ("time travel"), Administración puede asignar a mano la condición de un alumno y ya no se aceptan cursos, comisiones ni notas de años viejos.
+
+> **Antes de desplegar:** esta versión trae una migración (`AddGradebookConditionOverrides`, solo agrega una tabla). Sacar un snapshot de la base antes del deploy.
+
+### Agregado
+
+- Condición asignada por Administración: en la planilla de notas (detalle del alumno) y en Alumnos, el rol Administrador puede cambiar la condición (Promocionado, Regular o Libre) con un motivo obligatorio. La asignada tiene prioridad sobre la calculada en la planilla, en lo que ve el alumno y al cerrar la planilla. La calculada no se borra: se sigue mostrando al lado. Cada cambio queda en un historial (quién, cuándo y por qué) y se puede volver a la calculada. Si la planilla ya estaba cerrada, también se actualiza la condición de la materia del alumno.
+
+### Corregido
+
+- Ya no se pueden crear cursos ni comisiones de años viejos (por ejemplo, 2015): el año tiene que ser el ciclo vigente, el anterior hasta el 31/03 o el próximo. Al editar uno existente, solo se controla si cambia el año.
+- Las notas y el formato de una planilla solo se pueden cargar mientras su ciclo lectivo está abierto (hasta el 31/03 del año siguiente). El calendario de las instancias solo ofrece fechas de ese ciclo.
+- Mesas de examen: el armado de fechas no ofrece días pasados ni de otro año que el académico elegido (el servidor ya lo rechazaba).
+
+### Eliminado
+
+- Simulación de fecha ("Volver al futuro"): el encabezado ya no consulta `/api/v1/devtools/time` cada 30 segundos (en producción respondía 403 en cada pantalla) y desaparece el aviso de fecha simulada. El backend usa siempre el reloj real: se quitaron el endpoint `devtools/time`, el reloj simulable y la pestaña de dev-tools. La variable `ALLOW_TIME_TRAVEL` ya no tiene efecto.
+
 ## [1.18.0] - 2026-12-12
 
 Correcciones del Testing por roles de la 1.17.0 (alumno, docente y administración), Tesorería integrada y mejoras en el celular.

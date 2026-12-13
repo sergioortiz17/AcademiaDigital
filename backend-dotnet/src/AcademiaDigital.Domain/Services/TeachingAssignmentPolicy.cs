@@ -9,10 +9,12 @@ public sealed class TeachingAssignmentPolicy
         int semester,
         int maxStudents,
         Course course,
-        Division commission)
+        Division commission,
+        DateOnly? today = null)
     {
         if (academicYear is < 2000 or > 2100)
             throw new ArgumentException("El año académico debe estar entre 2000 y 2100.");
+        if (today.HasValue) AcademicCycle.EnsureYearAllowed(academicYear, today.Value);
         if (semester is not (1 or 2))
             throw new ArgumentException("El cuatrimestre debe ser 1 o 2.");
         if (maxStudents is < 1 or > 1000)
