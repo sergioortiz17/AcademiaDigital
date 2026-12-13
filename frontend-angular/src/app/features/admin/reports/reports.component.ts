@@ -8,7 +8,7 @@ import {
   StudentStatusFilter
 } from '../../../core/services/reports.service';
 import { downloadExcel, ExcelColumn } from '../../../core/utils/excel';
-import { fromIsoDate, toIsoDate } from '../../../core/dates/ar-date-adapter';
+import { isoDateMemo, toIsoDate } from '../../../core/dates/ar-date-adapter';
 
 const COLUMNS: ExcelColumn<StudentReportRow>[] = [
   { header: 'Legajo', value: r => r.legajoNumber, width: 12 },
@@ -58,10 +58,16 @@ export class ReportsComponent implements OnInit {
   careers: Career[] = [];
   filter: StudentReportFilter = { kind: 'Students', status: null, careerId: null, from: null, to: null };
 
-  /** Las fechas se eligen con calendario (DD/MM/AAAA) y se guardan como AAAA-MM-DD en el filtro. */
-  get fromDate(): Date | null { return fromIsoDate(this.filter.from); }
+  /**
+   * Las fechas se eligen con calendario (DD/MM/AAAA) y se guardan como AAAA-MM-DD en el filtro.
+   * Los getters devuelven la misma instancia mientras el texto no cambie: un Date nuevo en cada
+   * lectura (también en `[min]="fromDate"`) reprograma la detección de cambios sin fin.
+   */
+  private readonly fromMemo = isoDateMemo();
+  private readonly toMemo = isoDateMemo();
+  get fromDate(): Date | null { return this.fromMemo(this.filter.from); }
   set fromDate(value: Date | null) { this.filter.from = toIsoDate(value); }
-  get toDate(): Date | null { return fromIsoDate(this.filter.to); }
+  get toDate(): Date | null { return this.toMemo(this.filter.to); }
   set toDate(value: Date | null) { this.filter.to = toIsoDate(value); }
   rows: StudentReportRow[] = [];
   loaded = false;

@@ -60,3 +60,25 @@ export function fromIsoDate(value: string | null | undefined): Date | null {
   const [y, m, d] = value.slice(0, 10).split('-').map(Number);
   return y && m && d ? new Date(y, m - 1, d) : null;
 }
+
+/**
+ * Como {@link fromIsoDate}, pero devuelve la MISMA instancia de Date mientras el texto no cambie.
+ *
+ * Usarla en los getters que alimentan un `[(ngModel)]` o un `[min]`/`[max]` de un datepicker:
+ * un `new Date()` en cada lectura hace que Angular vea un valor "distinto" en cada ciclo, que
+ * ngModel reasigne el valor y reprograme otro ciclo, sin fin (la pantalla queda consumiendo CPU
+ * y la navegación se traba). Un getter que solo parsea el texto es el caso típico de ese bucle.
+ */
+export function isoDateMemo(): (value: string | null | undefined) => Date | null {
+  let primed = false;
+  let lastIso: string | null | undefined;
+  let lastDate: Date | null = null;
+  return value => {
+    if (!primed || value !== lastIso) {
+      primed = true;
+      lastIso = value;
+      lastDate = fromIsoDate(value);
+    }
+    return lastDate;
+  };
+}

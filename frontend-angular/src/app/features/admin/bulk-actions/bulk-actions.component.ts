@@ -4,7 +4,7 @@ import Swal from 'sweetalert2';
 import { Career, CareerDivision, CareerService } from '../../../core/services/career.service';
 import { StudentListItem, StudentService } from '../../../core/services/student.service';
 import { BulkActionsService, BulkEnrollResult, BulkGraduateResult } from '../../../core/services/bulk-actions.service';
-import { fromIsoDate, toIsoDate } from '../../../core/dates/ar-date-adapter';
+import { isoDateMemo, toIsoDate } from '../../../core/dates/ar-date-adapter';
 
 /**
  * Acciones masivas: egresar alumnos con fecha e inscribir un curso en las materias de su año.
@@ -27,8 +27,13 @@ export class BulkActionsComponent implements OnInit {
   search = '';
   onlyFinalYear = true;
   graduatedOn: string | null = toIsoDate(new Date());
-  /** Fecha de egreso con calendario (DD/MM/AAAA); queda null si se escribe una fecha inválida. */
-  get graduatedOnDate(): Date | null { return fromIsoDate(this.graduatedOn); }
+  private readonly graduatedOnMemo = isoDateMemo();
+  /**
+   * Fecha de egreso con calendario (DD/MM/AAAA); queda null si se escribe una fecha inválida.
+   * El getter devuelve siempre la misma instancia mientras el texto no cambie: un Date nuevo en
+   * cada lectura reprograma la detección de cambios de ngModel sin fin y traba la pantalla.
+   */
+  get graduatedOnDate(): Date | null { return this.graduatedOnMemo(this.graduatedOn); }
   set graduatedOnDate(value: Date | null) { this.graduatedOn = toIsoDate(value); }
   reason = '';
   loadingStudents = false;
