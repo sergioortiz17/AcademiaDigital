@@ -7,15 +7,11 @@
   <span class="session-user-dni" *ngIf="user.dni">DNI {{ user.dni }}</span>
 </div>
 
-<!-- Tour guiado del rol (alumno, docente y administración) -->
+<!-- Tour guiado del rol (alumno, docente y administración): botón redondo con "?" en todas las
+     pantallas, para que no ocupe lugar ni tape el perfil. El nombre del tour va en el tooltip. -->
 <ng-container *ngIf="tourLabel$ | async as tourLabel">
-  <button *ngIf="!isMobile" mat-stroked-button class="tour-btn" (click)="startTour()"
-    tourAnchor="header.tour-button" [attr.aria-label]="tourLabel + ': recorrido guiado'">
-    <mat-icon>tour</mat-icon> {{ tourLabel }}
-  </button>
-  <!-- Celular: redondo y solo con "?", para no tapar nada. -->
-  <button *ngIf="isMobile" mat-icon-button class="tour-btn-round" (click)="startTour()"
-    tourAnchor="header.tour-button" [matTooltip]="tourLabel" [attr.aria-label]="tourLabel + ': recorrido guiado'">
+  <button mat-icon-button class="tour-btn-round" (click)="startTour()"
+    tourAnchor="header.tour-button" [matTooltip]="tourLabel + ': recorrido guiado'" [attr.aria-label]="tourLabel + ': recorrido guiado'">
     <mat-icon>help</mat-icon>
   </button>
 </ng-container>

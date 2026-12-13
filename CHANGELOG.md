@@ -6,7 +6,12 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [1.18.2] - 2026-12-12
 
-Corrección visual. No trae migraciones.
+Correcciones visuales. No trae migraciones.
+
+### Cambiado
+
+- El botón del recorrido guiado es redondo y solo con «?» en todas las pantallas (antes decía «Tour admin», «Tour docente», etc.); el nombre del tour aparece al pasar el mouse.
+- «Mi cuenta» (Mi perfil, Google Classroom y Cerrar sesión) aparece siempre al final del menú lateral, también en la computadora, por si el botón de perfil de arriba queda tapado o cortado.
 
 ### Corregido
 
