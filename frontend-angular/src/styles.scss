@@ -183,6 +183,16 @@ $dark-theme: mat.m2-define-dark-theme((
 
 @include mat.all-component-themes($theme);
 
+// Ayudas y errores debajo de los campos: el tema no define su tamaño y heredaban 16 px (el del
+// texto normal), así que una ayuda larga ocupaba varios renglones y se encimaba con el campo de
+// abajo. Se usa el tamaño estándar de Material (12 px).
+html {
+  --mat-form-field-subscript-text-size: 12px;
+  --mat-form-field-subscript-text-line-height: 16px;
+  --mat-form-field-subscript-text-tracking: 0.025em;
+  --mat-form-field-subscript-text-weight: 400;
+}
+
 // Carga de Material Icons
 @import url('https://fonts.googleapis.com/icon?family=Material+Icons');
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;700&display=swap');

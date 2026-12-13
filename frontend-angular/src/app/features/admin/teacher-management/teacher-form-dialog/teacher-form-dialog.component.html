@@ -31,7 +31,11 @@
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>N° de legajo docente</mat-label>
       <input matInput [(ngModel)]="employeeNumber" maxlength="50">
-      <mat-hint>Es el legajo laboral del docente, distinto del legajo académico del alumno.</mat-hint>
+      <mat-icon matSuffix class="hint-icon" tabindex="0"
+        matTooltip="Es el legajo laboral del docente, distinto del legajo académico del alumno."
+        aria-label="Es el legajo laboral del docente, distinto del legajo académico del alumno.">info_outline</mat-icon>
+      <!-- Ayuda corta: una frase larga ocupaba varios renglones y se encimaba con el campo de abajo. -->
+      <mat-hint>Legajo laboral, no el del alumno.</mat-hint>
       <mat-error *ngIf="employeeNumberExists">Ese número de legajo ya está asignado a otro docente.</mat-error>
     </mat-form-field>
 

@@ -4,6 +4,20 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+## [1.18.2] - 2026-12-12
+
+Correcciones visuales. No trae migraciones.
+
+### Cambiado
+
+- El botón del recorrido guiado es redondo y solo con «?» en todas las pantallas (antes decía «Tour admin», «Tour docente», etc.); el nombre del tour aparece al pasar el mouse.
+- «Mi cuenta» (Mi perfil, Google Classroom y Cerrar sesión) aparece siempre al final del menú lateral, también en la computadora, por si el botón de perfil de arriba queda tapado o cortado.
+
+### Corregido
+
+- Textos encimados debajo de los campos: las ayudas y los errores de los formularios salían al mismo tamaño que el texto normal (16 px) y, si eran largos, ocupaban varios renglones y se montaban sobre el campo de abajo (por ejemplo, «N.º de legajo docente» en Nuevo docente). Ahora usan el tamaño estándar (12 px) en toda la aplicación.
+- Nuevo docente: la ayuda del legajo es una frase corta y la explicación completa está en el ícono de información; los campos de la grilla ya no se estiran según el de al lado.
+
 ## [1.18.1] - 2026-12-12
 
 Se quita la simulación de fecha ("time travel"), Administración puede asignar a mano la condición de un alumno y ya no se aceptan cursos, comisiones ni notas de años viejos.
