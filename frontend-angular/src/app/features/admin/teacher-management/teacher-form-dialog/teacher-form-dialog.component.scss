@@ -72,7 +72,14 @@
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0 16px;
+  gap: 4px 16px;
+  // Cada campo con su alto: si uno tiene ayuda o error, no estira al de al lado.
+  align-items: start;
+}
+
+.hint-icon {
+  color: #607d8b;
+  cursor: help;
 }
 
 // En el celular, una sola columna: dos columnas de ~150 px no dejan leer los campos.
