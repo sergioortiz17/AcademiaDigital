@@ -18,6 +18,9 @@ import { courseDisplayName, mostFrequentId, periodLabel } from '../../core/utils
 import { downloadExcel, normalizeHeader } from '../../core/utils/excel';
 import { GradeImportError, mapGradeImport, readSpreadsheet } from '../../core/utils/grades-import';
 import { GradebookActionDialogComponent } from './gradebook-action-dialog.component';
+import {
+  ConditionOverrideDialogComponent, ConditionOverrideDialogData, ConditionOverrideDialogResult
+} from '../../shared/condition-override-dialog/condition-override-dialog.component';
 
 interface EditableGrade {
   evaluationId: number;
@@ -143,6 +146,8 @@ export class GradesComponent implements OnInit {
   userRole: UserRole | null = null;
   /** Admin o personal con permiso sobre el área (ManageGrades): ve y gestiona como Administración. */
   get staffView(): boolean { return hasPermission(this.userRole, 'ManageGrades'); }
+  /** Solo el rol Administrador puede asignar a mano la condición de un alumno. */
+  get isAdmin(): boolean { return this.userRole === UserRole.Admin; }
 
   careers: Career[] = [];
   selectedCareerId: number | null = null;
@@ -797,7 +802,7 @@ export class GradesComponent implements OnInit {
     const dialogRef = this.dialog.open(EvaluationSetupDialogComponent, {
       width: '600px',
       disableClose: true,
-      data: { isAnnual: assignment.isAnnual ?? true } as EvaluationSetupDialogData
+      data: { isAnnual: assignment.isAnnual ?? true, academicYear: assignment.academicYear } as EvaluationSetupDialogData
     });
 
     dialogRef.afterClosed().pipe(observeOn(asyncScheduler)).subscribe((evaluations) => {
@@ -849,6 +854,53 @@ export class GradesComponent implements OnInit {
     });
   }
 
+  /**
+   * Condición asignada por Administración (excepciones): tiene prioridad sobre la calculada, que
+   * se conserva. Solo actualiza los datos de condición de las filas, sin perder notas sin guardar.
+   */
+  openConditionDialog(row: EditableRow): void {
+    if (!this.isAdmin || !this.detail) return;
+    const gradebookId = this.detail.gradebook.id;
+    const ref = this.dialog.open<ConditionOverrideDialogComponent, ConditionOverrideDialogData, ConditionOverrideDialogResult | null>(
+      ConditionOverrideDialogComponent, {
+        width: '560px',
+        maxWidth: '95vw',
+        data: {
+          studentName: row.studentName,
+          courseName: this.detail.gradebook.courseName,
+          calculatedStatus: row.calculatedStatus ?? row.resultStatus,
+          current: row.conditionOverride ?? null,
+          history: row.conditionHistory ?? []
+        }
+      });
+    ref.afterClosed().pipe(observeOn(asyncScheduler)).subscribe(result => {
+      if (!result) return;
+      this.errorMsg = '';
+      this.gradebookService.setCondition(gradebookId, row.enrollmentId, result.status, result.reason).subscribe({
+        next: detail => {
+          for (const student of detail.students) {
+            const target = this.rows.find(r => r.enrollmentId === student.enrollmentId);
+            if (!target) continue;
+            target.resultStatus = student.resultStatus;
+            target.calculatedStatus = student.calculatedStatus;
+            target.conditionOverride = student.conditionOverride;
+            target.conditionHistory = student.conditionHistory;
+          }
+          if (this.detail) this.detail = { ...this.detail, students: detail.students };
+          this.successMsg = result.status
+            ? `Condición de ${row.studentName}: ${this.resultLabel(result.status)} (asignada por Administración).`
+            : `${row.studentName} vuelve a la condición calculada.`;
+          setTimeout(() => { this.successMsg = ''; this.cdr.detectChanges(); }, 5000);
+          this.cdr.detectChanges();
+        },
+        error: err => {
+          this.errorMsg = this.readErrorMessage(err, 'No se pudo cambiar la condición.');
+          this.cdr.detectChanges();
+        }
+      });
+    });
+  }
+
   selectStudent(row: EditableRow): void {
     this.selectedStudent = row;
   }
@@ -867,7 +919,8 @@ export class GradesComponent implements OnInit {
       data: {
         evaluations: this.detail.evaluations,
         evaluationIdsWithGrades: [...withGrades],
-        isAnnual: this.selectedAssignment?.isAnnual ?? true
+        isAnnual: this.selectedAssignment?.isAnnual ?? true,
+        academicYear: this.detail.gradebook.academicYear
       } as EvaluationSetupDialogData
     });
     dialogRef.afterClosed().pipe(observeOn(asyncScheduler)).subscribe((layout: GradebookEvaluationLayoutInput[] | null) => {

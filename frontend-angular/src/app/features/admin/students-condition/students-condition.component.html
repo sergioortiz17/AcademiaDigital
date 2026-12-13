@@ -99,6 +99,8 @@
                     [ngClass]="row.resultStatus ? ('condition-chip--' + row.resultStatus.toLowerCase()) : 'condition-chip--none'">
                     {{ resultLabel(row.resultStatus) }}
                   </span>
+                  <mat-icon *ngIf="row.conditionOverride as o" class="override-mark"
+                    [matTooltip]="'Asignada por Administración: ' + o.reason + ' (calculada: ' + resultLabel(row.calculatedStatus ?? null) + ')'">admin_panel_settings</mat-icon>
                 </td>
                 <td class="action-col">
                   <!-- Promocionado: aprobar (solo Admin; oculto para Profesor) -->
@@ -119,6 +121,13 @@
                   <span *ngIf="needsFinalExam(row)" class="hint hint--warn">
                     <mat-icon>event</mat-icon> Necesita rendir mesa final
                   </span>
+
+                  <button *ngIf="isAdminRole && selectedGradebookId != null" mat-icon-button type="button"
+                    [disabled]="isProcessing" (click)="changeCondition(row)"
+                    matTooltip="Cambiar condición (excepción; tiene prioridad sobre la calculada)"
+                    [attr.aria-label]="'Cambiar condición de ' + row.studentName">
+                    <mat-icon>edit</mat-icon>
+                  </button>
 
                   <!-- Sin condición calculada todavía (faltan notas) -->
                   <span *ngIf="!row.resultStatus" class="hint">—</span>

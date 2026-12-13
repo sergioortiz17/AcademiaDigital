@@ -24,6 +24,8 @@ export interface EvaluationSetupDialogData {
   evaluationIdsWithGrades?: number[];
   /** Materia anual (mínimo 4 instancias) o cuatrimestral (mínimo 2). */
   isAnnual?: boolean;
+  /** Año lectivo de la planilla: las fechas van del 01/01 de ese año al 31/03 del siguiente. */
+  academicYear?: number;
 }
 
 /** Instancias regulares mínimas según el nuevo esquema de evaluación. */
@@ -68,6 +70,9 @@ export class EvaluationSetupDialogComponent {
   evaluations: EditableEvaluation[] = DEFAULT_EVALUATIONS.map(e => ({ ...e }));
   readonly isEdit: boolean;
   readonly isAnnual: boolean;
+  /** Rango del ciclo lectivo para las fechas (null si no se conoce el año). */
+  readonly minDate: Date | null;
+  readonly maxDate: Date | null;
 
   constructor(
     public dialogRef: MatDialogRef<EvaluationSetupDialogComponent>,
@@ -77,6 +82,9 @@ export class EvaluationSetupDialogComponent {
     this.isEdit = !!data?.evaluations?.length;
     // Sin dato se asume anual: es la regla más exigente.
     this.isAnnual = data?.isAnnual ?? true;
+    const year = data?.academicYear;
+    this.minDate = year ? new Date(year, 0, 1) : null;
+    this.maxDate = year ? new Date(year + 1, 2, 31) : null;
     if (!this.isEdit && !this.isAnnual) this.evaluations = SEMESTER_EVALUATIONS.map(e => ({ ...e }));
     if (data?.evaluations && this.isEdit) {
       const withGrades = new Set(data.evaluationIdsWithGrades ?? []);
@@ -122,6 +130,10 @@ export class EvaluationSetupDialogComponent {
       return 'La nota máxima debe ser mayor que 0 y hasta 100.';
     const names = this.evaluations.map(e => e.name.trim().toLowerCase());
     if (new Set(names).size !== names.length) return 'No puede haber dos instancias con el mismo nombre.';
+    const outOfCycle = this.evaluations.find(e => e.evaluationDate && this.minDate && this.maxDate
+      && (e.evaluationDate < this.minDate || e.evaluationDate > this.maxDate));
+    if (outOfCycle)
+      return `La fecha de «${outOfCycle.name}» está fuera del ciclo lectivo ${this.minDate!.getFullYear()} (del 01/01/${this.minDate!.getFullYear()} al 31/03/${this.maxDate!.getFullYear()}).`;
     return null;
   }
 

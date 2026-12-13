@@ -36,6 +36,8 @@ export class ExamScheduleComponent implements OnInit {
   /** Rango para proponer fechas: se eligen con el calendario (DD/MM/AAAA). */
   fromDate: Date | null = null;
   toDate: Date | null = null;
+  /** Las mesas no se programan en el pasado (el servidor también lo exige). */
+  readonly today = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; })();
   years = [1, 2, 3];
   selectedYears = new Set<number>([1, 2, 3]);
   examTime = '18:00';
@@ -78,7 +80,10 @@ export class ExamScheduleComponent implements OnInit {
   /** Error del rango Desde/Hasta, para mostrarlo debajo de los campos antes de enviar. */
   get rangeError(): string {
     if (!this.isValidDate(this.fromDate) || !this.isValidDate(this.toDate)) return '';
+    if (this.fromDate < this.today) return '"Desde" no puede ser una fecha pasada: las mesas se programan desde hoy en adelante.';
     if (this.fromDate > this.toDate) return '"Desde" tiene que ser anterior o igual a "Hasta".';
+    if (this.fromDate.getFullYear() !== this.academicYear || this.toDate.getFullYear() !== this.academicYear)
+      return `Las fechas tienen que ser del año académico ${this.academicYear}.`;
     const days = Math.round((this.toDate.getTime() - this.fromDate.getTime()) / 86_400_000);
     if (days > 120) return 'El rango de fechas puede ser de hasta 120 días.';
     return '';

@@ -2364,6 +2364,58 @@ namespace AcademiaDigital.Infrastructure.Migrations
                     b.ToTable("Gradebooks", (string)null);
                 });
 
+            modelBuilder.Entity("AcademiaDigital.Domain.Entities.GradebookConditionOverride", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<long>("EnrollmentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("enrollment_id");
+
+                    b.Property<long>("GradebookId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("gradebook_id");
+
+                    b.Property<bool>("IsCurrent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_current");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<int?>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("EnrollmentId");
+
+                    b.HasIndex("GradebookId", "EnrollmentId")
+                        .IsUnique()
+                        .HasFilter("is_current");
+
+                    b.ToTable("GradebookConditionOverrides", (string)null);
+                });
+
             modelBuilder.Entity("AcademiaDigital.Domain.Entities.GradebookEvaluation", b =>
                 {
                     b.Property<long>("Id")
@@ -4451,6 +4503,33 @@ namespace AcademiaDigital.Infrastructure.Migrations
                     b.Navigation("SubmittedByUser");
                 });
 
+            modelBuilder.Entity("AcademiaDigital.Domain.Entities.GradebookConditionOverride", b =>
+                {
+                    b.HasOne("AcademiaDigital.Domain.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AcademiaDigital.Domain.Entities.Enrollment", "Enrollment")
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AcademiaDigital.Domain.Entities.Gradebook", "Gradebook")
+                        .WithMany("ConditionOverrides")
+                        .HasForeignKey("GradebookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Enrollment");
+
+                    b.Navigation("Gradebook");
+                });
+
             modelBuilder.Entity("AcademiaDigital.Domain.Entities.GradebookEvaluation", b =>
                 {
                     b.HasOne("AcademiaDigital.Domain.Entities.Gradebook", "Gradebook")
@@ -4986,6 +5065,8 @@ namespace AcademiaDigital.Infrastructure.Migrations
 
             modelBuilder.Entity("AcademiaDigital.Domain.Entities.Gradebook", b =>
                 {
+                    b.Navigation("ConditionOverrides");
+
                     b.Navigation("Evaluations");
 
                     b.Navigation("GradeRevisions");

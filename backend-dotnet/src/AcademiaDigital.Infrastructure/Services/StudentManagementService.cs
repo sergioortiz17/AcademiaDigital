@@ -199,6 +199,9 @@ public sealed class StudentManagementService(Persistence.AppDbContext db) : IStu
         if (id.HasValue) item = await db.Divisions.SingleOrDefaultAsync(x => x.Id == id && x.CareerId == careerId, ct)
             ?? throw new KeyNotFoundException("Curso no encontrado.");
         else { item = new Division { CareerId = careerId }; db.Divisions.Add(item); }
+        // Un curso nuevo (o al que se le cambia el año) tiene que ser del ciclo vigente, no de 2015.
+        if (!id.HasValue || item.AcademicYear != r.AcademicYear)
+            Domain.Services.AcademicCycle.EnsureYearAllowed(r.AcademicYear, DateOnly.FromDateTime(DateTime.UtcNow));
         var code = r.Code.Trim();
         if (await db.Divisions.AnyAsync(x => x.Id != item.Id && x.CareerId == careerId &&
             x.AcademicYear == r.AcademicYear && x.Code == code, ct)) throw new InvalidOperationException("El código del curso ya existe para esta carrera y año.");

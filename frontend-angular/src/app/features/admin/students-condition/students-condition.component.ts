@@ -14,6 +14,9 @@ import {
   AdminApproveDialogResult
 } from '../gradebook-management/admin-approve-dialog/admin-approve-dialog.component';
 import { ApproveReasonDialogComponent } from './approve-reason-dialog/approve-reason-dialog.component';
+import {
+  ConditionOverrideDialogComponent, ConditionOverrideDialogData, ConditionOverrideDialogResult
+} from '../../../shared/condition-override-dialog/condition-override-dialog.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
@@ -67,6 +70,8 @@ export class StudentsConditionComponent implements OnInit, OnDestroy {
   selectedIds = new Set<number>();
 
   isAdmin = false;
+  /** Solo el rol Administrador asigna la condición a mano (el resto del personal la ve). */
+  isAdminRole = false;
   isLoading = false;
   isProcessing = false;
   errorMsg = '';
@@ -86,6 +91,7 @@ export class StudentsConditionComponent implements OnInit, OnDestroy {
     this.store.select(selectUserRole).pipe(takeUntil(this.destroy$)).subscribe(role => {
       // Admin y personal con permiso sobre calificaciones (secretaría, coordinación).
       this.isAdmin = hasPermission(role as UserRole, 'ManageGrades');
+      this.isAdminRole = role === UserRole.Admin;
       this.cdr.detectChanges();
     });
 
@@ -270,6 +276,46 @@ export class StudentsConditionComponent implements OnInit, OnDestroy {
           error: (err) => {
             this.isProcessing = false;
             this.errorMsg = err.message || 'No se pudo aprobar la materia.';
+            this.cdr.detectChanges();
+          }
+        });
+    });
+  }
+
+  /** Condición asignada por Administración: prioridad sobre la calculada, que se conserva. */
+  changeCondition(row: GradebookStudent): void {
+    const gradebookId = this.selectedGradebookId;
+    if (!this.isAdminRole || gradebookId == null || this.isProcessing) return;
+    const ref = this.dialog.open<ConditionOverrideDialogComponent, ConditionOverrideDialogData, ConditionOverrideDialogResult | null>(
+      ConditionOverrideDialogComponent, {
+        width: '560px',
+        maxWidth: '95vw',
+        data: {
+          studentName: row.studentName,
+          courseName: this.selectedOption?.courseName,
+          calculatedStatus: row.calculatedStatus ?? row.resultStatus,
+          current: row.conditionOverride ?? null,
+          history: row.conditionHistory ?? []
+        }
+      });
+    ref.afterClosed().subscribe(result => {
+      if (!result) return;
+      this.isProcessing = true;
+      this.errorMsg = '';
+      this.gradebookService.setCondition(gradebookId, row.enrollmentId, result.status, result.reason)
+        .pipe(takeUntil(this.destroy$)).subscribe({
+          next: detail => {
+            this.isProcessing = false;
+            this.students = detail.students;
+            this.successMsg = result.status
+              ? `Condición de ${row.studentName}: ${this.resultLabel(result.status)} (asignada por Administración).`
+              : `${row.studentName} vuelve a la condición calculada.`;
+            setTimeout(() => { this.successMsg = ''; this.cdr.detectChanges(); }, 5000);
+            this.cdr.detectChanges();
+          },
+          error: err => {
+            this.isProcessing = false;
+            this.errorMsg = err?.message || 'No se pudo cambiar la condición.';
             this.cdr.detectChanges();
           }
         });

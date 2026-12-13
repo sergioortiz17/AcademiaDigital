@@ -9,18 +9,18 @@
       <mat-form-field appearance="outline"><mat-label>Carrera</mat-label>
         <mat-select [(ngModel)]="careerId"><mat-option *ngFor="let c of careers" [value]="c.id">{{ c.name }}</mat-option></mat-select>
       </mat-form-field>
-      <mat-form-field appearance="outline" class="small"><mat-label>Año académico</mat-label><input matInput type="number" [(ngModel)]="academicYear"></mat-form-field>
+      <mat-form-field appearance="outline" class="small"><mat-label>Año académico</mat-label><input matInput type="number" [min]="today.getFullYear()" [max]="today.getFullYear() + 1" [(ngModel)]="academicYear"></mat-form-field>
       <mat-form-field appearance="outline" class="small"><mat-label>Llamado</mat-label><input matInput type="number" min="1" max="10" [(ngModel)]="callNumber"></mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Desde</mat-label>
-        <input matInput [matDatepicker]="fromPicker" [(ngModel)]="fromDate">
+        <input matInput [matDatepicker]="fromPicker" [(ngModel)]="fromDate" [min]="today">
         <mat-datepicker-toggle matSuffix [for]="fromPicker"></mat-datepicker-toggle>
         <mat-datepicker #fromPicker></mat-datepicker>
         <mat-error>Ingrese una fecha válida (DD/MM/AAAA).</mat-error>
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Hasta</mat-label>
-        <input matInput [matDatepicker]="toPicker" [(ngModel)]="toDate">
+        <input matInput [matDatepicker]="toPicker" [(ngModel)]="toDate" [min]="fromDate ?? today">
         <mat-datepicker-toggle matSuffix [for]="toPicker"></mat-datepicker-toggle>
         <mat-datepicker #toPicker></mat-datepicker>
         <mat-error>Ingrese una fecha válida (DD/MM/AAAA).</mat-error>

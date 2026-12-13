@@ -30,6 +30,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<GradebookEvaluation> GradebookEvaluations => Set<GradebookEvaluation>();
     public DbSet<GradeEntryRevision> GradeEntryRevisions => Set<GradeEntryRevision>();
     public DbSet<GradebookReopening> GradebookReopenings => Set<GradebookReopening>();
+    public DbSet<GradebookConditionOverride> GradebookConditionOverrides => Set<GradebookConditionOverride>();
     public DbSet<ExamTable> ExamTables => Set<ExamTable>();
     public DbSet<ExamTribunalMember> ExamTribunalMembers => Set<ExamTribunalMember>();
     public DbSet<ExamRegistration> ExamRegistrations => Set<ExamRegistration>();
@@ -96,6 +97,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.ApplyConfiguration(new GradebookEvaluationConfiguration());
         modelBuilder.ApplyConfiguration(new GradeEntryRevisionConfiguration());
         modelBuilder.ApplyConfiguration(new GradebookReopeningConfiguration());
+        modelBuilder.ApplyConfiguration(new GradebookConditionOverrideConfiguration());
         modelBuilder.ApplyConfiguration(new ExamTableConfiguration());
         modelBuilder.ApplyConfiguration(new ExamTribunalMemberConfiguration());
         modelBuilder.ApplyConfiguration(new ExamRegistrationConfiguration());

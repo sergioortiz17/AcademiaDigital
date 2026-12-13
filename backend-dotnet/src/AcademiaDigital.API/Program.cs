@@ -194,6 +194,7 @@ builder.Services.AddScoped<ApproveGradebookCommandHandler>();
 builder.Services.AddScoped<PublishGradebookCommandHandler>();
 builder.Services.AddScoped<CloseGradebookCommandHandler>();
 builder.Services.AddScoped<ReopenGradebookCommandHandler>();
+builder.Services.AddScoped<SetConditionOverrideCommandHandler>();
 builder.Services.AddScoped<GetMyGradesQueryHandler>();
 builder.Services.AddScoped<GetExamTablesQueryHandler>();
 builder.Services.AddScoped<GetExamTableQueryHandler>();

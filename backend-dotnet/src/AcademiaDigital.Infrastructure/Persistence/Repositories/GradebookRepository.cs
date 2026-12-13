@@ -52,6 +52,7 @@ public sealed class GradebookRepository(AppDbContext db) : IGradebookRepository
             .Include(item => item.GradeRevisions).ThenInclude(item => item.Enrollment)
                 .ThenInclude(item => item.StudyPlanCourse)!.ThenInclude(item => item!.ApprovalRule)
             .Include(item => item.Reopenings)
+            .Include(item => item.ConditionOverrides)
             .SingleOrDefaultAsync(ct);
 
     public async Task<(Gradebook Gradebook, bool Created)> CreateIdempotentAsync(Gradebook gradebook, CancellationToken ct = default)
@@ -215,5 +216,6 @@ public sealed class GradebookRepository(AppDbContext db) : IGradebookRepository
             .Include(item => item.GradeRevisions.Where(revision => revision.IsCurrent)).ThenInclude(item => item.Evaluation)
             .Include(item => item.GradeRevisions.Where(revision => revision.IsCurrent))
             .ThenInclude(revision => revision.Enrollment).ThenInclude(enrollment => enrollment.StudyPlanCourse)!.ThenInclude(item => item!.ApprovalRule)
-            .Include(item => item.Reopenings);
+            .Include(item => item.Reopenings)
+            .Include(item => item.ConditionOverrides).ThenInclude(item => item.CreatedByUser);
 }
