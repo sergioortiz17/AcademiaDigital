@@ -68,12 +68,7 @@ builder.Services.AddScoped<ListPlatformRequestsHandler>();
 builder.Services.AddScoped<ReviewPlatformRequestHandler>();
 
 // Admissions
-// Time-travel (dev): un único OverridableTimeProvider reemplaza TimeProvider.System, para que todos
-// los handlers que inyectan TimeProvider usen el reloj simulable. El control se gatea por
-// ALLOW_TIME_TRAVEL en TimeTravelController. Se registra la MISMA instancia bajo ambos tipos.
-var timeProvider = new AcademiaDigital.Infrastructure.Time.OverridableTimeProvider();
-builder.Services.AddSingleton(timeProvider);
-builder.Services.AddSingleton<TimeProvider>(timeProvider);
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AdmissionApplicationPolicy>();
 builder.Services.AddScoped<AdmissionFormPolicy>();
 builder.Services.AddScoped<AdmissionStatusTransitionPolicy>();

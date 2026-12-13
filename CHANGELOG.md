@@ -4,6 +4,14 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+## [1.18.1] - 2026-12-12
+
+Se quita la simulación de fecha ("time travel"). No trae migraciones.
+
+### Eliminado
+
+- Simulación de fecha ("Volver al futuro"): el encabezado ya no consulta `/api/v1/devtools/time` cada 30 segundos (en producción respondía 403 en cada pantalla) y desaparece el aviso de fecha simulada. El backend usa siempre el reloj real: se quitaron el endpoint `devtools/time`, el reloj simulable y la pestaña de dev-tools. La variable `ALLOW_TIME_TRAVEL` ya no tiene efecto.
+
 ## [1.18.0] - 2026-12-12
 
 Correcciones del Testing por roles de la 1.17.0 (alumno, docente y administración), Tesorería integrada y mejoras en el celular.

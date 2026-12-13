@@ -93,7 +93,7 @@ Es el archivo que Beanstalk ejecuta en cada instancia. Diferencias con el de des
 
 - Usa las **imágenes de ECR** en lugar de `build:`. El workflow escribe el tag del commit antes de armar el zip.
 - **No tiene base de datos:** la base es RDS.
-- **No tiene dev-tools**, y `ALLOW_TIME_TRAVEL` queda en `false`.
+- **No tiene dev-tools.**
 - El frontend publica el **puerto 80** de la instancia, que es a donde envía el tráfico el ALB. Con Docker Compose, Beanstalk no pone su propio nginx delante ([AWS](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/create_deploy_docker.container.console.html)).
 - Los nombres de servicio tienen que coincidir con los que usan las aplicaciones: el nginx del frontend envía `/api/` a `backend:8000`, y Finance llama a `backend:8000`.
 
