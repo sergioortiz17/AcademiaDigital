@@ -619,3 +619,14 @@ html, body {
   box-shadow: 0 0 0 9999px rgba(0, 0, 0, .6), 0 0 0 3px rgba(255, 255, 255, .85) inset;
   transition: top .25s ease, left .25s ease, width .25s ease, height .25s ease, border-radius .25s ease;
 }
+
+// Condición de cursada por alumno (Calificaciones): chips por estado y marca de condición asignada.
+.grades-table {
+  .cursada-col { min-width: 104px; text-align: center; white-space: nowrap; }
+  .condition-chip { display: inline-block; padding: 2px 8px; border-radius: 9px; font-size: .78rem; font-weight: 600; background: #eceff1; }
+  .condition-chip--promoted { background: #e6f4ea; color: #1e7b34; }
+  .condition-chip--regularized { background: #fff3e0; color: #b45309; }
+  .condition-chip--failed { background: #fdecea; color: #b42318; }
+  .condition-pending { font-size: .78rem; color: #78909c; }
+  .override-mark { font-size: 16px; width: 16px; height: 16px; vertical-align: middle; color: #8a5a00; }
+}

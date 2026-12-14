@@ -33,10 +33,13 @@ public sealed class ExamSchedulePlanner(AppDbContext db) : IExamSchedulePlanner
             prerequisites.Where(p => p.CourseId == c.CourseId).Select(p => p.PrerequisiteCourseId).ToArray())).ToArray(),
             availableDays);
 
-        // Tribunal sugerido: los docentes que dictan la materia en el año (titular como presidente).
+        // Tribunal sugerido: los docentes ACTIVOS que dictan la materia en el año (titular como
+        // presidente). Un docente dado de baja (legajo o usuario inactivo) no se sugiere: al crear la
+        // mesa el servidor lo rechazaría.
         var courseIds = courses.Select(c => c.CourseId).ToArray();
         var teachers = await db.TeacherAssignments.AsNoTracking()
-            .Where(a => a.IsCurrent && courseIds.Contains(a.CourseSection.CourseId) && a.CourseSection.AcademicYear == academicYear)
+            .Where(a => a.IsCurrent && courseIds.Contains(a.CourseSection.CourseId) && a.CourseSection.AcademicYear == academicYear
+                && a.Teacher.IsActive && a.Teacher.User.IsActive)
             .Select(a => new
             {
                 a.CourseSection.CourseId, a.TeacherId, a.CourseSection.PositionType,

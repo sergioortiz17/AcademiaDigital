@@ -141,6 +141,8 @@
                 <ng-container *ngFor="let group of evaluationGroups; trackBy: trackEvaluationGroup">
                   <th class="evaluation-group-col" [class.evaluation-group-col--recovery]="group.evaluation.isRecovery" colspan="2">{{ group.label }}<span class="weight" *ngIf="!group.evaluation.isRecovery" matTooltip="Peso de la instancia: el 100 % se reparte en partes iguales entre las instancias regulares"> · {{ group.evaluation.weightPercentage | number:'1.0-2' }} %</span></th>
                 </ng-container>
+                <th class="evaluation-group-col cursada-col" rowspan="2"
+                  matTooltip="Condición de la cursada según las notas (o la asignada por Administración)">CONDICIÓN</th>
                 <th class="evaluation-group-col exam-group-col" colspan="3">EXAMEN REGULAR-LIBRE</th>
                 <th class="evaluation-group-col" colspan="5">FINAL</th>
               </tr>
@@ -175,6 +177,13 @@
                   </td>
                   </ng-container>
                 </ng-container>
+                <td class="cursada-col">
+                  <span class="condition-chip" *ngIf="row.resultStatus; else noCondition"
+                    [ngClass]="'condition-chip--' + row.resultStatus.toLowerCase()">{{ resultLabel(row.resultStatus) }}</span>
+                  <ng-template #noCondition><span class="condition-pending" matTooltip="Se calcula cuando el alumno tiene nota en todas las instancias regulares">Pendiente</span></ng-template>
+                  <mat-icon *ngIf="row.conditionOverride as o" class="override-mark"
+                    [matTooltip]="'Asignada por Administración: ' + o.reason + ' (calculada: ' + resultLabel(row.calculatedStatus ?? null) + ')'">admin_panel_settings</mat-icon>
+                </td>
                 <td class="date-col">
                   <ng-container *ngIf="row.latestExam as exam; else noExamRegistration">
                     {{ exam.examDateUtc | date:'dd/MM/yy' }}
@@ -302,6 +311,8 @@
                 <ng-container *ngFor="let group of studentEvaluationGroups; trackBy: trackEvaluationGroup">
                   <th class="evaluation-group-col" [class.evaluation-group-col--recovery]="group.evaluation.isRecovery" colspan="2">{{ group.label }}<span class="weight" *ngIf="!group.evaluation.isRecovery" matTooltip="Peso de la instancia: el 100 % se reparte en partes iguales entre las instancias regulares"> · {{ group.evaluation.weightPercentage | number:'1.0-2' }} %</span></th>
                 </ng-container>
+                <th class="evaluation-group-col cursada-col" rowspan="2"
+                  matTooltip="Condición de la cursada según las notas (o la asignada por Administración)">CONDICIÓN</th>
                 <th class="evaluation-group-col exam-group-col" colspan="3">EXAMEN REGULAR-LIBRE</th>
                 <th class="evaluation-group-col" colspan="5">FINAL</th>
               </tr>
@@ -334,6 +345,11 @@
                   <ng-template #emptyStudentEvaluation><td></td><td></td></ng-template>
                 </ng-container>
                 <ng-container *ngIf="studentEvaluationGroups.length === 0"><td></td><td></td></ng-container>
+                <td class="cursada-col">
+                  <span class="condition-chip" *ngIf="row.gradebook?.resultStatus as status; else noStudentCondition"
+                    [ngClass]="'condition-chip--' + status.toLowerCase()">{{ resultLabel(status) }}</span>
+                  <ng-template #noStudentCondition>—</ng-template>
+                </td>
                 <td class="date-col">
                   <ng-container *ngIf="row.latestExam as exam; else noStudentExam">
                     {{ exam.examDateUtc | date:'dd/MM/yy' }}

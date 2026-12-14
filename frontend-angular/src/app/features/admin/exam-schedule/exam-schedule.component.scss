@@ -11,11 +11,31 @@
   tr.off td { opacity: .55; }
   input[type=date], select { border: 1px solid #c9d7d1; border-radius: 4px; padding: 4px; }
   input.warn { border-color: #e65100; background: #fff3e0; }
-  .vocals { width: 220px; margin-bottom: -1.2em; }
+  // Selector de vocales compacto: con el alto normal cada fila medía el doble y había que desplazarse mucho.
+  .vocals { width: 220px; --mat-form-field-container-height: 36px; --mat-form-field-container-vertical-padding: 6px;
+    --mat-form-field-container-text-size: .9rem; }
   .status { min-width: 160px; font-size: .85rem; } }
 .ok { color: #1e6b34; font-weight: 600; } .bad { color: #b71c1c; } .pending { color: #8a5a00; }
-.summary { font-weight: 600; color: #20384e; }
 .loading { display: flex; justify-content: center; padding: 24px; }
 .msg--error { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; background: #fff3f0; color: #9d3222; margin-bottom: 12px; }
 
 .range-error { margin: -8px 0 8px; color: #c62828; font-size: .85rem; }
+
+.tribunal-note { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font-size: .85rem; color: #536575; }
+
+// Botón flotante de crear, como el de la inscripción: pegado abajo mientras se recorre la tabla.
+.create-bar {
+  position: sticky; bottom: 16px; z-index: 5;
+  display: flex; justify-content: center; pointer-events: none;
+}
+.create-pill {
+  pointer-events: auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
+  padding: 8px 8px 8px 18px; border-radius: 999px; background: #fff;
+  box-shadow: 0 6px 18px rgba(15, 79, 146, .25);
+  .summary { font-weight: 600; color: #20384e; font-size: .9rem; }
+}
+.create-btn.mat-mdc-unelevated-button {
+  border-radius: 999px; padding: 0 22px; font-weight: 600;
+  background: #ffd86a; color: #0f4f92;
+  &:disabled { background: #e3e8ee; color: #7a8896; }
+}

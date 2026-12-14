@@ -46,10 +46,12 @@
   <div *ngIf="errorMsg" class="msg msg--error" role="alert"><mat-icon>error</mat-icon> {{ errorMsg }}</div>
   <div class="loading" *ngIf="isLoading"><mat-spinner diameter="36"></mat-spinner></div>
 
-  <mat-card class="card" *ngIf="exams.length > 0 && !isLoading">
+  <mat-card class="card" #proposalCard *ngIf="exams.length > 0 && !isLoading">
     <div class="table-wrap">
       <table class="proposal">
-        <thead><tr><th></th><th>Materia</th><th>Año</th><th>Fecha</th><th>Presidente</th><th>Vocales</th><th>Estado</th></tr></thead>
+        <thead><tr><th></th><th>Materia</th><th>Año</th><th>Fecha</th>
+          <th matTooltip="Solo se listan docentes activos (Docentes › Estado)">Presidente</th>
+          <th matTooltip="Solo se listan docentes activos (Docentes › Estado)">Vocales</th><th>Estado</th></tr></thead>
         <tbody>
           <tr *ngFor="let e of exams" [class.off]="!e.include">
             <td><mat-checkbox [(ngModel)]="e.include" [disabled]="e.ok === true"></mat-checkbox></td>
@@ -64,7 +66,7 @@
               </select>
             </td>
             <td>
-              <mat-form-field appearance="outline" class="vocals">
+              <mat-form-field appearance="outline" class="vocals" subscriptSizing="dynamic">
                 <mat-select multiple [(ngModel)]="e.vocalIds" [disabled]="e.ok === true" placeholder="Elegir">
                   <mat-option *ngFor="let t of teachers" [value]="t.id">{{ teacherName(t) }}</mat-option>
                 </mat-select>
@@ -80,9 +82,16 @@
         </tbody>
       </table>
     </div>
-    <p class="summary">{{ readyCount }} de {{ selectedCount }} mesa(s) seleccionadas listas para crear.</p>
-    <button mat-raised-button color="primary" type="button" [disabled]="readyCount === 0 || creating" (click)="create()">
-      <mat-icon>event_available</mat-icon> Crear mesas
-    </button>
+    <p class="tribunal-note"><mat-icon inline>info</mat-icon> En Presidente y Vocales solo aparecen los docentes activos. Un docente dado de baja no se sugiere ni se puede elegir.</p>
   </mat-card>
+
+  <!-- Botón flotante (como el de la inscripción): queda visible mientras se recorre la tabla. -->
+  <div class="create-bar" *ngIf="exams.length > 0 && !isLoading">
+    <div class="create-pill">
+      <span class="summary">{{ readyCount }} de {{ selectedCount }} lista(s) para crear</span>
+      <button mat-flat-button class="create-btn" type="button" [disabled]="readyCount === 0 || creating" (click)="create()">
+        <mat-icon>event_available</mat-icon> {{ creating ? 'Creando…' : 'Crear mesas' }}
+      </button>
+    </div>
+  </div>
 </div>

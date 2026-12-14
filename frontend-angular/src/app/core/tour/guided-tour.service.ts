@@ -2,8 +2,8 @@ import { DOCUMENT, Injectable, inject } from '@angular/core';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { Store } from '@ngrx/store';
 import { IStepOption, TourService } from 'ngx-ui-tour-md-menu';
-import { Observable } from 'rxjs';
-import { filter, map, take } from 'rxjs/operators';
+import { merge, Observable } from 'rxjs';
+import { distinctUntilChanged, filter, map, startWith, take } from 'rxjs/operators';
 import { UserModel, UserRole } from '../../store/account/account.actions';
 import { selectUser } from '../../store/account/account.selectors';
 import { TOUR_LABELS, TOURS_BY_ROLE } from './tours';
@@ -28,7 +28,8 @@ const STEP_DEFAULTS: IStepOption = {
 
 /**
  * Tours guiados por rol. Los ve cualquier usuario cuyo rol tenga tour (alumno, docente y
- * administración) y se abren solo con el botón del tour de la barra superior ("Tour estudiante", "Tour docente" o "Tour admin").
+ * administración) y se abren solo con el botón redondo "?" de la barra superior (su tooltip dice
+ * "Tour estudiante", "Tour docente" o "Tour admin").
  */
 @Injectable({ providedIn: 'root' })
 export class GuidedTourService {
@@ -46,6 +47,12 @@ export class GuidedTourService {
   readonly label$: Observable<string | null> = this.store.select(selectUser).pipe(
     map(user => (user && TOURS_BY_ROLE[user.role as UserRole] ? TOUR_LABELS[user.role as UserRole] ?? 'Ver tour' : null))
   );
+
+  /** true mientras el recorrido está abierto: el botón "?" se ilumina (neón) solo en ese momento. */
+  readonly active$: Observable<boolean> = merge(
+    this.tourService.start$.pipe(map(() => true)),
+    this.tourService.end$.pipe(map(() => false))
+  ).pipe(startWith(false), distinctUntilChanged());
 
   /** Abre el tour del rol del usuario actual. */
   start(): void {
