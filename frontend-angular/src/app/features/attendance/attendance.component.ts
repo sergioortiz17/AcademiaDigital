@@ -482,7 +482,7 @@ export class AttendanceComponent implements OnInit {
       const workbook = new ExcelJS.Workbook();
       workbook.creator = 'Academia Digital';
       const worksheet = workbook.addWorksheet('Asistencia');
-      const firstDayColumn = 8;
+      const firstDayColumn = 7;
       const headerRowNumber = 12;
       const attendanceSessions = [...this.allSessions].sort((first, second) =>
         first.sessionDate.localeCompare(second.sessionDate)
@@ -546,7 +546,7 @@ export class AttendanceComponent implements OnInit {
       });
 
       const headers = [
-        'N°', 'Cohorte', 'Legajo', 'Apellido/s', 'Nombre/s', 'DNI', 'E-mail',
+        'N°', 'Cohorte', 'Apellido/s', 'Nombre/s', 'DNI', 'E-mail',
         ...attendanceSessions.map(session => {
           const dateParts = session.sessionDate.split('-');
           const date = `${dateParts[2]}/${dateParts[1]}`;
@@ -575,7 +575,7 @@ export class AttendanceComponent implements OnInit {
         };
       });
 
-      [7, 12, 16, 22, 22, 14, 28].forEach((width, index) => {
+      [7, 12, 22, 22, 14, 28].forEach((width, index) => {
         worksheet.getColumn(index + 1).width = width;
       });
       for (let column = firstDayColumn; column < firstDayColumn + attendanceSessions.length; column++) {
@@ -598,7 +598,6 @@ export class AttendanceComponent implements OnInit {
         const values: (string | number)[] = [
           index + 1,
           '',
-          student.legajoNumber,
           surname,
           givenNames,
           student.dni,
@@ -626,7 +625,7 @@ export class AttendanceComponent implements OnInit {
         from: `A${headerRowNumber}`,
         to: `${worksheet.getColumn(lastColumn).letter}${Math.max(headerRowNumber, headerRowNumber + students.length)}`
       };
-      worksheet.views = [{ state: 'frozen', xSplit: 7, ySplit: headerRowNumber }];
+      worksheet.views = [{ state: 'frozen', xSplit: 6, ySplit: headerRowNumber }];
       worksheet.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
 
       const buffer = await workbook.xlsx.writeBuffer();

@@ -4,6 +4,21 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+## [1.20.0] - 2026-12-15
+
+Sin migraciones.
+
+### Cambiado
+
+- Menú del profesor: Inicio, Mis asignaciones, Cargar asistencia, Cargar calificaciones, Calendario, Certificados y Alumnos. Se quita «Plan de estudios» del menú y la tarjeta del inicio.
+- Inscripción a mesa de examen (alumno) y Formulario de mesa (administración): el plan de estudios queda plegado en un desplegable «Ver plan de estudio», igual que en Inscripciones.
+- Alumno y profesor ya no ven legajos: se quitan del perfil del alumno, del detalle del alumno en Calificaciones y Asistencia, de la plantilla de notas y de los Excel de asistencia y calificaciones del profesor (el Excel de calificaciones muestra el DNI en su lugar). La importación de notas sigue reconociendo al alumno por DNI o por nombre. Administración, los certificados y los datos guardados no cambian.
+
+### Corregido
+
+- Plantilla de calificaciones: una fecha nueva o cambiada de una instancia (parcial, recuperatorio o IEFI) no puede ser anterior a hoy, en el formulario y en la API (400). La fecha que ya estaba guardada se respeta, para poder editar la planilla después de tomada la evaluación. Además, cada fecha no puede ser anterior a la de las instancias previas.
+- Calendario de mesas de examen: una mesa con fecha escrita a mano anterior a hoy, o cuya inscripción cerraría antes de ahora, se marca con el problema y no se envía (la API ya lo rechazaba).
+
 ## [1.19.0] - 2026-12-15
 
 Trae migraciones: `AddStudyPlanDiagramFile` y `AddCertificatePaymentReceipt` (solo columnas nuevas que aceptan nulos) y, en la base de control, `RenameDefaultInstitutionToTecnico` (corrige el nombre de la institución por defecto). Se aplican solas al arrancar.

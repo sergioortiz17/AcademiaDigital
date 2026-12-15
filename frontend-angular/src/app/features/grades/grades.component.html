@@ -226,7 +226,6 @@
         <div class="student-detail" *ngIf="selectedStudent as s">
           <div class="detail-info">
             <p><strong>Nombre:</strong> {{ s.studentName }}</p>
-            <p><strong>Legajo:</strong> {{ s.legajoNumber }}</p>
             <p><strong>DNI:</strong> {{ s.dni }}</p>
             <p><strong>Condición:</strong> {{ resultLabel(s.resultStatus) }}{{ s.average != null ? ' · Promedio ' + s.average : '' }}
               <small *ngIf="!s.conditionOverride">(se recalcula al guardar)</small></p>
@@ -378,7 +377,6 @@
         <div class="student-detail" *ngIf="studentProfile || studentRecord">
           <div class="detail-info">
             <p><strong>Nombre:</strong> {{ studentDisplayName }}</p>
-            <p><strong>Legajo:</strong> {{ studentRecord?.legajoNumber ?? '—' }}</p>
             <p><strong>DNI:</strong> {{ studentProfile?.dni ?? '—' }}</p>
           </div>
           <div class="detail-actions">

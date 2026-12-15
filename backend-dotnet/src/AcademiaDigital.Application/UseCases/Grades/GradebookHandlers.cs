@@ -284,8 +284,9 @@ public sealed class UpdateGradebookEvaluationsCommandHandler(
             var gradebook = await repository.FindForUpdateAsync(command.GradebookId, transactionCt)
                 ?? throw new KeyNotFoundException("Planilla no encontrada.");
             policy.EnsureEditable(gradebook);
-            AcademicCycle.EnsureOpen(gradebook.CourseSection.AcademicYear,
-                DateOnly.FromDateTime((timeProvider ?? TimeProvider.System).GetUtcNow().UtcDateTime));
+            var utcNow = (timeProvider ?? TimeProvider.System).GetUtcNow();
+            AcademicCycle.EnsureOpen(gradebook.CourseSection.AcademicYear, DateOnly.FromDateTime(utcNow.UtcDateTime));
+            var today = GradebookPolicy.InstitutionToday(utcNow);
 
             var existing = gradebook.Evaluations.ToDictionary(item => item.Id);
             if (requestedIds.Any(id => !existing.ContainsKey(id)))
@@ -295,6 +296,10 @@ public sealed class UpdateGradebookEvaluationsCommandHandler(
             if (withGrades.Length > 0)
                 throw new InvalidOperationException(
                     $"No se puede quitar '{withGrades[0].Name}' porque ya tiene notas cargadas.");
+
+            foreach (var input in command.Evaluations)
+                GradebookPolicy.EnsureDateNotInPast(input.Name.Trim(),
+                    input.Id.HasValue ? existing[input.Id.Value].EvaluationDate : null, input.EvaluationDate, today);
 
             // El orden se guarda en dos pasos: el índice único (planilla, orden) no admite intercambios en un solo paso.
             var offset = existing.Count + command.Evaluations.Count + 1;

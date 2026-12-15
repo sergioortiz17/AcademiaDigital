@@ -22,7 +22,7 @@
       <input matInput type="number" min="0.01" max="100" step="0.01" [(ngModel)]="e.maximumScore">
     </mat-form-field>
     <mat-form-field appearance="outline">
-      <input matInput [matDatepicker]="datePicker" [(ngModel)]="e.evaluationDate" [min]="minDateFor(i)" [max]="maxDate" placeholder="dd/mm/aaaa">
+      <input matInput [matDatepicker]="datePicker" [(ngModel)]="e.evaluationDate" [min]="minDateForPicker(i)" [max]="maxDate" placeholder="dd/mm/aaaa">
       <mat-datepicker-toggle matSuffix [for]="datePicker"></mat-datepicker-toggle>
       <mat-datepicker #datePicker></mat-datepicker>
     </mat-form-field>

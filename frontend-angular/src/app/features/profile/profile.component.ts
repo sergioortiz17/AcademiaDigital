@@ -50,11 +50,6 @@ export class ProfileComponent implements OnInit {
     { value: 'PAS', label: 'Pasaporte' }
   ];
 
-  /** El legajo académico solo se muestra al alumno. */
-  get isStudent(): boolean {
-    return this.profile?.role === UserRole.Alumno;
-  }
-
   constructor(
     private readonly fb: FormBuilder,
     private readonly userService: UserService,

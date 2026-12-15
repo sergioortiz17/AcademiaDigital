@@ -24,26 +24,19 @@
 
       <div class="profile-grid">
       <!-- EMAIL Y DNI — solo lectura -->
-        <div class="field-group" [ngClass]="isStudent ? 'field-group-3' : 'field-group-6'">
+        <div class="field-group field-group-6">
           <label class="field-label">Correo electrónico *</label>
           <mat-form-field appearance="fill" class="custom-field">
             <input matInput [value]="profile?.email" readonly>
           </mat-form-field>
         </div>
-        <div class="field-group" [ngClass]="isStudent ? 'field-group-3' : 'field-group-6'">
+        <div class="field-group field-group-6">
           <label class="field-label">N° de documento *</label>
           <mat-form-field appearance="fill" class="custom-field">
             <input matInput [value]="profile?.dni" readonly>
           </mat-form-field>
         </div>
       <!-- <mat-divider class="section-divider"></mat-divider> -->
-        <!-- El legajo académico solo se muestra al alumno. El legajo docente lo ve Administración. -->
-        <div class="field-group field-group-3" *ngIf="isStudent">
-          <label class="field-label">Legajo</label>
-          <mat-form-field appearance="fill" class="custom-field">
-            <input matInput readonly [value]="student?.legajoNumber ?? ''">
-          </mat-form-field>
-        </div>
 
         <div class="field-group field-group-4">
             <label class="field-label">Apellido *</label>

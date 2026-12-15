@@ -19,3 +19,18 @@ select, input[type=text], input[type=number] { width: 100%; border: 1px solid #a
 .add-editor input { max-width: 80px; }
 .cancel-edit { display: block; margin: 16px auto 0; }
 .saved-message { background: #e8f5e9; color: #20582a; padding: 12px; border-radius: 8px; }
+
+/* Plan de estudios plegado, como en Inscripciones. */
+.plan-image-panel {
+  margin-top: 16px;
+  box-shadow: none !important;
+  border: 1px solid #d0d0d0;
+  text-align: left;
+
+  mat-panel-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+  }
+}

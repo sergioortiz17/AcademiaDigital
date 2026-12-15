@@ -18,8 +18,16 @@
     <h1 class="section-tab">Inscripciones Mesa de Examen</h1>
     <div class="exam-panel plan-panel">
       <p class="intro">Complete el formulario de inscripci&#243;n para los ex&#225;menes de<br>{{ career?.name || 'la carrera seleccionada' }}.</p>
-      <app-study-plan-diagram *ngIf="careerId && plan; else noPlanImage" [careerId]="careerId" [studyPlanId]="planId" [editable]="true"></app-study-plan-diagram>
-      <ng-template #noPlanImage><div class="asset-placeholder">Seleccion&#225; una carrera y un plan de estudio.</div></ng-template>
+      <mat-expansion-panel class="plan-image-panel">
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            <mat-icon>menu_book</mat-icon>
+            Ver plan de estudio
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+        <app-study-plan-diagram *ngIf="careerId && plan; else noPlanImage" [careerId]="careerId" [studyPlanId]="planId" [editable]="true"></app-study-plan-diagram>
+        <ng-template #noPlanImage><div class="asset-placeholder">Seleccion&#225; una carrera y un plan de estudio.</div></ng-template>
+      </mat-expansion-panel>
     </div>
   </section>
 

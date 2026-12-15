@@ -957,7 +957,6 @@ export class GradesComponent implements OnInit {
     await downloadExcel(`notas_${g.courseName}_${g.divisionName}.xlsx`, 'Notas',
       `${g.courseName} · ${g.divisionName} · ${g.academicYear} — complete las notas (A = ausente)`,
       [
-        { header: 'Legajo', value: (r: EditableRow) => r.legajoNumber, width: 12 },
         { header: 'DNI', value: (r: EditableRow) => r.dni, width: 12 },
         { header: 'Alumno', value: (r: EditableRow) => r.studentName, width: 28 },
         ...evaluations.map(ev => ({ header: ev.name, value: (r: EditableRow) => this.gradeText(r, ev.id), width: 14 }))
@@ -1285,7 +1284,7 @@ export class GradesComponent implements OnInit {
     worksheet.mergeCells(2, 1, 3, 1);
     worksheet.mergeCells(2, 2, 3, 2);
     worksheet.getCell(2, 1).value = 'Alumno';
-    worksheet.getCell(2, 2).value = 'Legajo';
+    worksheet.getCell(2, 2).value = 'DNI';
     setFill(2, 1, 'FFDCEAF4');
     setFill(3, 1, 'FFDCEAF4');
     setFill(2, 2, 'FFDCEAF4');
@@ -1350,7 +1349,7 @@ export class GradesComponent implements OnInit {
     }).format(new Date(value));
 
     for (const student of this.filteredRows) {
-      const values: (string | number | Date | null)[] = [student.studentName, student.legajoNumber];
+      const values: (string | number | Date | null)[] = [student.studentName, student.dni];
       evaluations.forEach((group, index) => {
         const grade = student.editableGrades[group.evaluation.id];
         values.push(grade?.updatedAt ? new Date(grade.updatedAt) : null, grade?.score ?? null);

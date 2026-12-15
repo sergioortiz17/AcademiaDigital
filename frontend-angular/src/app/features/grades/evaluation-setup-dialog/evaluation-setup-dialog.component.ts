@@ -13,6 +13,8 @@ interface EditableEvaluation {
   maximumScore: number;
   isRecovery: boolean;
   evaluationDate?: Date | null;
+  /** Fecha guardada en la planilla: se acepta aunque ya haya pasado. */
+  storedDate?: Date | null;
   /** Ya tiene notas: no se puede quitar. */
   hasGrades?: boolean;
 }
@@ -60,6 +62,15 @@ export function distributeWeights(regularCount: number): number[] {
   return Array.from({ length: regularCount }, (_, i) => (base + (i < remainder ? 1 : 0)) / 100);
 }
 
+function startOfToday(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+function sameDay(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
 @Component({
   selector: 'app-evaluation-setup-dialog',
   templateUrl: './evaluation-setup-dialog.component.html',
@@ -73,6 +84,8 @@ export class EvaluationSetupDialogComponent {
   /** Rango del ciclo lectivo para las fechas (null si no se conoce el año). */
   readonly minDate: Date | null;
   readonly maxDate: Date | null;
+  /** Hoy a las 00:00: una fecha nueva o cambiada no puede ser anterior. */
+  readonly today: Date = startOfToday();
 
   constructor(
     public dialogRef: MatDialogRef<EvaluationSetupDialogComponent>,
@@ -96,6 +109,7 @@ export class EvaluationSetupDialogComponent {
           maximumScore: e.maximumScore,
           isRecovery: e.isRecovery,
           evaluationDate: e.evaluationDate ? new Date(e.evaluationDate + 'T12:00:00') : null,
+          storedDate: e.evaluationDate ? new Date(e.evaluationDate + 'T12:00:00') : null,
           hasGrades: withGrades.has(e.id)
         }));
     }
@@ -134,6 +148,9 @@ export class EvaluationSetupDialogComponent {
       && (e.evaluationDate < this.minDate || e.evaluationDate > this.maxDate));
     if (outOfCycle)
       return `La fecha de «${outOfCycle.name}» está fuera del ciclo lectivo ${this.minDate!.getFullYear()} (del 01/01/${this.minDate!.getFullYear()} al 31/03/${this.maxDate!.getFullYear()}).`;
+    const past = this.evaluations.find(e => this.isPastDate(e));
+    if (past)
+      return `La fecha de «${past.name || 'la instancia'}» no puede ser anterior a hoy.`;
     for (let i = 1; i < this.evaluations.length; i++) {
       const current = this.evaluations[i];
       const min = this.minDateFor(i);
@@ -141,6 +158,20 @@ export class EvaluationSetupDialogComponent {
         return `La fecha de «${current.name || 'la instancia'}» no puede ser anterior a la de las instancias previas.`;
     }
     return null;
+  }
+
+  /** Fecha nueva o cambiada anterior a hoy (la que ya estaba guardada se respeta). */
+  private isPastDate(e: EditableEvaluation): boolean {
+    if (!e.evaluationDate || e.evaluationDate >= this.today) return false;
+    return !(e.storedDate && sameDay(e.storedDate, e.evaluationDate));
+  }
+
+  /** Mínimo del calendario de la fila: hoy (salvo que conserve su fecha guardada) y no antes de las instancias previas. */
+  minDateForPicker(index: number): Date | null {
+    const min = this.minDateFor(index);
+    const e = this.evaluations[index];
+    if (e?.storedDate && e.storedDate < this.today) return min;
+    return !min || min < this.today ? this.today : min;
   }
 
   /** Fecha mínima de la fila: no puede ser anterior a la última fecha cargada en las instancias previas. */
