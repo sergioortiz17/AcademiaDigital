@@ -170,5 +170,6 @@
 }
 
 .notice { align-items: flex-start; background: #eef5fc; color: #24486b; }
+.msg > mat-icon { flex: none; }
 .msg--success { flex-wrap: wrap; }
 .enroll-next { margin-left: auto; }

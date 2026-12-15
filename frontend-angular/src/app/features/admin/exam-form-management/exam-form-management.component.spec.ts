@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { of } from 'rxjs';
 import { CareerService } from '../../../core/services/career.service';
 import { SubjectService } from '../../../core/services/subject.service';
-import { ExamFormManagementComponent } from './exam-form-management.component';
+import { ExamFormManagementComponent, latestPlan } from './exam-form-management.component';
 
 describe('Admin exam form draft', () => {
   let component: ExamFormManagementComponent;
@@ -49,5 +49,19 @@ describe('Admin exam form draft', () => {
     expect(component.error).not.toBe('');
     expect(component.dirty).toBe(true);
     expect(component.message).toBe('');
+  });
+});
+
+describe('latestPlan', () => {
+  const plan = (id: number, effectiveFrom: string, versionNumber: number) =>
+    ({ id, careerId: 1, code: '', name: '', versionNumber, status: 'Active', effectiveFrom, effectiveTo: '', isActive: true });
+
+  it('elige el plan de vigencia más nueva', () => {
+    expect(latestPlan([plan(1, '2019-03-01', 3), plan(2, '2023-03-01', 1), plan(3, '2021-03-01', 2)])?.id).toBe(2);
+  });
+
+  it('si la vigencia empata, elige la versión más alta; sin planes no elige ninguno', () => {
+    expect(latestPlan([plan(1, '2023-03-01', 1), plan(2, '2023-03-01', 2)])?.id).toBe(2);
+    expect(latestPlan([])).toBeUndefined();
   });
 });

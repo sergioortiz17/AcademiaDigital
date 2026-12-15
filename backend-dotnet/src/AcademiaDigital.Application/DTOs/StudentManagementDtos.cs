@@ -65,3 +65,17 @@ public sealed record UpsertStudentScholarshipRequest(int ScholarshipId, [Range(2
 public sealed record UpsertCustomFieldRequest([Required] string Key, [Required] string Label,
     CustomFieldDataType DataType, bool IsRequired, IReadOnlyList<string>? Options, int SortOrder);
 public sealed record UpsertCustomValuesRequest(IReadOnlyDictionary<string, object?> Values);
+
+/// <summary>Mapa académico (Gestión de Carreras → Flujo de trabajo): carrera → plan → curso → materia.</summary>
+public sealed record AcademicMapCareerDto(int CareerId, string CareerName, string CareerCode, IReadOnlyList<AcademicMapPlanDto> Plans);
+
+public sealed record AcademicMapPlanDto(int PlanId, string Name, string Status, bool IsActive, int StudentCount, IReadOnlyList<AcademicMapCourseDto> Courses);
+
+/// <summary>Curso (división): alumnos con asignación vigente y sus materias del ciclo.</summary>
+public sealed record AcademicMapCourseDto(
+    int DivisionId, string Code, string Name, int YearNumber, string Shift, string? CampusName,
+    int StudentCount, IReadOnlyList<AcademicMapSubjectDto> Subjects);
+
+/// <summary>Materia dictada en el curso (comisión): docente y alumnos inscriptos (sin los que se dieron de baja).</summary>
+public sealed record AcademicMapSubjectDto(
+    int CourseSectionId, int CourseId, string CourseName, int Semester, bool IsAnnual, string? TeacherName, int StudentCount);

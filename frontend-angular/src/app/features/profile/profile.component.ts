@@ -5,7 +5,8 @@ import { Student, StudentRecord, StudentService } from '../../core/services/stud
 import { forkJoin, Observable, of } from 'rxjs';
 import { catchError, switchMap, tap } from 'rxjs/operators';
 import Swal from 'sweetalert2';
-import { UserRole } from '../../store/account/account.actions';
+import { Store } from '@ngrx/store';
+import { UserRole, updateCurrentUser } from '../../store/account/account.actions';
 
 interface StudentProfileDetails {
   student: Student;
@@ -54,7 +55,8 @@ export class ProfileComponent implements OnInit {
     private readonly fb: FormBuilder,
     private readonly userService: UserService,
     private readonly studentService: StudentService,
-    private readonly cdr: ChangeDetectorRef
+    private readonly cdr: ChangeDetectorRef,
+    private readonly store: Store
   ) {
     this.profileForm = this.fb.group({
       username:  ['', Validators.required],
@@ -233,6 +235,7 @@ export class ProfileComponent implements OnInit {
       tap((res) => {
         profileSaved = true;
         this.profile = res;
+        this.refreshSessionName(res.username, res.lastName);
         this.profileForm.patchValue({
           username: res.username,
           lastName: res.lastName,
@@ -301,6 +304,20 @@ export class ProfileComponent implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  /** Lleva el nombre nuevo al header (store) y a la sesión guardada, para que siga igual al recargar. */
+  private refreshSessionName(username: string | undefined, lastName: string | undefined): void {
+    const changes = { username, lastName };
+    this.store.dispatch(updateCurrentUser({ changes }));
+    try {
+      const raw = localStorage.getItem('academia-account');
+      if (!raw) return;
+      const session = JSON.parse(raw);
+      if (session?.user) localStorage.setItem('academia-account', JSON.stringify({ ...session, user: { ...session.user, ...changes } }));
+    } catch {
+      // sesión guardada ilegible: el store ya quedó actualizado
+    }
   }
 
   private errorMessage(error: unknown, fallback: string): string {

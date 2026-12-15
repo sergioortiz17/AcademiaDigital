@@ -4,6 +4,18 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+## [1.23.0] - 2026-12-15
+
+### Agregado
+- Gestión de Carreras pasa a ser un desplegable con «General» (la pantalla de siempre) y «Flujo de trabajo»: un mapa oscuro, al estilo de un editor de flujos, que va de carrera a plan de estudio, de plan a cursos y de cada curso a sus materias. Muestra los alumnos de cada curso y de cada materia, y se mueve arrastrando y con zoom. Al elegir un nodo se abre un panel derecho que se puede contraer, con los alumnos por materia y el docente. Se filtra por ciclo lectivo y escuela.
+- API: `GET /api/v1/academic-map` (personal con permiso de carreras) devuelve ese árbol con los conteos.
+
+### Corregido
+- Perfil: al guardar un nombre o apellido nuevo, el encabezado lo muestra al instante y lo conserva al recargar la página.
+- Formulario de inscripción a mesas (Administración): al elegir la carrera se abre solo su plan de estudio más reciente; se puede cambiar a mano.
+- Avisos con ícono (por ejemplo, en «Asignar curso a alumnos»): con un texto largo, el ícono ya no se corta.
+- Asistencias (Administración): la explicación de las tardanzas se pisaba con el buscador; ahora va en un ícono de información, y los campos «Curso» y «Tardanzas por falta» ya no se cortan.
+
 ## [1.22.0] - 2026-12-15
 
 Incluye la migración `AddTeacherLatenessRules` (tabla nueva, se aplica sola al arrancar).
