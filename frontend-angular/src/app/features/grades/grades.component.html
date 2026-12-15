@@ -220,6 +220,7 @@
         <p class="grades-help" *ngIf="canEdit">
           Escriba la nota o elíjala de la lista (admite decimales con coma, por ejemplo 7,5). Use <strong>A</strong> si el alumno estuvo ausente.
           Los recuperatorios se habilitan para quien desaprobó (4 o menos) o faltó a una instancia.
+          Los alumnos ven cada nota apenas se guarda.
           <span *ngIf="invalidGradeCount > 0" class="grades-help--error">{{ invalidGradeCount }} nota(s) inválidas, marcadas en rojo.</span>
         </p>
 
@@ -309,8 +310,10 @@
               <tr>
                 <th class="student-col" rowspan="2">Materia</th>
                 <ng-container *ngFor="let group of studentEvaluationGroups; trackBy: trackEvaluationGroup">
-                  <th class="evaluation-group-col" [class.evaluation-group-col--recovery]="group.evaluation.isRecovery" colspan="2">{{ group.label }}<span class="weight" *ngIf="!group.evaluation.isRecovery" matTooltip="Peso de la instancia: el 100 % se reparte en partes iguales entre las instancias regulares"> · {{ group.evaluation.weightPercentage | number:'1.0-2' }} %</span></th>
+                  <th class="evaluation-group-col" [class.evaluation-group-col--recovery]="group.evaluation.isRecovery" colspan="2">{{ group.label }}<span class="weight" *ngIf="!group.evaluation.isRecovery && !group.mixedWeights" matTooltip="Peso de la instancia: el 100 % se reparte en partes iguales entre las instancias regulares"> · {{ group.evaluation.weightPercentage | number:'1.0-2' }} %</span></th>
                 </ng-container>
+                <!-- En la primera fila y ocupando las dos: si fuera en la segunda, corre los encabezados. -->
+                <th class="evaluation-group-col" colspan="2" rowspan="2" *ngIf="studentEvaluationGroups.length === 0">Sin notas cargadas</th>
                 <th class="evaluation-group-col cursada-col" rowspan="2"
                   matTooltip="Condición de la cursada según las notas (o la asignada por Administración)">CONDICIÓN</th>
                 <th class="evaluation-group-col exam-group-col" colspan="3">EXAMEN REGULAR-LIBRE</th>
@@ -320,9 +323,6 @@
                 <ng-container *ngFor="let group of studentEvaluationGroups; trackBy: trackEvaluationGroup">
                   <th class="date-col">FECHA</th>
                   <th class="score-col">NOTA</th>
-                </ng-container>
-                <ng-container *ngIf="studentEvaluationGroups.length === 0">
-                  <th class="evaluation-group-col" colspan="2">Sin notas publicadas</th>
                 </ng-container>
                 <th class="date-col">FECHA</th>
                 <th class="score-col">NOTA</th>
@@ -348,7 +348,11 @@
                 <td class="cursada-col">
                   <span class="condition-chip" *ngIf="row.gradebook?.resultStatus as status; else noStudentCondition"
                     [ngClass]="'condition-chip--' + status.toLowerCase()">{{ resultLabel(status) }}</span>
-                  <ng-template #noStudentCondition>—</ng-template>
+                  <ng-template #noStudentCondition>
+                    <span class="condition-pending" *ngIf="row.gradebook; else noStudentGradebook"
+                      matTooltip="Se calcula cuando tenga nota en todas las instancias regulares">Pendiente</span>
+                    <ng-template #noStudentGradebook>—</ng-template>
+                  </ng-template>
                 </td>
                 <td class="date-col">
                   <ng-container *ngIf="row.latestExam as exam; else noStudentExam">

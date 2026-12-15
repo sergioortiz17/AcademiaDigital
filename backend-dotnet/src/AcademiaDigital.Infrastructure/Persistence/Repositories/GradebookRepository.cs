@@ -196,14 +196,16 @@ public sealed class GradebookRepository(AppDbContext db) : IGradebookRepository
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyList<Gradebook>> GetPublishedForStudentAsync(
+    public async Task<IReadOnlyList<Gradebook>> GetForStudentAsync(
         long studentId,
         int? courseId,
         CancellationToken ct = default)
     {
+        // El alumno ve sus notas apenas se guardan, en cualquier estado de la planilla.
         var query = Details().Where(item =>
-            item.Status == GradebookStatus.Published || item.Status == GradebookStatus.Closed);
-        query = query.Where(item => item.GradeRevisions.Any(revision => revision.StudentId == studentId && revision.IsCurrent));
+            item.GradeRevisions.Any(revision => revision.StudentId == studentId && revision.IsCurrent)
+            || item.ConditionOverrides.Any(assigned => assigned.IsCurrent && assigned.Status != null
+                && assigned.Enrollment.StudentId == studentId));
         if (courseId.HasValue) query = query.Where(item => item.CourseSection.CourseId == courseId);
         return await query.OrderByDescending(item => item.CourseSection.AcademicYear).ThenByDescending(item => item.CourseSection.Semester).ToArrayAsync(ct);
     }
@@ -217,5 +219,6 @@ public sealed class GradebookRepository(AppDbContext db) : IGradebookRepository
             .Include(item => item.GradeRevisions.Where(revision => revision.IsCurrent))
             .ThenInclude(revision => revision.Enrollment).ThenInclude(enrollment => enrollment.StudyPlanCourse)!.ThenInclude(item => item!.ApprovalRule)
             .Include(item => item.Reopenings)
-            .Include(item => item.ConditionOverrides).ThenInclude(item => item.CreatedByUser);
+            .Include(item => item.ConditionOverrides).ThenInclude(item => item.CreatedByUser)
+            .Include(item => item.ConditionOverrides).ThenInclude(item => item.Enrollment);
 }

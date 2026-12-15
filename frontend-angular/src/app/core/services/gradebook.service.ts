@@ -99,7 +99,8 @@ export interface GradebookDetail {
   students: GradebookStudent[];
 }
 
-export interface StudentPublishedGradebook {
+/** Notas propias del alumno: llegan apenas se guardan, en cualquier estado de la planilla. */
+export interface StudentGradebook {
   gradebookId: number;
   courseId: number;
   courseCode: string;
@@ -109,9 +110,10 @@ export interface StudentPublishedGradebook {
   status: GradebookStatus;
   evaluations: GradebookEvaluation[];
   grades: GradeEntry[];
-  average: number;
-  resultStatus: string;
-  publishedAt: string;
+  /** null mientras faltan instancias (cursada pendiente). */
+  average: number | null;
+  resultStatus: string | null;
+  publishedAt: string | null;
 }
 
 export interface GradebookFilters {
@@ -228,9 +230,9 @@ export class GradebookService {
     );
   }
 
-  getMyGrades(courseId?: number): Observable<StudentPublishedGradebook[]> {
+  getMyGrades(courseId?: number): Observable<StudentGradebook[]> {
     let params = new HttpParams();
     if (courseId != null) params = params.set('courseId', courseId);
-    return this.http.get<StudentPublishedGradebook[]>(`${this.base}v1/gradebooks/me`, { params });
+    return this.http.get<StudentGradebook[]>(`${this.base}v1/gradebooks/me`, { params });
   }
 }

@@ -10,8 +10,16 @@ No trae migraciones.
 
 - Gestión de usuarios: píldora de carrera al lado de la de rol. Al elegir una carrera se listan solo los alumnos con esa carrera activa (la píldora de rol pasa a «Alumnos»); al elegir otro rol, la carrera se quita. Se combina con el buscador. La API acepta `careerId` en `GET /api/v1/admin/users` (opcional, compatible).
 
+### Cambiado
+
+- Calificaciones: el alumno ve cada nota apenas el docente la guarda, sin esperar a que la planilla se apruebe o publique. Las planillas en borrador que ya existan quedan visibles al desplegar.
+
 ### Corregido
 
+- Calificaciones del alumno: al reabrir una planilla desaparecían las notas parciales y solo quedaba la nota final.
+- Calificaciones del alumno: una cursada con instancias sin nota figuraba como «Libre»; ahora dice «Pendiente».
+- Calificaciones del alumno: no aparecían las notas de una comisión dictada en un cuatrimestre distinto al del plan, ni las de una instancia escrita con otras mayúsculas o espacios.
+- Calificaciones del alumno: sin notas cargadas, los encabezados de la tabla quedaban corridos; el porcentaje de una columna se oculta si pesa distinto según la materia; el Excel muestra «Ausente», la fecha de la instancia y «Pendiente», igual que la pantalla.
 - Asistencias: al guardar cambios en varios días a la vez, a veces fallaba con «This NpgsqlTransaction has completed; it is no longer usable.». Los días se guardaban en paralelo y sus transacciones serializables chocaban en la base. Ahora se guardan de a uno, el servidor reintenta hasta 3 veces ante un conflicto de concurrencia de PostgreSQL, y si algo falla se informa el error real.
 
 ## [1.18.3] - 2026-12-14
