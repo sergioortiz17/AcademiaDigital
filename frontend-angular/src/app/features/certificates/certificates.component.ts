@@ -1,4 +1,5 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Store } from '@ngrx/store';
 import { forkJoin, of, Subject } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, take, takeUntil } from 'rxjs/operators';
@@ -66,6 +67,150 @@ export class CertificatesComponent implements OnInit, OnDestroy {
   processingIds = new Set<number>();
   downloadingIds = new Set<number>();
 
+  // ── Certificado de alumno regular: arancel y comprobante de pago (opcional) ──
+  static readonly REGULAR_STUDENT = 'Certificado de alumno regular';
+  private static readonly RECEIPT_TYPES = ['application/pdf', 'image/png', 'image/jpeg'];
+  private static readonly RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
+  private readonly sanitizer = inject(DomSanitizer);
+  /** Panel abierto al elegir el certificado de alumno regular. */
+  paymentPanelOpen = false;
+  receiptFile: File | null = null;
+  receiptPreview: { url: string; safeUrl: SafeResourceUrl; isPdf: boolean; sizeLabel: string } | null = null;
+  receiptError = '';
+  attachingIds = new Set<number>();
+  viewingReceiptIds = new Set<number>();
+
+  onReceiptSelected(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.receiptError = this.validateReceipt(file);
+    if (this.receiptError) return;
+    this.clearReceipt();
+    this.receiptFile = file;
+    const url = URL.createObjectURL(file);
+    this.receiptPreview = {
+      url,
+      safeUrl: this.sanitizer.bypassSecurityTrustResourceUrl(url),
+      isPdf: file.type === 'application/pdf',
+      sizeLabel: file.size < 1024 * 1024 ? `${Math.max(1, Math.round(file.size / 1024))} KB` : `${(file.size / 1024 / 1024).toFixed(1)} MB`
+    };
+  }
+
+  clearReceipt(): void {
+    if (this.receiptPreview) URL.revokeObjectURL(this.receiptPreview.url);
+    this.receiptPreview = null;
+    this.receiptFile = null;
+  }
+
+  cancelPaymentPanel(): void {
+    this.clearReceipt();
+    this.receiptError = '';
+    this.paymentPanelOpen = false;
+  }
+
+  /** Crea la solicitud y, si eligió un comprobante, lo adjunta. */
+  sendToAdministration(): void {
+    if (this.isSubmitting) return;
+    const file = this.receiptFile;
+    this.isSubmitting = true;
+    this.errorMsg = '';
+    this.certificatesService.requestCertificate(CertificatesComponent.REGULAR_STUDENT).subscribe({
+      next: res => {
+        const created = res.request;
+        this.allRequests.unshift(created);
+        if (!file) {
+          this.finishSend('Solicitud enviada a Administración.');
+          return;
+        }
+        this.certificatesService.uploadPaymentReceipt(created.id, file).subscribe({
+          next: uploaded => {
+            this.replaceRequest(uploaded.request);
+            this.finishSend('Solicitud y comprobante de pago enviados a Administración.');
+          },
+          error: () => {
+            this.finishSend('');
+            this.errorMsg = 'La solicitud se envió, pero no se pudo adjuntar el comprobante. Puede adjuntarlo desde «Ver mis solicitudes».';
+            this.cdr.detectChanges();
+          }
+        });
+      },
+      error: err => {
+        this.errorMsg = err.message || 'Error al enviar la solicitud.';
+        this.isSubmitting = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  /** Desde «Mis solicitudes»: adjuntar el comprobante a una solicitud pendiente que no lo tiene. */
+  attachReceipt(request: CertificateRequest, input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.attachingIds.has(request.id)) return;
+    const invalid = this.validateReceipt(file);
+    if (invalid) { this.errorMsg = invalid; this.cdr.detectChanges(); return; }
+    this.attachingIds.add(request.id);
+    this.certificatesService.uploadPaymentReceipt(request.id, file).subscribe({
+      next: res => {
+        this.attachingIds.delete(request.id);
+        this.replaceRequest(res.request);
+        this.successMsg = 'Comprobante de pago enviado a Administración.';
+        this.cdr.detectChanges();
+        setTimeout(() => { this.successMsg = ''; this.cdr.detectChanges(); }, 4000);
+      },
+      error: err => {
+        this.attachingIds.delete(request.id);
+        this.errorMsg = err?.error?.msg || err.message || 'No se pudo adjuntar el comprobante.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  canAttachReceipt(request: CertificateRequest): boolean {
+    return request.status === 'Pending' && !!request.acceptsPaymentReceipt && !request.hasPaymentReceipt;
+  }
+
+  /** Abre el comprobante en otra pestaña (alumno dueño o Administración). */
+  viewReceipt(request: CertificateRequest): void {
+    if (!request.hasPaymentReceipt || this.viewingReceiptIds.has(request.id)) return;
+    this.viewingReceiptIds.add(request.id);
+    // La pestaña se abre antes de la descarga para que el navegador no la bloquee.
+    const tab = window.open('', '_blank');
+    this.certificatesService.getPaymentReceipt(request.id).subscribe({
+      next: blob => {
+        this.viewingReceiptIds.delete(request.id);
+        const url = URL.createObjectURL(blob);
+        if (tab) tab.location.href = url; else window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.viewingReceiptIds.delete(request.id);
+        tab?.close();
+        this.errorMsg = 'No se pudo abrir el comprobante de pago.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  private validateReceipt(file: File): string {
+    if (!CertificatesComponent.RECEIPT_TYPES.includes(file.type)) return 'El comprobante debe ser PDF, JPG o PNG.';
+    if (file.size > CertificatesComponent.RECEIPT_MAX_BYTES) return 'El comprobante debe pesar hasta 5 MB.';
+    return '';
+  }
+
+  private finishSend(message: string): void {
+    this.isSubmitting = false;
+    this.cancelPaymentPanel();
+    this.applyFilters();
+    if (message) {
+      this.successMsg = message;
+      setTimeout(() => { this.successMsg = ''; this.cdr.detectChanges(); }, 4000);
+    }
+    this.cdr.detectChanges();
+  }
+
   /** Indica si la fila tiene un certificado emitido y listo para descargar. */
   canDownload(request: CertificateRequest): boolean {
     return request.status === 'Approved'
@@ -127,6 +272,7 @@ export class CertificatesComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.clearReceipt();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -388,6 +534,12 @@ private applyFilters(): void {
 
 selectCertificate(type: string): void {
   if (this.isSubmitting) {
+    return;
+  }
+  // Alumno regular: primero el arancel y el comprobante (opcional), después se envía a Administración.
+  if (type === CertificatesComponent.REGULAR_STUDENT) {
+    this.paymentPanelOpen = true;
+    this.receiptError = '';
     return;
   }
   this.selectedType = type;

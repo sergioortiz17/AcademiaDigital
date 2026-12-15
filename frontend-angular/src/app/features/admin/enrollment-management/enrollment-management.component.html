@@ -51,11 +51,6 @@
         </mat-form-field>
 
         <mat-form-field appearance="outline">
-          <mat-label>Cupos Tarde</mat-label>
-          <input matInput type="number" [(ngModel)]="openingForm.quotasAfternoon" min="0">
-        </mat-form-field>
-
-        <mat-form-field appearance="outline">
           <mat-label>Cupos Noche</mat-label>
           <input matInput type="number" [(ngModel)]="openingForm.quotasEvening" min="0">
         </mat-form-field>
@@ -187,7 +182,7 @@
           <mat-label>Cupos Mañana</mat-label>
           <input matInput type="number" [(ngModel)]="editQuotas.quotasMorning" min="0">
         </mat-form-field>
-        <mat-form-field appearance="outline" class="quota-input">
+        <mat-form-field appearance="outline" class="quota-input" *ngIf="(editingPeriod?.quotasAfternoon ?? 0) > 0">
           <mat-label>Cupos Tarde</mat-label>
           <input matInput type="number" [(ngModel)]="editQuotas.quotasAfternoon" min="0">
         </mat-form-field>

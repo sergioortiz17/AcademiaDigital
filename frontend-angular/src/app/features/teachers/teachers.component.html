@@ -81,6 +81,7 @@
               <th>TIPO</th>
               <th>COMISIÓN</th>
               <th>TURNO</th>
+              <th *ngIf="staffView">DOCENTE</th>
               <th>AÑO DE CURSADA</th>
               <th>DÍA</th>
               <th>HORARIOS</th>
@@ -96,6 +97,7 @@
               <td>{{ a.positionType }}</td>
               <td>{{ a.divisionName || a.divisionCode }}</td>
               <td>{{ a.shift || divisionShift(a.divisionId) || 'Sin datos' }}</td>
+              <td *ngIf="staffView" [class.no-data]="a.isVacant || !a.teacherName">{{ a.isVacant || !a.teacherName ? 'Vacante' : a.teacherName }}</td>
               <td>{{ careerYearLabelForCourse(a.courseId) || 'Sin datos' }}</td>
               <!-- El sistema todavía no guarda días ni horarios de cursada. -->
               <td class="no-data">Sin horario asignado</td>

@@ -33,6 +33,10 @@ export interface CertificateRequest {
   reviewedByUserId?: number | null;
   rejectionReason?: string | null;
   issuance?: CertificateIssuance | null;
+  /** Comprobante del pago del arancel (opcional; hoy solo para alumno regular). */
+  hasPaymentReceipt?: boolean;
+  paymentReceiptFileName?: string | null;
+  acceptsPaymentReceipt?: boolean;
 }
 
 export const CERTIFICATE_TYPES = [
@@ -55,6 +59,18 @@ export class CertificatesService {
 
   requestCertificate(certificateType: string): Observable<{ success: boolean; request: CertificateRequest }> {
     return this.http.post<{ success: boolean; request: CertificateRequest }>(`${this.base}v1/certificates/request`, { certificateType });
+  }
+
+  /** Adjunta el comprobante del pago del arancel a una solicitud pendiente propia. */
+  uploadPaymentReceipt(requestId: number, file: File): Observable<{ success: boolean; request: CertificateRequest }> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.post<{ success: boolean; request: CertificateRequest }>(`${this.base}v1/certificates/${requestId}/payment-receipt`, form);
+  }
+
+  /** Comprobante de pago (el alumno dueño o Administración). */
+  getPaymentReceipt(requestId: number): Observable<Blob> {
+    return this.http.get(`${this.base}v1/certificates/${requestId}/payment-receipt`, { responseType: 'blob' });
   }
 
   getAllCertificates(search?: string, status?: string | null): Observable<{ success: boolean; requests: CertificateRequest[] }> {

@@ -10,7 +10,7 @@ namespace AcademiaDigital.Infrastructure.Tenancy;
 public sealed class TenancyOptions
 {
     public string DefaultSlug { get; set; } = "itsc";
-    public string DefaultName { get; set; } = "Instituto Tecnológico Superior Córdoba";
+    public string DefaultName { get; set; } = "Instituto Técnico Superior Córdoba";
     /// <summary>Hosts que se asignan a la institución por defecto al arrancar (solo agrega, nunca quita).</summary>
     public string[] DefaultDomains { get; set; } = ["localhost", "127.0.0.1"];
     /// <summary>

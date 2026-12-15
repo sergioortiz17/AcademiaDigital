@@ -37,6 +37,46 @@ export interface StudyPlan {
   effectiveFrom: string | null;
   effectiveTo: string | null;
   isActive: boolean;
+  /** Archivo propio del plan (imagen o PDF) cargado por Administración; si no hay, se dibuja el plan. */
+  hasDiagramFile?: boolean;
+  diagramFileName?: string | null;
+  diagramContentType?: string | null;
+  diagramUpdatedAt?: string | null;
+}
+
+/** Plan agrupado por año y cuatrimestre (GET .../study-plans/{id}/courses-grouped). */
+export interface GroupedStudyPlan {
+  careerId: number;
+  careerName: string;
+  studyPlanId: number;
+  studyPlanName: string;
+  versionNumber: number;
+  years: Array<{
+    yearNumber: number;
+    semesters: Array<{ semester: number; courses: GroupedStudyPlanCourse[] }>;
+  }>;
+}
+
+export interface GroupedStudyPlanCourse {
+  courseId: number;
+  studyPlanCourseId: number;
+  code: string;
+  name: string;
+  courseType: string;
+  yearNumber: number;
+  semester: number;
+  isMandatory: boolean;
+  sortOrder: number;
+  isAnnual: boolean;
+  workloadHours: number | null;
+  prerequisites: Array<{
+    courseId: number;
+    prerequisiteCourseId: number;
+    prerequisiteCourseCode: string;
+    prerequisiteCourseName: string;
+    prerequisiteType: string;
+    minimumRequiredStatus: string;
+  }>;
 }
 
 export interface CareerDivision {
@@ -146,6 +186,25 @@ export class CareerService {
 
   deleteCareer(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseURL}v1/careers/${id}`);
+  }
+
+  getStudyPlanGrouped(careerId: number, studyPlanId: number): Observable<GroupedStudyPlan> {
+    return this.http.get<GroupedStudyPlan>(`${this.baseURL}v1/careers/${careerId}/study-plans/${studyPlanId}/courses-grouped`);
+  }
+
+  /** Archivo propio del plan (imagen o PDF). Se pide como blob porque necesita la sesión. */
+  getStudyPlanDiagramFile(careerId: number, studyPlanId: number): Observable<Blob> {
+    return this.http.get(`${this.baseURL}v1/careers/${careerId}/study-plans/${studyPlanId}/diagram`, { responseType: 'blob' });
+  }
+
+  uploadStudyPlanDiagram(careerId: number, studyPlanId: number, file: File): Observable<StudyPlan> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.put<StudyPlan>(`${this.baseURL}v1/careers/${careerId}/study-plans/${studyPlanId}/diagram`, form);
+  }
+
+  removeStudyPlanDiagram(careerId: number, studyPlanId: number): Observable<StudyPlan> {
+    return this.http.delete<StudyPlan>(`${this.baseURL}v1/careers/${careerId}/study-plans/${studyPlanId}/diagram`);
   }
 
   getStudyPlans(careerId: number): Observable<StudyPlan[]> {

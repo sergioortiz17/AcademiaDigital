@@ -18,6 +18,9 @@ public class StudyPlanRepository(AppDbContext db) : IStudyPlanRepository
             .Include(sp => sp.Career)
             .FirstOrDefaultAsync(sp => sp.Id == id, ct);
 
+    public async Task<StudyPlan?> FindForUpdateAsync(int id, CancellationToken ct = default)
+        => await db.StudyPlans.FirstOrDefaultAsync(sp => sp.Id == id, ct);
+
     public async Task<StudyPlan?> GetActiveByCareerIdAsync(int careerId, CancellationToken ct = default)
         => await db.StudyPlans.AsNoTracking()
             .FirstOrDefaultAsync(sp => sp.CareerId == careerId && sp.Status == StudyPlanStatus.Active && sp.IsActive, ct);

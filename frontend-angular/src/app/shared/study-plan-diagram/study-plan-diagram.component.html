@@ -1,0 +1,93 @@
+<div class="study-plan">
+  <!-- Barra de Administración: subir, reemplazar o quitar el archivo del plan -->
+  <div class="study-plan__toolbar" *ngIf="canEdit() && plan()">
+    <input #fileInput type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" hidden (change)="onFileSelected($event)">
+    <button mat-stroked-button type="button" (click)="fileInput.click()" [disabled]="busy()">
+      <mat-icon>upload_file</mat-icon>
+      {{ plan()?.hasDiagramFile ? 'Reemplazar archivo' : 'Cargar archivo del plan' }}
+    </button>
+    <button mat-stroked-button type="button" color="warn" *ngIf="plan()?.hasDiagramFile" (click)="removeFile()" [disabled]="busy()">
+      <mat-icon>delete</mat-icon>
+      Quitar archivo
+    </button>
+    <span class="study-plan__hint">PDF, JPG o PNG de hasta 5 MB. Sin archivo se muestra el plan armado desde sus materias.</span>
+    <mat-spinner *ngIf="busy()" diameter="20"></mat-spinner>
+  </div>
+
+  <p *ngIf="message()" class="study-plan__msg study-plan__msg--ok" role="status">{{ message() }}</p>
+  <p *ngIf="error()" class="study-plan__msg study-plan__msg--error" role="alert">{{ error() }}</p>
+
+  <div *ngIf="loading()" class="study-plan__loading"><mat-spinner diameter="32"></mat-spinner></div>
+
+  <ng-container *ngIf="!loading() && plan()">
+    <div class="study-plan__switch" *ngIf="plan()?.hasDiagramFile">
+      <button mat-button type="button" (click)="toggleView()">
+        <mat-icon>{{ showingFile() ? 'table_chart' : 'image' }}</mat-icon>
+        {{ showingFile() ? 'Ver plan generado' : 'Ver archivo cargado' }}
+      </button>
+      <button mat-button type="button" *ngIf="showingFile() && fileUrl()" (click)="openFile()">
+        <mat-icon>open_in_new</mat-icon>
+        Abrir en otra pestaña
+      </button>
+    </div>
+
+    <!-- Archivo cargado por Administración -->
+    <ng-container *ngIf="showingFile()">
+      <img *ngIf="fileUrl() && !fileIsPdf()" class="study-plan__image" [src]="fileUrl()"
+        [alt]="'Plan de estudios: ' + (plan()?.name ?? '')">
+      <iframe *ngIf="fileResourceUrl()" class="study-plan__pdf" [src]="fileResourceUrl()"
+        [title]="'Plan de estudios: ' + (plan()?.name ?? '')"></iframe>
+      <div *ngIf="!fileUrl()" class="study-plan__loading"><mat-spinner diameter="32"></mat-spinner></div>
+    </ng-container>
+
+    <!-- Plan generado desde las materias del plan -->
+    <div *ngIf="!showingFile()" class="study-plan__generated">
+      <h3 class="study-plan__title">
+        {{ grouped()?.careerName }} — {{ grouped()?.studyPlanName }}
+      </h3>
+
+      <p *ngIf="!years().length" class="study-plan__empty">El plan todavía no tiene materias cargadas.</p>
+
+      <section *ngFor="let year of years()" class="study-plan__year">
+        <h4>{{ year.title }}</h4>
+        <div class="study-plan__table-wrap">
+          <table class="study-plan__table">
+            <thead>
+              <tr>
+                <th class="num">N.º</th>
+                <th>Materia</th>
+                <th>Formación</th>
+                <th class="num">Hs. reloj</th>
+                <th>Régimen</th>
+                <th>Correlativas</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of year.rows">
+                <td class="num">{{ row.order }}</td>
+                <td class="name">{{ row.name }}</td>
+                <td>{{ row.courseType }}</td>
+                <td class="num">{{ row.hours ?? '—' }}</td>
+                <td>{{ row.regime }}</td>
+                <td>
+                  <span *ngIf="!row.prerequisites.length" class="muted">—</span>
+                  <div *ngFor="let p of row.prerequisites">{{ p }}</div>
+                </td>
+              </tr>
+            </tbody>
+            <tfoot *ngIf="year.totalHours != null">
+              <tr>
+                <td></td>
+                <td colspan="2">Subtotal {{ year.title | lowercase }}</td>
+                <td class="num">{{ year.totalHours }}</td>
+                <td colspan="2"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <p *ngIf="totalHours() != null" class="study-plan__total">Total de horas reloj: <strong>{{ totalHours() }}</strong></p>
+    </div>
+  </ng-container>
+</div>

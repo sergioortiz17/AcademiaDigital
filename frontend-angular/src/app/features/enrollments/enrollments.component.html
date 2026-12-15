@@ -28,7 +28,8 @@
             Ver plan de estudio
           </mat-panel-title>
         </mat-expansion-panel-header>
-        <img src="assets/images/plan-estudios-software-2023.png" alt="Plan de estudios" class="plan-image">
+        <app-study-plan-diagram *ngIf="planCareerId != null" [careerId]="planCareerId" [studyPlanId]="planStudyPlanId"></app-study-plan-diagram>
+        <p *ngIf="planCareerId == null" class="plan-missing">No se pudo obtener el plan de estudios de tu carrera.</p>
       </mat-expansion-panel>
     </div>
   <app-enrollment-form></app-enrollment-form>

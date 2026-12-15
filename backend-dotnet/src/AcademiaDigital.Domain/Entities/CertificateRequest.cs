@@ -15,11 +15,40 @@ public class CertificateRequest
     public long? ReviewedByUserId { get; set; }
     public string? RejectionReason { get; set; }
 
+    /// <summary>
+    /// Comprobante del pago del arancel (opcional) que adjunta el alumno. Hoy solo lo pide el
+    /// certificado de alumno regular. Se guarda la clave lógica del almacenamiento, nunca una ruta.
+    /// </summary>
+    public string? PaymentReceiptStorageKey { get; set; }
+    public string? PaymentReceiptContentType { get; set; }
+    public string? PaymentReceiptFileName { get; set; }
+    public DateTime? PaymentReceiptUploadedAt { get; set; }
+
+    public bool HasPaymentReceipt => PaymentReceiptStorageKey is not null;
+
+    /// <summary>Tipos de certificado que cobran arancel y aceptan comprobante de pago.</summary>
+    public static bool KindAcceptsPaymentReceipt(CertificateKind kind) => kind == CertificateKind.RegularStudent;
+
     public User User { get; set; } = null!;
     public StudentCareer? StudentCareer { get; set; }
     public ExamRegistration? ExamRegistration { get; set; }
     public User? ReviewedByUser { get; set; }
     public CertificateIssuance? Issuance { get; set; }
+
+    /// <summary>Adjunta (o reemplaza) el comprobante mientras la solicitud espera revisión.</summary>
+    public void AttachPaymentReceipt(string storageKey, string contentType, string fileName, DateTime nowUtc)
+    {
+        if (!KindAcceptsPaymentReceipt(Kind))
+            throw new InvalidOperationException("Este certificado no requiere comprobante de pago.");
+        if (Status != CertificateStatus.Pending)
+            throw new InvalidOperationException("Solo se puede adjuntar el comprobante mientras la solicitud está pendiente.");
+        if (string.IsNullOrWhiteSpace(storageKey) || string.IsNullOrWhiteSpace(contentType) || string.IsNullOrWhiteSpace(fileName))
+            throw new ArgumentException("Faltan los datos del comprobante.");
+        PaymentReceiptStorageKey = storageKey;
+        PaymentReceiptContentType = contentType;
+        PaymentReceiptFileName = fileName.Trim();
+        PaymentReceiptUploadedAt = UpdatedAt = nowUtc;
+    }
 
     public void Approve(long actorUserId, DateTime nowUtc)
     {

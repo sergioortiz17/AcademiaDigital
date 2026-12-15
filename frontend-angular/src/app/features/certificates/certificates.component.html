@@ -116,9 +116,45 @@
         </span>
       </div>
       <mat-icon class="option-arrow">
-        chevron_right
+        {{ paymentPanelOpen ? 'expand_more' : 'chevron_right' }}
       </mat-icon>
     </button>
+
+    <!-- Alumno regular: arancel y comprobante de pago (opcional), luego se envía a Administración -->
+    <div class="payment-panel" *ngIf="paymentPanelOpen">
+      <p class="payment-notice">
+        <mat-icon>payments</mat-icon>
+        Pague el arancel y cargue aquí su comprobante de pago.
+      </p>
+      <p class="payment-hint">El comprobante es opcional: PDF, JPG o PNG de hasta 5 MB.</p>
+
+      <p *ngIf="receiptError" class="payment-error" role="alert">{{ receiptError }}</p>
+
+      <div class="payment-file" *ngIf="receiptFile && receiptPreview as p">
+        <p class="payment-file-name">
+          <mat-icon>description</mat-icon>
+          <strong>{{ receiptFile.name }}</strong> ({{ p.sizeLabel }})
+          <button mat-button type="button" (click)="clearReceipt()" [disabled]="isSubmitting">Quitar</button>
+        </p>
+        <div class="payment-preview">
+          <iframe *ngIf="p.isPdf" [src]="p.safeUrl" title="Vista previa del comprobante"></iframe>
+          <img *ngIf="!p.isPdf" [src]="p.safeUrl" alt="Vista previa del comprobante">
+        </div>
+      </div>
+
+      <div class="payment-actions">
+        <input #receiptInput type="file" hidden accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+          (change)="onReceiptSelected(receiptInput)">
+        <button mat-stroked-button color="primary" type="button" [disabled]="isSubmitting" (click)="receiptInput.click()">
+          <mat-icon>upload_file</mat-icon> {{ receiptFile ? 'Elegir otro archivo' : 'Cargar comprobante' }}
+        </button>
+        <button mat-raised-button color="primary" type="button" [disabled]="isSubmitting" (click)="sendToAdministration()">
+          <mat-spinner diameter="18" *ngIf="isSubmitting"></mat-spinner>
+          <ng-container *ngIf="!isSubmitting"><mat-icon>send</mat-icon> Enviar a Administración</ng-container>
+        </button>
+        <button mat-button type="button" [disabled]="isSubmitting" (click)="cancelPaymentPanel()">Cancelar</button>
+      </div>
+    </div>
 
     <!-- Certificado de Examen -->
     <button type="button" class="certificate-option certificate-exam" (click)="selectCertificate('Permiso de examen')">
@@ -287,7 +323,20 @@
                                 <mat-spinner *ngIf="downloadingIds.has(r.id)" diameter="20"></mat-spinner>
                                 <mat-icon *ngIf="!downloadingIds.has(r.id)">file_download</mat-icon>
                             </button>
-                            <span *ngIf="!canDownload(r)" class="no-download">—</span>
+                            <button *ngIf="r.hasPaymentReceipt" mat-icon-button color="primary"
+                                matTooltip="Ver comprobante de pago" [disabled]="viewingReceiptIds.has(r.id)" (click)="viewReceipt(r)">
+                                <mat-icon>receipt_long</mat-icon>
+                            </button>
+                            <ng-container *ngIf="canAttachReceipt(r)">
+                                <input #attachInput type="file" hidden accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                                    (change)="attachReceipt(r, attachInput)">
+                                <button mat-icon-button color="primary" matTooltip="Cargar comprobante de pago"
+                                    [disabled]="attachingIds.has(r.id)" (click)="attachInput.click()">
+                                    <mat-spinner *ngIf="attachingIds.has(r.id)" diameter="20"></mat-spinner>
+                                    <mat-icon *ngIf="!attachingIds.has(r.id)">upload_file</mat-icon>
+                                </button>
+                            </ng-container>
+                            <span *ngIf="!canDownload(r) && !r.hasPaymentReceipt && !canAttachReceipt(r)" class="no-download">—</span>
                         </td>
                     </ng-container>
                     <tr mat-header-row *matHeaderRowDef="displayedColumnsAlumno"></tr>
@@ -436,6 +485,12 @@
 
                         <td mat-cell *matCellDef="let r">
 
+                            <!-- Comprobante del arancel que adjuntó el alumno (opcional) -->
+                            <button *ngIf="r.hasPaymentReceipt" mat-icon-button color="primary"
+                                [matTooltip]="'Ver comprobante de pago: ' + (r.paymentReceiptFileName || '')"
+                                [disabled]="viewingReceiptIds.has(r.id)" (click)="viewReceipt(r)">
+                                <mat-icon>receipt_long</mat-icon>
+                            </button>
                             <button
                                 mat-icon-button
                                 color="primary"

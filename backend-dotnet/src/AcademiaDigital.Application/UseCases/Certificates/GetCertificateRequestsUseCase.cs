@@ -23,7 +23,10 @@ public class GetCertificateRequestsUseCase(ICertificateRequestRepository reposit
         request.ReviewedAt,
         request.ReviewedByUserId,
         request.RejectionReason,
-        request.Issuance is null ? null : CertificateMappings.Map(request.Issuance));
+        request.Issuance is null ? null : CertificateMappings.Map(request.Issuance),
+        request.HasPaymentReceipt,
+        request.PaymentReceiptFileName,
+        CertificateRequest.KindAcceptsPaymentReceipt(request.Kind));
 
     private static string PublicStatus(CertificateStatus status)
         => status is CertificateStatus.Issuing or CertificateStatus.Issued
@@ -46,7 +49,11 @@ public record CertificateRequestDto(
     DateTime? ReviewedAt,
     long? ReviewedByUserId,
     string? RejectionReason,
-    CertificateIssuanceDto? Issuance);
+    CertificateIssuanceDto? Issuance,
+    bool HasPaymentReceipt = false,
+    string? PaymentReceiptFileName = null,
+    /// <summary>El tipo cobra arancel: el alumno puede adjuntar el comprobante de pago.</summary>
+    bool AcceptsPaymentReceipt = false);
 
 public sealed record CertificateIssuanceDto(
     Guid Id,

@@ -28,7 +28,7 @@ export class EnrollmentManagementComponent implements OnInit {
     academicYear: new Date().getFullYear(),
     semester: 1,
     quotasMorning: 30,
-    quotasAfternoon: 30,
+    quotasAfternoon: 0, // el turno tarde ya no se ofrece
     quotasEvening: 30
   };
 
@@ -521,7 +521,7 @@ deletePeriod(period: EnrollmentPeriodDto): void {
       academicYear: new Date().getFullYear(),
       semester: 1,
       quotasMorning: 30,
-      quotasAfternoon: 30,
+      quotasAfternoon: 0, // el turno tarde ya no se ofrece
       quotasEvening: 30
     };
     this.studyPlans = [];

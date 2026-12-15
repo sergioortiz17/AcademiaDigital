@@ -25,6 +25,9 @@ interface TeacherTableAssignment {
   careerId: number | null;
   shift: string | null;
   enrolledCount: number | null;
+  /** Solo en la vista de gestión: docente a cargo (null si la comisión está vacante). */
+  teacherName?: string | null;
+  isVacant?: boolean;
 }
 
 @Component({
@@ -179,9 +182,12 @@ export class TeachersComponent implements OnInit {
       semester: position.semester,
       positionType: position.positionType,
       isCurrent: position.isActive,
-      careerId: null,
+      // Antes se descartaba: la vista de gestión filtraba solo por materia y no por carrera.
+      careerId: position.careerId ?? null,
       shift: position.shift ?? null,
-      enrolledCount: position.enrolledCount ?? null
+      enrolledCount: position.enrolledCount ?? null,
+      teacherName: position.teacherName,
+      isVacant: position.isVacant
     };
   }
 
@@ -324,8 +330,11 @@ export class TeachersComponent implements OnInit {
         .map(course => course.courseId)
     );
 
+    // Misma regla para el profesor y para la gestión: la comisión es de la carrera elegida
+    // (cuando se conoce) y su materia está en el plan de esa carrera.
     return this.assignments.filter(assignment =>
       courseIds.has(assignment.courseId) &&
+      (assignment.careerId == null || assignment.careerId === this.selectedCareerId) &&
       assignment.isCurrent
     );
   }
@@ -355,7 +364,8 @@ export class TeachersComponent implements OnInit {
         a.courseName.toLowerCase().includes(term) ||
         a.courseCode.toLowerCase().includes(term) ||
         (a.divisionName ?? '').toLowerCase().includes(term) ||
-        (a.divisionCode ?? '').toLowerCase().includes(term);
+        (a.divisionCode ?? '').toLowerCase().includes(term) ||
+        (a.teacherName ?? '').toLowerCase().includes(term);
 
       return matchesSearch;
     });

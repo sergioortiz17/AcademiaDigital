@@ -6,8 +6,10 @@ import { Career, CareerService } from '../../../core/services/career.service';
 import { StudyPlan, Subject, SubjectService } from '../../../core/services/subject.service';
 
 export interface FormRow { courseId: number; name: string; year: number; regular: boolean; }
+import { StudyPlanDiagramComponent } from '../../../shared/study-plan-diagram/study-plan-diagram.component';
+
 @Component({
-  selector: 'app-exam-form-management', standalone: true, imports: [CommonModule, FormsModule],
+  selector: 'app-exam-form-management', standalone: true, imports: [CommonModule, FormsModule, StudyPlanDiagramComponent],
   templateUrl: './exam-form-management.component.html', styleUrl: './exam-form-management.component.scss'
 })
 export class ExamFormManagementComponent implements OnInit, OnDestroy {
@@ -35,7 +37,6 @@ export class ExamFormManagementComponent implements OnInit, OnDestroy {
   get plan(): StudyPlan | undefined { return this.plans.find(item => item.id === this.planId); }
   get years(): number[] { return [...new Set(this.rows.map(row => row.year))].sort((a, b) => a - b); }
   get availableSubjects(): Subject[] { return this.subjects.filter(item => !this.rows.some(row => row.courseId === item.courseId)); }
-  get hasSoftwarePlan(): boolean { return /desarrollo de software/i.test(this.career?.name ?? '') && /2023/.test(this.plan?.name ?? ''); }
   get dirty(): boolean { return JSON.stringify(this.rows) !== JSON.stringify(this.saved); }
   get storageKey(): string { return `academia:exam-form:v1:${this.careerId}:${this.planId}`; }
   rowsFor(year: number): FormRow[] { return this.rows.filter(row => row.year === year); }

@@ -4,13 +4,13 @@ Este archivo es la memoria operativa del backend. Aplica a todo lo que está den
 
 ## Estado actual
 
-Actualizado: **2026-11-15**.
+Actualizado: **2026-12-15**.
 
 - Solución ASP.NET Core **.NET 8 / C# 12**, con Entity Framework Core 8 y SQL Server.
 - Arquitectura en cuatro proyectos: `Domain`, `Application`, `Infrastructure` y `API`.
 - Rama observada al actualizar este documento: `modulo_5_backend`.
 - Último commit que afectó `backend-dotnet/`: `87f13cb` (`test(api): add Playwright regression suite and Allure CI`, 2026-08-01).
-- Última migración: `20260824165321_AddDigitalReceipts`.
+- Última migración: `20261215033934_AddCertificatePaymentReceipt` (control: `RenameDefaultInstitutionToTecnico`).
 - Verificación local hecha el 2026-08-24: build Release pasa con **0 warnings y 0 errores**; Unit Tests pasan **291/291** —194 Domain y 97 Application—, ArchUnitNET **8/8**, modelo EF sin cambios pendientes y `npm.cmd run typecheck` pasa.
 - La solución incluye unit tests de Domain y Application, además de `tests/AcademiaDigital.ArchitectureTests/`. Las pruebas funcionales automatizadas siguen en `tests/api-regression/` (Playwright + TypeScript + Zod + Allure).
 - Regresión E2E vigente: typecheck, migración/backfill M1–M11, M4 **7/7**, M5 **3/3**, M6–M11 **1/1** cada uno y **34/34 tests pasaron** sobre SQL Server Docker el 2026-08-24; Swagger confirmó 196 operaciones y Allure fue generado. Evidencia en `tests/api-regression/analysis/m11-receipts-2026-08-24.md`.
@@ -357,6 +357,8 @@ No corregir estas deudas incidentalmente dentro de una tarea no relacionada. Si 
 - Los comandos `dotnet ef` necesitan `--context AppDbContext` o `--context ControlDbContext`.
 
 ## Últimos cambios relevantes
+
+- **2026-12-15 — v1.19.0, plan de estudios dinámico, comprobante de certificado y nombre institucional:** `StudyPlan` guarda un archivo propio opcional (`diagram_*`, migración `AddStudyPlanDiagramFile`); `StudyPlanDiagramsController` (`GET|PUT|DELETE /careers/{c}/study-plans/{p}/diagram`): GET con sesión, PUT/DELETE solo `ManageCareers`. Cada subida usa una clave nueva en `IFileStorage` (el reemplazo no pisa el anterior) y se valida por contenido con `UploadedDocumentPolicy`. `IStudyPlanRepository.FindForUpdateAsync` devuelve el plan rastreado sin navegaciones: no usar `UpdateAsync` (hace `Update()` del grafo con `Career`). `courses-grouped` suma `SortOrder`, `IsAnnual` y `WorkloadHours`. `CertificateRequest` admite comprobante de arancel opcional solo para `RegularStudent` y en `Pending` (`AttachPaymentReceipt`, migración `AddCertificatePaymentReceipt`); `POST|GET /certificates/{id}/payment-receipt` (sube el alumno dueño; lee el dueño o `IsStaff`; ajeno → 404). El archivo se guarda antes de bloquear la fila (`FOR UPDATE`) y se revalida estado y tipo con el lock. El nombre por defecto pasa a «Instituto Técnico Superior Córdoba» (`TenancyOptions`, `appsettings.json`, generador de PDF); la migración de control solo renombra si el nombre era exactamente el anterior. Turno tarde: el backend lo sigue aceptando (datos conservados); solo el frontend deja de ofrecerlo. Verificado: Domain 270/270, Application 168/168 (10 nuevos), ArchUnitNET 8/8 y prueba contra PostgreSQL local: migraciones al arrancar, archivo del plan por rol (admin 200, profesor 403, sin sesión 401, archivo falso 400, otra carrera 404), comprobante (dueño 200, profesor 403/404, otro tipo 409, admin descarga el mismo archivo) y PDF emitido con «INSTITUTO TÉCNICO SUPERIOR CÓRDOBA».
 
 - **2026-12-15 — asistencia en paralelo y filtro por carrera:** `UnitOfWork` reintenta la transacción completa (hasta 3 intentos, con espera corta) ante `40001`/`40P01` de PostgreSQL y ya no tapa el error con el rollback de una transacción terminada; solo reintenta la transacción externa, nunca una anidada. Toda operación pasada a `ExecuteIn*TransactionAsync` debe poder re-ejecutarse completa (releer dentro de la lambda, efectos externos después del commit). `GET /admin/users` acepta `careerId` opcional: solo alumnos con `StudentCareer` activa en esa carrera. Verificado: Domain 270/270, Application 158/158, ArchUnitNET 8/8; contra PostgreSQL local el guardado paralelo de dos días, que antes fallaba con 409, pasó 30/30 (no se volvió a producir un conflicto, así que el camino del reintento no quedó ejercitado), y el filtro por carrera devolvió solo alumnos.
 

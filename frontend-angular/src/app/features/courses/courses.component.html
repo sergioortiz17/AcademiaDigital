@@ -9,8 +9,20 @@
       PARA CURSAR UNA MATERIA DEBE TENER APROBADA O REGULAR LA MATERIA PREVIA.
     </div>
 
-    <div class="plan-image">
-      <img src="assets/images/plan-estudios-software-2023.png" alt="Plan de Estudios - Desarrollo de Software">
+    <div class="career-picker" *ngIf="!isStudent() && careers().length > 1">
+      <label for="plan-career">Carrera:</label>
+      <select id="plan-career" [value]="careerId() ?? ''" (change)="onCareerChange($any($event.target).value)">
+        <option *ngFor="let career of careers()" [value]="career.id" [selected]="career.id === careerId()">{{ career.name }}</option>
+      </select>
     </div>
+
+    <p *ngIf="error()" class="plan-error" role="alert">{{ error() }}</p>
+
+    <app-study-plan-diagram
+      *ngIf="careerId() != null"
+      [careerId]="careerId()"
+      [studyPlanId]="studyPlanId()"
+      [editable]="!isStudent()">
+    </app-study-plan-diagram>
   </div>
 </div>
