@@ -538,8 +538,7 @@ selectCertificate(type: string): void {
   }
   // Alumno regular: primero el arancel y el comprobante (opcional), después se envía a Administración.
   if (type === CertificatesComponent.REGULAR_STUDENT) {
-    this.paymentPanelOpen = true;
-    this.receiptError = '';
+    this.paymentPanelOpen = !this.paymentPanelOpen;
     return;
   }
   this.selectedType = type;

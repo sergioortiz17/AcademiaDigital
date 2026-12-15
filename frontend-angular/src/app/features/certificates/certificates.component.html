@@ -103,7 +103,9 @@
 
     <ng-container *ngIf="userRole === UserRole.Alumno">
     <!-- Constancia General -->
-    <button type="button" class="certificate-option certificate-general" (click)="selectCertificate('Certificado de alumno regular')">
+    <button type="button" class="certificate-option certificate-general"
+      [attr.aria-expanded]="paymentPanelOpen" aria-controls="regular-student-payment-panel"
+      [disabled]="isSubmitting" (click)="selectCertificate('Certificado de alumno regular')">
       <div class="option-icon">
         <mat-icon>description</mat-icon>
       </div>
@@ -121,7 +123,7 @@
     </button>
 
     <!-- Alumno regular: arancel y comprobante de pago (opcional), luego se envía a Administración -->
-    <div class="payment-panel" *ngIf="paymentPanelOpen">
+    <div id="regular-student-payment-panel" class="payment-panel" *ngIf="paymentPanelOpen">
       <p class="payment-notice">
         <mat-icon>payments</mat-icon>
         Pague el arancel y cargue aquí su comprobante de pago.
@@ -545,4 +547,4 @@
 
     </mat-card>
 
-</ng-container> 
+</ng-container>
