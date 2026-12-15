@@ -4,6 +4,11 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+## [1.27.0] - 2026-12-15
+
+### Cambiado
+- Gestión de Usuarios: los roles Secretaría, Coordinación, Preceptoría y Cooperadora se ocultan del menú «Cambiar rol» y del filtro por rol, porque todavía no están completamente funcionales. Solo se pueden asignar Administrador, Profesor y Alumno. Los roles siguen existiendo en el sistema.
+
 ## [1.26.0] - 2026-12-15
 
 ### Cambiado
