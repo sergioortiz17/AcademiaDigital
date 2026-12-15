@@ -1,0 +1,109 @@
+<div class="flow-page">
+  <header class="flow-bar">
+    <div>
+      <h1>Flujo de trabajo</h1>
+      <p>Carrera → plan de estudio → curso → materias. Toque un curso para ver sus materias.</p>
+    </div>
+    <span class="spacer"></span>
+    <mat-form-field appearance="outline" class="bar-field">
+      <mat-label>Ciclo lectivo</mat-label>
+      <mat-select [ngModel]="academicYear()" (ngModelChange)="academicYear.set($event); onFilterChange()">
+        <mat-option *ngFor="let y of academicYears" [value]="y">{{ y }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="bar-field">
+      <mat-label>Escuela</mat-label>
+      <mat-select [ngModel]="campusId()" (ngModelChange)="campusId.set($event); onFilterChange()">
+        <mat-option [value]="null">Todas</mat-option>
+        <mat-option *ngFor="let c of campuses()" [value]="c.id">{{ c.name }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </header>
+
+  <div class="flow-body">
+    <div class="viewport" #viewport (pointerdown)="onPointerDown($event)" (pointermove)="onPointerMove($event)"
+         (pointerup)="onPointerUp()" (pointercancel)="onPointerUp()" (wheel)="onWheel($event)" (click)="closePanel()">
+      <div class="stage" [style.transform]="transform()">
+        <svg class="edges" [attr.width]="graph().width + 40" [attr.height]="graph().height + 40">
+          <defs>
+            <linearGradient id="edge-neon" x1="0" x2="1">
+              <stop offset="0" stop-color="#22d3ee" /><stop offset="1" stop-color="#d946ef" />
+            </linearGradient>
+          </defs>
+          <path *ngFor="let e of graph().edges" [attr.d]="e.path" class="edge" [class.edge--subject]="e.kind === 'subject'" />
+        </svg>
+
+        <div *ngFor="let n of graph().nodes" class="node" [ngClass]="'node--' + n.kind"
+             [class.node--selected]="n.id === selectedId()" [class.node--open]="n.expanded && n.kind === 'course'"
+             [style.left.px]="n.x" [style.top.px]="n.y" [style.width.px]="nodeWidth" [style.height.px]="n.height"
+             (click)="select(n, $event)" (pointerdown)="$event.stopPropagation()">
+          <mat-icon class="node-icon">{{ kindIcon[n.kind] }}</mat-icon>
+          <div class="node-text">
+            <small>{{ kindLabel[n.kind] }}</small>
+            <strong [title]="n.title">{{ n.title }}</strong>
+            <span [title]="n.subtitle">{{ n.subtitle }}</span>
+          </div>
+          <span class="node-count" *ngIf="n.students !== null" [matTooltip]="n.students + ' alumno(s)'">
+            <mat-icon>person</mat-icon>{{ n.students }}
+          </span>
+          <span class="node-chip" *ngIf="n.kind === 'course'">{{ n.childCount }} materias {{ n.expanded ? '◂' : '▸' }}</span>
+        </div>
+      </div>
+
+      <div class="flow-empty" *ngIf="!loading() && !graph().nodes.length && !error()">No hay carreras con planes en {{ academicYear() }}.</div>
+      <div class="flow-empty flow-empty--error" *ngIf="error()">{{ error() }}</div>
+
+      <div class="flow-controls" (click)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+        <button mat-icon-button matTooltip="Acercar" (click)="zoom(1.2)"><mat-icon>add</mat-icon></button>
+        <button mat-icon-button matTooltip="Alejar" (click)="zoom(1 / 1.2)"><mat-icon>remove</mat-icon></button>
+        <button mat-icon-button matTooltip="Ajustar a la pantalla" (click)="fit()"><mat-icon>fit_screen</mat-icon></button>
+        <button mat-icon-button matTooltip="Abrir todas las materias" (click)="expandAll(true)"><mat-icon>unfold_more</mat-icon></button>
+        <button mat-icon-button matTooltip="Cerrar todas las materias" (click)="expandAll(false)"><mat-icon>unfold_less</mat-icon></button>
+      </div>
+    </div>
+
+    <!-- Panel derecho: detalle del nodo elegido; se contrae a una barra. -->
+    <aside class="panel" *ngIf="selected() as n" [class.panel--collapsed]="panelCollapsed()">
+      <button class="panel-toggle" mat-icon-button [matTooltip]="panelCollapsed() ? 'Expandir panel' : 'Contraer panel'"
+              (click)="panelCollapsed.set(!panelCollapsed())">
+        <mat-icon>{{ panelCollapsed() ? 'chevron_left' : 'chevron_right' }}</mat-icon>
+      </button>
+      <ng-container *ngIf="!panelCollapsed()">
+        <header class="panel-head">
+          <small>{{ kindLabel[n.kind] }}</small>
+          <h2>{{ n.title }}</h2>
+          <span>{{ n.subtitle }}</span>
+          <button mat-icon-button class="panel-close" matTooltip="Cerrar" (click)="closePanel()"><mat-icon>close</mat-icon></button>
+        </header>
+
+        <div class="panel-stat" *ngIf="n.students !== null"><strong>{{ n.students }}</strong> alumno(s)</div>
+
+        <ng-container [ngSwitch]="n.kind">
+          <ul class="panel-list" *ngSwitchCase="'career'">
+            <li *ngFor="let p of asCareer(n).plans"><span>{{ p.name }}</span><b>{{ p.studentCount }} alumnos · {{ p.courses.length }} cursos</b></li>
+          </ul>
+          <ul class="panel-list" *ngSwitchCase="'plan'">
+            <li *ngFor="let c of asPlan(n).courses"><span>{{ c.yearNumber }}.º año · {{ c.shift }} <em>{{ c.code }}</em></span><b>{{ c.studentCount }} alumnos</b></li>
+            <li *ngIf="!asPlan(n).courses.length" class="muted">Sin cursos en este ciclo.</li>
+          </ul>
+          <ng-container *ngSwitchCase="'course'">
+            <h3>Alumnos por materia</h3>
+            <ul class="panel-bars">
+              <li *ngFor="let s of asCourse(n).subjects">
+                <div class="bar-head"><span>{{ s.courseName }}</span><b>{{ s.studentCount }}</b></div>
+                <div class="bar"><i [style.width.%]="barWidth(s, asCourse(n))"></i></div>
+                <small>{{ period(s) }} · {{ s.teacherName || 'Sin docente' }}</small>
+              </li>
+              <li *ngIf="!asCourse(n).subjects.length" class="muted">El curso no tiene materias en este ciclo.</li>
+            </ul>
+          </ng-container>
+          <dl class="panel-facts" *ngSwitchCase="'subject'">
+            <dt>Docente</dt><dd>{{ asSubject(n).teacherName || 'Sin docente' }}</dd>
+            <dt>Período</dt><dd>{{ period(asSubject(n)) }}</dd>
+            <dt>Curso</dt><dd>{{ n.parent?.title }} · {{ n.parent?.subtitle }}</dd>
+          </dl>
+        </ng-container>
+      </ng-container>
+    </aside>
+  </div>
+</div>

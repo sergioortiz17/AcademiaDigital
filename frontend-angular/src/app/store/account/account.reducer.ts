@@ -1,5 +1,5 @@
 import { createReducer, on } from '@ngrx/store';
-import { accountInitialize, login, logout, UserModel } from './account.actions';
+import { accountInitialize, login, logout, updateCurrentUser, UserModel } from './account.actions';
 
 export interface AccountState {
   token: string;
@@ -29,6 +29,10 @@ export const accountReducer = createReducer(
     isLoggedIn: true,
     token,
     user
+  })),
+  on(updateCurrentUser, (state, { changes }) => ({
+    ...state,
+    user: state.user ? { ...state.user, ...changes } : state.user
   })),
   on(logout, (state) => ({
     ...state,

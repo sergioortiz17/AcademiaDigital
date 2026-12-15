@@ -50,6 +50,9 @@ export class ExamFormManagementComponent implements OnInit, OnDestroy {
     this.planId = 0; this.plans = []; this.rows = []; this.saved = []; this.subjects = []; this.editingYears.clear(); this.adding = false;
     if (!this.careerId) return;
     await this.run(async () => { this.plans = await firstValueFrom(this.subjectsApi.getStudyPlansByCareer(this.careerId).pipe(timeout(15000), takeUntil(this.destroy$))); });
+    // Al elegir la carrera se abre su plan más reciente; después se puede cambiar a mano.
+    const latest = latestPlan(this.plans);
+    if (latest) { this.planId = latest.id; await this.changePlan(); }
   }
   async changePlan(): Promise<void> {
     this.rows = []; this.saved = []; this.subjects = []; this.editingYears.clear(); this.adding = false;
@@ -100,4 +103,10 @@ export class ExamFormManagementComponent implements OnInit, OnDestroy {
     catch { if (!this.destroyed) this.error = 'No se pudieron cargar los datos. Volvé a seleccionar la carrera o el plan para reintentar.'; }
     finally { if (!this.destroyed) { this.loading = false; this.cdr.detectChanges(); } }
   }
+}
+
+/** Plan más reciente: el de vigencia más nueva y, si empatan, el de versión más alta. */
+export function latestPlan(plans: StudyPlan[]): StudyPlan | undefined {
+  const time = (plan: StudyPlan) => Date.parse(plan.effectiveFrom) || 0;
+  return [...plans].sort((a, b) => time(b) - time(a) || b.versionNumber - a.versionNumber)[0];
 }

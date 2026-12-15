@@ -94,6 +94,20 @@ export interface CareerDivision {
 }
 
 /** Escuela (sede) del instituto. */
+/** Mapa académico (GET /academic-map): carrera → plan → curso → materia, con conteos de alumnos. */
+export interface AcademicMapSubject {
+  courseSectionId: number; courseId: number; courseName: string;
+  semester: number; isAnnual: boolean; teacherName: string | null; studentCount: number;
+}
+export interface AcademicMapCourse {
+  divisionId: number; code: string; name: string; yearNumber: number; shift: string;
+  campusName: string | null; studentCount: number; subjects: AcademicMapSubject[];
+}
+export interface AcademicMapPlan {
+  planId: number; name: string; status: string; isActive: boolean; studentCount: number; courses: AcademicMapCourse[];
+}
+export interface AcademicMapCareer { careerId: number; careerName: string; careerCode: string; plans: AcademicMapPlan[]; }
+
 export interface Campus {
   id: number;
   name: string;
@@ -209,6 +223,12 @@ export class CareerService {
 
   getStudyPlans(careerId: number): Observable<StudyPlan[]> {
     return this.http.get<StudyPlan[]>(`${this.baseURL}v1/careers/${careerId}/study-plans`);
+  }
+
+  getAcademicMap(academicYear: number, campusId: number | null): Observable<AcademicMapCareer[]> {
+    const params: Record<string, string | number> = { academicYear };
+    if (campusId != null) params['campusId'] = campusId;
+    return this.http.get<AcademicMapCareer[]>(`${this.baseURL}v1/academic-map`, { params });
   }
 
   getCampuses(includeInactive = false): Observable<Campus[]> {

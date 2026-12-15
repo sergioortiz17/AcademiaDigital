@@ -46,9 +46,15 @@
   flex: 1 1 320px;
   min-width: 260px;
 
+  // «1.º año · Mañana · 2026» entra completo.
   &--small {
-    flex: 0 1 180px;
-    min-width: 150px;
+    flex: 0 1 230px;
+    min-width: 210px;
+  }
+
+  &--lateness {
+    flex: 0 1 220px;
+    min-width: 200px;
   }
 
   // El nombre de la carrera es largo ("Desarrollo de Software"): que no se corte.
@@ -89,6 +95,8 @@
 .search-field {
   flex: 0 1 320px;
 }
+
+.lateness-info { font-size: 18px; color: #5b6b7d; cursor: help; }
 
 .loading-overlay {
   display: flex;

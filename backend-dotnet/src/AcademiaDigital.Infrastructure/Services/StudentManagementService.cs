@@ -534,6 +534,74 @@ public sealed class StudentManagementService(Persistence.AppDbContext db) : IStu
     private static StatusHistoryDto Map(StudentStatusHistory x) => new(x.Id, x.PreviousStatus, x.NewStatus, x.Reason, x.ChangedAt, x.ChangedByUserId);
     private static DivisionDto Map(Division x) => new(x.Id, x.CareerId, x.Code, x.Name, x.AcademicYear, x.YearNumber, x.Shift, x.IsActive, x.CampusId);
 
+    /// <summary>
+    /// Árbol carrera → plan → curso → materia del ciclo, con conteos. Se arma con pocas consultas
+    /// agregadas (no una por nodo). Un curso cuelga del plan que tienen la mayoría de sus alumnos;
+    /// sin alumnos, del plan vigente de la carrera.
+    /// </summary>
+    public async Task<IReadOnlyList<AcademicMapCareerDto>> GetAcademicMapAsync(int academicYear, int? campusId, CancellationToken ct)
+    {
+        var careers = await db.Careers.AsNoTracking().Where(c => c.IsActive)
+            .OrderBy(c => c.Name).Select(c => new { c.Id, c.Name, c.Code }).ToListAsync(ct);
+        var plans = await db.StudyPlans.AsNoTracking().Where(p => p.IsActive)
+            .Select(p => new { p.Id, p.CareerId, p.Name, p.VersionNumber, p.Status }).ToListAsync(ct);
+        var divisions = await db.Divisions.AsNoTracking()
+            .Where(d => d.IsActive && d.AcademicYear == academicYear && (campusId == null || d.CampusId == campusId))
+            .Select(d => new { d.Id, d.CareerId, d.Code, d.Name, d.YearNumber, d.Shift, CampusName = d.Campus != null ? d.Campus.Name : null })
+            .ToListAsync(ct);
+        var divisionIds = divisions.Select(d => d.Id).ToArray();
+        var assignments = await db.StudentAcademicAssignments.AsNoTracking()
+            .Where(a => a.IsCurrent && a.DivisionId != null && divisionIds.Contains(a.DivisionId.Value))
+            .GroupBy(a => new { DivisionId = a.DivisionId!.Value, a.StudyPlanId })
+            .Select(g => new { g.Key.DivisionId, g.Key.StudyPlanId, Count = g.Count() })
+            .ToListAsync(ct);
+        var sections = await db.CourseSections.AsNoTracking()
+            .Where(s => s.IsActive && s.DivisionId != null && divisionIds.Contains(s.DivisionId.Value))
+            .Select(s => new
+            {
+                s.Id, DivisionId = s.DivisionId!.Value, s.CourseId, CourseName = s.Course.Name, s.Semester, s.IsAnnual,
+                TeacherName = s.Teacher != null ? (s.Teacher.User.Username + " " + s.Teacher.User.LastName) : null
+            })
+            .ToListAsync(ct);
+        var sectionIds = sections.Select(s => s.Id).ToArray();
+        var enrolled = await db.Enrollments.AsNoTracking()
+            .Where(e => e.CourseSectionId != null && sectionIds.Contains(e.CourseSectionId.Value)
+                && e.Status != EnrollmentStatus.Withdrawn)
+            .GroupBy(e => e.CourseSectionId!.Value)
+            .Select(g => new { SectionId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.SectionId, x => x.Count, ct);
+
+        var result = new List<AcademicMapCareerDto>();
+        foreach (var career in careers)
+        {
+            var careerPlans = plans.Where(p => p.CareerId == career.Id).OrderByDescending(p => p.VersionNumber).ToList();
+            if (careerPlans.Count == 0) continue;
+            var currentPlanId = (careerPlans.FirstOrDefault(p => p.Status == Domain.Enums.StudyPlanStatus.Active) ?? careerPlans[0]).Id;
+            var coursesByPlan = divisions.Where(d => d.CareerId == career.Id)
+                .Select(d =>
+                {
+                    var byPlan = assignments.Where(a => a.DivisionId == d.Id).ToList();
+                    var planId = byPlan.Count == 0 ? currentPlanId : byPlan.OrderByDescending(a => a.Count).First().StudyPlanId;
+                    var subjects = sections.Where(s => s.DivisionId == d.Id)
+                        .OrderBy(s => s.IsAnnual ? 0 : s.Semester).ThenBy(s => s.CourseName)
+                        .Select(s => new AcademicMapSubjectDto(s.Id, s.CourseId, s.CourseName, s.Semester, s.IsAnnual,
+                            s.TeacherName, enrolled.GetValueOrDefault(s.Id)))
+                        .ToArray();
+                    return (planId, course: new AcademicMapCourseDto(d.Id, d.Code, d.Name, d.YearNumber, d.Shift, d.CampusName,
+                        byPlan.Sum(a => a.Count), subjects));
+                })
+                .ToLookup(x => x.planId, x => x.course);
+            result.Add(new AcademicMapCareerDto(career.Id, career.Name, career.Code, careerPlans
+                .Select(p =>
+                {
+                    var courses = coursesByPlan[p.Id].OrderBy(c => c.YearNumber).ThenBy(c => c.Shift).ThenBy(c => c.Code).ToArray();
+                    return new AcademicMapPlanDto(p.Id, p.Name, p.Status.ToString(), p.Id == currentPlanId, courses.Sum(c => c.StudentCount), courses);
+                })
+                .ToArray()));
+        }
+        return result;
+    }
+
     public async Task<IReadOnlyList<CampusDto>> GetCampusesAsync(bool includeInactive, CancellationToken ct)
     {
         var q = db.Campuses.AsNoTracking();

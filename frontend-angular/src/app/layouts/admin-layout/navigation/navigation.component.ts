@@ -82,7 +82,10 @@ const MENU_ADMIN: MenuItem[] = [
   { id: 'treasury', permission: 'ManageTreasury', title: 'Tesorería', url: '/app/admin/treasury', icon: 'account_balance' },
   { id: 'reports', permission: 'ViewReports', title: 'Reportes y Excel', url: '/app/admin/reports', icon: 'table_view' },
   { id: 'users', permission: 'ManageUsers', title: 'Gestión de Usuarios', url: '/app/admin/users', icon: 'manage_accounts' },
-  { id: 'careers-admin', permission: 'ManageCareers', title: 'Gestión de Carreras', url: '/app/admin/careers', icon: 'school' },
+  { id: 'careers-admin', title: 'Gestión de Carreras', icon: 'school', children: [
+    { id: 'careers-general', permission: 'ManageCareers', title: 'General', url: '/app/admin/careers' },
+    { id: 'careers-flow', permission: 'ManageCareers', title: 'Flujo de trabajo', url: '/app/admin/career-flow' }
+  ] },
   { id: 'schools', permission: 'ManageCareers', title: 'Agregar escuelas', url: '/app/admin/schools', icon: 'location_city' },
   { id: 'approval-rules', permission: 'ManageCareers', title: 'Reglas de aprobación', url: '/app/admin/approval-rules', icon: 'rule' }
 ];

@@ -129,6 +129,12 @@ const routes: Routes = [
     data: { roles: [UserRole.Admin], permission: 'ManageCareers' }
   },
   {
+    path: 'career-flow',
+    loadComponent: () => import('./career-flow-map/career-flow-map.component').then(m => m.CareerFlowMapComponent),
+    canActivate: [RoleGuard],
+    data: { roles: [UserRole.Admin], permission: 'ManageCareers' }
+  },
+  {
     path: 'schools',
     component: CampusManagementComponent,
     canActivate: [RoleGuard],

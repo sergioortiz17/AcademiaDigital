@@ -30,3 +30,9 @@ export const login = createAction(
 );
 
 export const logout = createAction('[Account] Logout');
+
+/** Cambios de datos del usuario en sesión (p. ej. al guardar el perfil): el header los refleja al instante. */
+export const updateCurrentUser = createAction(
+  '[Account] Update current user',
+  props<{ changes: Partial<UserModel> }>()
+);

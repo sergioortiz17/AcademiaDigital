@@ -630,3 +630,6 @@ html, body {
   .condition-pending { font-size: .78rem; color: #78909c; }
   .override-mark { font-size: 16px; width: 16px; height: 16px; vertical-align: middle; color: #8a5a00; }
 }
+
+// Avisos con ícono (.msg): con un texto largo, el ícono no se achica ni se corta.
+.msg > .mat-icon { flex: none; }
