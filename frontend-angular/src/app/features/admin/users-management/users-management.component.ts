@@ -46,10 +46,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     { label: 'Alumnos',        value: UserRole.Alumno },
     { label: 'Profesores',     value: UserRole.Profesor },
     { label: 'Administradores', value: UserRole.Admin },
-    { label: 'Secretaría',     value: UserRole.Secretario },
-    { label: 'Coordinación',   value: UserRole.Coordinador },
-    { label: 'Preceptoría',    value: UserRole.Preceptor },
-    { label: 'Cooperadora',    value: UserRole.Cooperadora },
   ];
 
   displayedColumns = ['username', 'dni', 'role', 'dateJoined', 'actions'];
@@ -57,14 +53,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
   private readonly search$ = new Subject<string>();
   private usersRequestId = 0;
-
-  /** Roles de gestión con lo que pueden hacer (propuesta a validar con Dirección). */
-  readonly staffRoles = [
-    { value: UserRole.Secretario, label: 'Secretaría', hint: 'Alumnos, aspirantes, docentes, notas, asistencia, mesas, inscripciones, certificados y reportes' },
-    { value: UserRole.Coordinador, label: 'Coordinación', hint: 'Planillas de notas, asistencia, mesas, calendario y reportes' },
-    { value: UserRole.Preceptor, label: 'Preceptoría', hint: 'Asistencia, calendario y consulta de alumnos' },
-    { value: UserRole.Cooperadora, label: 'Cooperadora', hint: 'Tesorería (cuotas, pagos y comprobantes), consulta de alumnos y reportes' }
-  ];
 
   getRoleLabel(role: number): string {
     return ROLE_LABELS[role as UserRole] ?? 'Desconocido';
