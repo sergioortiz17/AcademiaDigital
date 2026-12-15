@@ -4,9 +4,9 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
-## [1.20.0] - 2026-12-15
+## [1.21.0] - 2026-12-15
 
-Sin migraciones.
+Sin migraciones. Une los cambios del rol profesor (preparados como 1.20.0, que no llegó a publicarse) con las correcciones de calificaciones del alumno.
 
 ### Cambiado
 

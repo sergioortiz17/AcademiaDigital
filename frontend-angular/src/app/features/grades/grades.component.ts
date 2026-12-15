@@ -1446,7 +1446,7 @@ export class GradesComponent implements OnInit {
           },
           error: err => {
             if (requestId !== this.studentProgressRequestId) return;
-            this.errorMsg = this.readErrorMessage(err, 'No se pudo cargar tu legajo.');
+            this.errorMsg = this.readErrorMessage(err, 'No se pudieron cargar tus calificaciones.');
             this.cdr.detectChanges();
           }
         });
