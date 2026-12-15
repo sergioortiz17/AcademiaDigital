@@ -11,7 +11,7 @@ import { TeacherService, TeacherAssignment } from '../../core/services/teacher.s
 import { TeachingPosition, TeachingPositionService } from '../../core/services/teaching-position.service';
 import { Student, StudentAcademicProgress, StudentExamTable, StudentService } from '../../core/services/student.service';
 import { ProfileData, UserService } from '../../core/services/user.service';
-import { GradebookExam, Gradebook, GradebookService, GradebookDetail, GradebookEvaluation, GradebookStudent, SaveGradeEntryInput, StudentPublishedGradebook } from '../../core/services/gradebook.service';
+import { GradebookExam, Gradebook, GradebookService, GradebookDetail, GradebookEvaluation, GradebookStudent, SaveGradeEntryInput, StudentGradebook } from '../../core/services/gradebook.service';
 import { EvaluationSetupDialogComponent, EvaluationSetupDialogData } from './evaluation-setup-dialog/evaluation-setup-dialog.component';
 import { GradebookEvaluationLayoutInput } from '../../core/services/gradebook.service';
 import { courseDisplayName, mostFrequentId, periodLabel } from '../../core/utils/academic-labels';
@@ -57,6 +57,8 @@ interface EditableRow extends GradebookStudent {
 interface EvaluationGroup {
   label: string;
   evaluation: GradebookEvaluation;
+  /** Vista del alumno: la instancia pesa distinto según la materia, así que no se muestra el %. */
+  mixedWeights?: boolean;
 }
 
 interface ProfessorCourseOption {
@@ -98,7 +100,7 @@ interface StudentGradeRow {
   yearNumber: number;
   academicYear: number | null;
   semester: number;
-  gradebook: StudentPublishedGradebook | null;
+  gradebook: StudentGradebook | null;
   latestExam: StudentExamDisplay | null;
   finalGrade: number | null;
   enrollmentStatus: string | null;
@@ -174,7 +176,7 @@ export class GradesComponent implements OnInit {
   noGradebookYet = false;
 
   // --- Alumno ---
-  myGradebooks: StudentPublishedGradebook[] = [];
+  myGradebooks: StudentGradebook[] = [];
   academicYears: number[] = [];
   selectedAcademicYear: number | null = null;
   studentProfile: ProfileData | null = null;
@@ -1155,7 +1157,7 @@ export class GradesComponent implements OnInit {
   publishGradebook(): void {
     this.runAdminGradebookTransition(
       gradebookId => this.gradebookService.publishGradebook(gradebookId),
-      '¿Publicar las notas para los alumnos?',
+      '¿Publicar la planilla? Es el paso previo a cerrar la cursada.',
       'Planilla publicada.'
     );
   }
@@ -1497,7 +1499,7 @@ export class GradesComponent implements OnInit {
     }
   }
 
-  get filteredMyGradebooks(): StudentPublishedGradebook[] {
+  get filteredMyGradebooks(): StudentGradebook[] {
     if (!this.studentProgress) return [];
     let gradebooks = this.myGradebooks;
     if (this.selectedCareerId !== this.studentProgress.careerId) return [];
@@ -1510,7 +1512,7 @@ export class GradesComponent implements OnInit {
 
   get studentGradeRows(): StudentGradeRow[] {
     if (!this.studentProgress || this.selectedCareerId !== this.studentProgress.careerId) return [];
-    const gradebooksByCourse = new Map<number, StudentPublishedGradebook[]>();
+    const gradebooksByCourse = new Map<number, StudentGradebook[]>();
     for (const gradebook of this.filteredMyGradebooks) {
       const books = gradebooksByCourse.get(gradebook.courseId) ?? [];
       books.push(gradebook);
@@ -1522,8 +1524,10 @@ export class GradesComponent implements OnInit {
       .filter(course => this.selectedAcademicYear == null || course.yearNumber === this.selectedAcademicYear)
       .map(course => {
         const gradebooks = gradebooksByCourse.get(course.courseId) ?? [];
+        // La comisión puede dictarse en un cuatrimestre distinto al del plan: manda el de la inscripción.
+        const semester = course.enrollmentSemester ?? course.semester;
         const gradebook = gradebooks.find(item =>
-          item.academicYear === course.academicYear && item.semester === course.semester
+          item.academicYear === course.academicYear && item.semester === semester
         ) ?? null;
         return {
           courseId: course.courseId,
@@ -1560,17 +1564,26 @@ export class GradesComponent implements OnInit {
   }
 
   get studentEvaluationGroups(): EvaluationGroup[] {
-    const seen = new Set<string>();
-    const groups: EvaluationGroup[] = [];
+    const groups = new Map<string, EvaluationGroup>();
     for (const gradebook of this.filteredMyGradebooks) {
       for (const evaluation of [...gradebook.evaluations].sort((left, right) => left.displayOrder - right.displayOrder)) {
-        const key = evaluation.name.trim().toLocaleLowerCase();
-        if (seen.has(key)) continue;
-        seen.add(key);
-        groups.push({ label: evaluation.name, evaluation });
+        const key = this.evaluationKey(evaluation.name);
+        const group = groups.get(key);
+        if (!group) groups.set(key, { label: evaluation.name, evaluation });
+        else if (group.evaluation.weightPercentage !== evaluation.weightPercentage) group.mixedWeights = true;
       }
     }
-    return groups;
+    return [...groups.values()];
+  }
+
+  /** Las materias comparten columna aunque el nombre difiera en mayúsculas o espacios. */
+  private evaluationKey(name: string): string {
+    return name.trim().toLocaleLowerCase();
+  }
+
+  private findEvaluation(gradebook: StudentGradebook, columnName: string): GradebookEvaluation | undefined {
+    const key = this.evaluationKey(columnName);
+    return gradebook.evaluations.find(item => this.evaluationKey(item.name) === key);
   }
 
   get myColumns(): string[] {
@@ -1580,7 +1593,7 @@ export class GradesComponent implements OnInit {
   myGradeForEvaluation(row: StudentGradeRow, group: EvaluationGroup): { score: string; date: string } | null {
     const gradebook = row.gradebook;
     if (!gradebook) return null;
-    const evaluation = gradebook.evaluations.find(item => item.name === group.label);
+    const evaluation = this.findEvaluation(gradebook, group.label);
     if (!evaluation) return null;
     const grade = gradebook.grades.find(item => item.evaluationId === evaluation.id);
     const score = grade?.isAbsent ? 'Ausente' : grade?.score != null ? String(grade.score).replace('.', ',') : '—';
@@ -1598,13 +1611,17 @@ export class GradesComponent implements OnInit {
     }
   }
 
-  myGradeFor(row: StudentGradeRow, columnName: string): { score: number | null; updatedAt: string | null } | null {
+  /** Celda del Excel del alumno: la misma nota y fecha que muestra la tabla. */
+  myGradeFor(row: StudentGradeRow, columnName: string): { score: number | string | null; date: Date | null } | null {
     const gradebook = row.gradebook;
     if (!gradebook) return null;
-    const evaluation = gradebook.evaluations.find(e => e.name === columnName);
+    const evaluation = this.findEvaluation(gradebook, columnName);
     if (!evaluation) return null;
     const grade = gradebook.grades.find(g => g.evaluationId === evaluation.id);
-    return { score: grade?.score ?? null, updatedAt: grade?.updatedAt ?? null };
+    return {
+      score: grade?.isAbsent ? 'Ausente' : grade?.score ?? null,
+      date: evaluation.evaluationDate ? new Date(evaluation.evaluationDate) : null
+    };
   }
 
   async downloadMySummary(): Promise<void> {
@@ -1695,12 +1712,13 @@ export class GradesComponent implements OnInit {
       const values: (string | number | Date | null)[] = [this.studentDisplayName, gradeRow.courseName];
       for (const columnName of columns) {
         const grade = this.myGradeFor(gradeRow, columnName);
-        values.push(grade?.updatedAt ? new Date(grade.updatedAt) : null, grade?.score ?? null);
+        values.push(grade?.date ?? null, grade?.score ?? null);
       }
+      const book = gradeRow.gradebook;
       values.push(
-        gradeRow.gradebook?.average ?? null,
-        gradeRow.gradebook?.resultStatus ? this.resultLabel(gradeRow.gradebook.resultStatus) : null,
-        gradeRow.gradebook ? this.statusLabel(gradeRow.gradebook.status) : 'En cursada'
+        book?.average ?? null,
+        book ? (book.resultStatus ? this.resultLabel(book.resultStatus) : 'Pendiente') : null,
+        book?.status === 'Closed' ? 'Cerrada' : 'En cursada'
       );
       const row = worksheet.addRow(values);
       row.height = 30;

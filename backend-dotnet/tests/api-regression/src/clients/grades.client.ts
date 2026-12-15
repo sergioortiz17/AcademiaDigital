@@ -12,7 +12,7 @@ export class GradesClient {
   }
 
   myGrades(query: { courseId?: number } = {}) {
-    return this.api.send({ operation: 'Consultar mis calificaciones publicadas', method: 'GET', path: '/api/v1/gradebooks/me', query });
+    return this.api.send({ operation: 'Consultar mis calificaciones', method: 'GET', path: '/api/v1/gradebooks/me', query });
   }
 
   createGradebook(idempotencyKey: string, body: unknown) {

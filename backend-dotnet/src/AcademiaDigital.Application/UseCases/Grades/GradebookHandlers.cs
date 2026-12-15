@@ -82,7 +82,8 @@ public sealed record GradebookDetailDto(
     GradebookDto Gradebook,
     IReadOnlyList<GradebookEvaluationDto> Evaluations,
     IReadOnlyList<GradebookStudentDto> Students);
-public sealed record StudentPublishedGradebookDto(
+/// <summary>Notas propias del alumno. Average y ResultStatus son null mientras la cursada está pendiente.</summary>
+public sealed record StudentGradebookDto(
     long GradebookId,
     int CourseId,
     string CourseCode,
@@ -92,9 +93,9 @@ public sealed record StudentPublishedGradebookDto(
     GradebookStatus Status,
     IReadOnlyList<GradebookEvaluationDto> Evaluations,
     IReadOnlyList<GradeEntryDto> Grades,
-    decimal Average,
-    string ResultStatus,
-    DateTime PublishedAt);
+    decimal? Average,
+    string? ResultStatus,
+    DateTime? PublishedAt);
 
 public sealed class GetGradebooksQueryHandler(IGradebookRepository repository)
 {
@@ -557,11 +558,11 @@ public sealed class GetMyGradesQueryHandler(
     IGradebookRepository gradebookRepository,
     GradebookPolicy policy)
 {
-    public async Task<IReadOnlyList<StudentPublishedGradebookDto>> Handle(GetMyGradesQuery query, CancellationToken ct = default)
+    public async Task<IReadOnlyList<StudentGradebookDto>> Handle(GetMyGradesQuery query, CancellationToken ct = default)
     {
         var student = await studentRepository.FindByUserIdAsync(query.UserId, ct)
             ?? throw new KeyNotFoundException("Perfil de alumno no encontrado.");
-        return (await gradebookRepository.GetPublishedForStudentAsync(student.Id, query.CourseId, ct))
+        return (await gradebookRepository.GetForStudentAsync(student.Id, query.CourseId, ct))
             .Select(item => GradebookMapper.MapStudent(item, student.Id, policy))
             .ToArray();
     }
@@ -638,14 +639,18 @@ internal static class GradebookMapper
                 latestExamsByEnrollment.GetValueOrDefault(row.EnrollmentId))).ToArray());
     }
 
-    public static StudentPublishedGradebookDto MapStudent(Gradebook gradebook, long studentId, GradebookPolicy policy)
+    public static StudentGradebookDto MapStudent(Gradebook gradebook, long studentId, GradebookPolicy policy)
     {
         var revisions = gradebook.GradeRevisions.Where(item => item.StudentId == studentId && item.IsCurrent)
             .ToDictionary(item => item.EvaluationId);
         var enrollment = revisions.Values.FirstOrDefault()?.Enrollment;
         var result = policy.CalculateResult(
             BuildEvaluationScores(gradebook, revisions), enrollment?.StudyPlanCourse?.ApprovalRule);
-        return new StudentPublishedGradebookDto(
+        // Puede haber una condición asignada por Administración sin ninguna nota cargada.
+        var enrollmentId = enrollment?.Id ?? gradebook.ConditionOverrides
+            .FirstOrDefault(item => item.IsCurrent && item.Enrollment?.StudentId == studentId)?.EnrollmentId;
+        var assigned = enrollmentId is long id ? CurrentOverride(gradebook, id)?.Status : null;
+        return new StudentGradebookDto(
             gradebook.Id, gradebook.CourseSection.CourseId, gradebook.CourseSection.Course.Code, gradebook.CourseSection.Course.Name,
             gradebook.CourseSection.AcademicYear, gradebook.CourseSection.Semester, gradebook.Status,
             gradebook.Evaluations.OrderBy(item => item.DisplayOrder).Select(MapEvaluation).ToArray(),
@@ -654,9 +659,9 @@ internal static class GradebookMapper
                     ? MapGrade(revision)
                     : new GradeEntryDto(null, evaluation.Id, null, null, null, null))
                 .ToArray(),
-            result.Average ?? 0m,
-            ((enrollment is null ? null : CurrentOverride(gradebook, enrollment.Id)?.Status) ?? result.Status ?? EnrollmentStatus.Failed).ToString(),
-            gradebook.PublishedAt!.Value);
+            result.Average,
+            (assigned ?? result.Status)?.ToString(),
+            gradebook.PublishedAt);
     }
 
     private static GradebookStudentDto MapStudentRow(

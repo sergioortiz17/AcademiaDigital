@@ -355,13 +355,62 @@ public sealed class GradebookHandlersTests
         Assert.Contains("2015", error.Message);
     }
 
-    private static GradeEntryRevision Revision(GradebookEvaluation evaluation, Enrollment enrollment, decimal score)
+    [Fact]
+    public async Task Student_sees_saved_grades_of_an_unpublished_gradebook_without_a_condition_while_pending()
+    {
+        var gradebook = Gradebook();
+        gradebook.GradeRevisions = [Revision(gradebook.Evaluations.ElementAt(0), Enrollment(), 9m, studentId: 40)];
+
+        var mine = await LoadMyGrades(gradebook);
+
+        Assert.Equal(GradebookStatus.Draft, mine.Status);
+        Assert.Null(mine.PublishedAt);
+        Assert.Equal(9m, mine.Grades.Single(item => item.EvaluationId == 100).Score);
+        Assert.Null(mine.Grades.Single(item => item.EvaluationId == 101).Score);
+        // Falta una instancia: está pendiente, no «Libre».
+        Assert.Null(mine.ResultStatus);
+        Assert.Null(mine.Average);
+    }
+
+    [Fact]
+    public async Task Student_sees_the_assigned_condition_even_without_grades()
+    {
+        var gradebook = Gradebook();
+        var enrollment = Enrollment();
+        enrollment.StudentId = 40;
+        gradebook.ConditionOverrides =
+        [
+            new GradebookConditionOverride
+            {
+                EnrollmentId = enrollment.Id, Enrollment = enrollment,
+                Status = EnrollmentStatus.Regularized, Reason = "Equivalencia", IsCurrent = true
+            }
+        ];
+
+        var mine = await LoadMyGrades(gradebook);
+
+        Assert.Equal("Regularized", mine.ResultStatus);
+    }
+
+    private static async Task<StudentGradebookDto> LoadMyGrades(Gradebook gradebook)
+    {
+        var students = Substitute.For<IStudentRepository>();
+        students.FindByUserIdAsync(7, Arg.Any<CancellationToken>()).Returns(new Student { Id = 40 });
+        var repository = Substitute.For<IGradebookRepository>();
+        repository.GetForStudentAsync(40, null, Arg.Any<CancellationToken>()).Returns([gradebook]);
+        var handler = new GetMyGradesQueryHandler(students, repository, new GradebookPolicy());
+
+        return Assert.Single(await handler.Handle(new GetMyGradesQuery(7, null), TestContext.Current.CancellationToken));
+    }
+
+    private static GradeEntryRevision Revision(GradebookEvaluation evaluation, Enrollment enrollment, decimal score, long studentId = 0)
         => new()
         {
             EvaluationId = evaluation.Id,
             Evaluation = evaluation,
             EnrollmentId = enrollment.Id,
             Enrollment = enrollment,
+            StudentId = studentId,
             IsCurrent = true,
             Score = score
         };

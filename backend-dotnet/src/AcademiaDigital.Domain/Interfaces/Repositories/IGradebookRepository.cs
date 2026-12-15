@@ -43,5 +43,5 @@ public interface IGradebookRepository
     Task ClearCurrentGradesAsync(long gradebookId, IReadOnlyList<(long EvaluationId, long EnrollmentId)> grades, CancellationToken ct = default);
     Task SaveAsync(Gradebook gradebook, CancellationToken ct = default);
     Task ApplyFinalResultsAsync(Gradebook gradebook, IReadOnlyList<EnrollmentGradebookResult> results, CancellationToken ct = default);
-    Task<IReadOnlyList<Gradebook>> GetPublishedForStudentAsync(long studentId, int? courseId, CancellationToken ct = default);
+    Task<IReadOnlyList<Gradebook>> GetForStudentAsync(long studentId, int? courseId, CancellationToken ct = default);
 }

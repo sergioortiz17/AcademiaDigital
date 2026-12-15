@@ -161,7 +161,8 @@ test('M7 calificaciones y mesas: workflow, historial, publicaciÃ³n y acta fina
     })).response.status()).toBe(409);
     expect((await professorSession.api.grades.approveGradebook(gradebook.id)).response.status()).toBe(403);
     expect((await admin.grades.approveGradebook(gradebook.id)).response.status()).toBe(200);
-    expect((await studentSession.api.grades.myGrades()).body).toEqual([]);
+    expect(publishedGradebookSchema.array().parse((await studentSession.api.grades.myGrades()).body)[0])
+      .toMatchObject({ status: 'Approved', publishedAt: null });
     expect((await admin.grades.publishGradebook(gradebook.id)).response.status()).toBe(200);
     let published = publishedGradebookSchema.array().parse((await studentSession.api.grades.myGrades()).body);
     expect(published[0]).toMatchObject({ average: 6, resultStatus: 'Regularized', status: 'Published' });

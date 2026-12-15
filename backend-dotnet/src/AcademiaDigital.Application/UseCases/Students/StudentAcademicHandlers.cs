@@ -150,7 +150,8 @@ public sealed class GetStudentAcademicProgressQueryHandler(
                     // Estado crudo sin agrupar (para historial del alumno). null si no cursó.
                     EnrollmentStatus = enrollment?.Status.ToString(),
                     FinalGrade = enrollment?.FinalGrade,
-                    AcademicYear = enrollment?.AcademicYear
+                    AcademicYear = enrollment?.AcademicYear,
+                    EnrollmentSemester = enrollment?.Semester
                 };
             }).ToList()
         };
