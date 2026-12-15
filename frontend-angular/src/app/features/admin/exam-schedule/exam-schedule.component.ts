@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { from, of } from 'rxjs';
 import { catchError, concatMap, map, toArray } from 'rxjs/operators';
 import Swal from 'sweetalert2';
@@ -30,6 +30,8 @@ interface EditableExam {
 export class ExamScheduleComponent implements OnInit {
   careers: Career[] = [];
   teachers: Teacher[] = [];
+  /** Tabla de la propuesta: al llegar, la página baja sola hasta acá (antes había que buscarla). */
+  @ViewChild('proposalCard', { read: ElementRef }) proposalCard?: ElementRef<HTMLElement>;
   careerId: number | null = null;
   academicYear = new Date().getFullYear();
   callNumber = 1;
@@ -117,6 +119,7 @@ export class ExamScheduleComponent implements OnInit {
         }));
         this.isLoading = false;
         this.cdr.markForCheck();
+        setTimeout(() => this.proposalCard?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' }));
       },
       error: err => { this.errorMsg = err?.message || 'No se pudo armar la propuesta.'; this.isLoading = false; this.cdr.markForCheck(); }
     });

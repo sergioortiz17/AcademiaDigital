@@ -4,6 +4,35 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+No trae migraciones.
+
+### Agregado
+
+- Gestión de usuarios: píldora de carrera al lado de la de rol. Al elegir una carrera se listan solo los alumnos con esa carrera activa (la píldora de rol pasa a «Alumnos»); al elegir otro rol, la carrera se quita. Se combina con el buscador. La API acepta `careerId` en `GET /api/v1/admin/users` (opcional, compatible).
+
+### Corregido
+
+- Asistencias: al guardar cambios en varios días a la vez, a veces fallaba con «This NpgsqlTransaction has completed; it is no longer usable.». Los días se guardaban en paralelo y sus transacciones serializables chocaban en la base. Ahora se guardan de a uno, el servidor reintenta hasta 3 veces ante un conflicto de concurrencia de PostgreSQL, y si algo falla se informa el error real.
+
+## [1.18.3] - 2026-12-14
+
+Mejoras de uso. No trae migraciones.
+
+### Agregado
+
+- Calificaciones: columna «CONDICIÓN» con la condición de cursada de cada alumno (Promocionado, Regular, Libre o Pendiente), en la planilla del docente y Administración y en la vista del alumno. Antes solo se veía la del alumno elegido, abajo de la tabla. La condición asignada por Administración se marca con un ícono.
+
+### Cambiado
+
+- Botón del recorrido guiado: borde más fino y tenue; mientras el recorrido está abierto se ilumina con un brillo tipo neón, que se apaga al cerrarlo.
+- Armar mesas automáticas: al proponer las fechas la página baja sola hasta la tabla; «Crear mesas» es un botón flotante (como el de la inscripción) que se ve mientras se recorre la tabla, con el conteo de mesas listas; las filas son más compactas.
+
+### Corregido
+
+- La propuesta de mesas sugería como tribunal a docentes dados de baja, y después la mesa no se podía crear («Todos los miembros del tribunal deben ser docentes activos»). Ahora solo sugiere docentes activos.
+
+> Incluye el arreglo de congelamiento de pantallas con calendario (Reportes y Acciones masivas) que entró a `main` después de la 1.18.2.
+
 ## [1.18.2] - 2026-12-12
 
 Correcciones visuales. No trae migraciones.

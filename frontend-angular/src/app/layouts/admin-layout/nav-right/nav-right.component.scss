@@ -116,7 +116,27 @@
 
 .tour-btn-round {
   width: 40px; height: 40px; padding: 0; margin-right: 4px;
-  border: 1.5px solid rgba(255, 255, 255, .7); border-radius: 50%; color: #fff;
+  // Borde fino y tenue: antes era de 1,5 px casi blanco y se veía muy grueso.
+  border: 1px solid rgba(255, 255, 255, .35); border-radius: 50%; color: #fff;
   display: inline-flex; align-items: center; justify-content: center;
-  mat-icon { font-size: 26px; width: 26px; height: 26px; }
+  transition: box-shadow .25s ease, border-color .25s ease, color .25s ease;
+  mat-icon { font-size: 26px; width: 26px; height: 26px; transition: filter .25s ease; }
+}
+
+// Mientras el recorrido está abierto: brillo tipo neón (celeste), que pulsa suave.
+.tour-btn-round--on {
+  border-color: rgba(128, 222, 255, .9);
+  color: #e6fbff;
+  box-shadow: 0 0 6px rgba(77, 208, 255, .75), 0 0 14px rgba(77, 208, 255, .45), inset 0 0 6px rgba(77, 208, 255, .35);
+  animation: tour-neon 1.8s ease-in-out infinite alternate;
+  mat-icon { filter: drop-shadow(0 0 4px rgba(128, 222, 255, .9)); }
+}
+
+@keyframes tour-neon {
+  from { box-shadow: 0 0 4px rgba(77, 208, 255, .6), 0 0 10px rgba(77, 208, 255, .3), inset 0 0 4px rgba(77, 208, 255, .25); }
+  to { box-shadow: 0 0 8px rgba(77, 208, 255, .9), 0 0 18px rgba(77, 208, 255, .55), inset 0 0 8px rgba(77, 208, 255, .4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-btn-round--on { animation: none; }
 }

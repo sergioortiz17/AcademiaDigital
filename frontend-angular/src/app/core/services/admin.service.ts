@@ -59,12 +59,14 @@ export class AdminService {
 
   constructor(private readonly http: HttpClient) {}
 
-  getUsers(search?: string, role?: number | null, page = 1, pageSize = 20): Observable<GetUsersResponse> {
+  getUsers(search?: string, role?: number | null, page = 1, pageSize = 20, careerId?: number | null): Observable<GetUsersResponse> {
     let params = new HttpParams()
       .set('page', page.toString())
       .set('pageSize', pageSize.toString());
     if (search?.trim()) params = params.set('search', search.trim());
     if (role != null) params = params.set('role', role.toString());
+    // La carrera solo filtra alumnos: el servidor no devuelve otros roles cuando viene.
+    if (careerId != null) params = params.set('careerId', careerId.toString());
     return this.http.get<GetUsersResponse>(`${this.base}v1/admin/users`, { params });
   }
 

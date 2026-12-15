@@ -24,6 +24,8 @@ export class NavRightComponent implements OnInit, OnDestroy {
 
   /** Texto del botón del tour según el rol; null si el rol no tiene tour (no se muestra). */
   get tourLabel$() { return this.guidedTour.label$; }
+  /** true mientras el recorrido está abierto (el botón se ilumina). */
+  get tourActive$() { return this.guidedTour.active$; }
 
   constructor(
     private readonly guidedTour: GuidedTourService,

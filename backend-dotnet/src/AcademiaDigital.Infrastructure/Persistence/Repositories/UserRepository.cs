@@ -114,7 +114,7 @@ public class UserRepository(AppDbContext db, IPasswordHasher passwordHasher) : I
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task<(List<User> Users, int Total)> GetAllAsync(string? search, UserRole? role, int skip, int take, CancellationToken ct = default)
+    public async Task<(List<User> Users, int Total)> GetAllAsync(string? search, UserRole? role, int skip, int take, int? careerId = null, CancellationToken ct = default)
     {
         // Gestión de Usuarios muestra solo cuentas dadas de alta; las pendientes están en "Aspirantes".
         var query = db.Users.AsNoTracking().Where(u => u.RegistrationStatus == RegistrationStatus.Approved);
@@ -129,6 +129,11 @@ public class UserRepository(AppDbContext db, IPasswordHasher passwordHasher) : I
 
         if (role.HasValue)
             query = query.Where(u => u.Role == role.Value);
+
+        // La carrera solo aplica a alumnos: con carrera elegida no aparecen docentes ni personal de gestión.
+        if (careerId.HasValue)
+            query = query.Where(u => u.Role == UserRole.Alumno && db.StudentCareers.Any(sc =>
+                sc.IsActive && sc.CareerId == careerId.Value && sc.Student.UserId == u.Id));
 
         var total = await query.CountAsync(ct);
         var users = await query

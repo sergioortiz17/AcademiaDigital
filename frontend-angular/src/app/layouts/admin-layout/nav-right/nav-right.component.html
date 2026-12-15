@@ -10,7 +10,7 @@
 <!-- Tour guiado del rol (alumno, docente y administración): botón redondo con "?" en todas las
      pantallas, para que no ocupe lugar ni tape el perfil. El nombre del tour va en el tooltip. -->
 <ng-container *ngIf="tourLabel$ | async as tourLabel">
-  <button mat-icon-button class="tour-btn-round" (click)="startTour()"
+  <button mat-icon-button class="tour-btn-round" [class.tour-btn-round--on]="tourActive$ | async" (click)="startTour()"
     tourAnchor="header.tour-button" [matTooltip]="tourLabel + ': recorrido guiado'" [attr.aria-label]="tourLabel + ': recorrido guiado'">
     <mat-icon>help</mat-icon>
   </button>
