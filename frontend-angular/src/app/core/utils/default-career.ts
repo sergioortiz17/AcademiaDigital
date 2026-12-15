@@ -1,0 +1,9 @@
+/** Carrera que se muestra por defecto en las pantallas con selector de carrera. */
+const DEFAULT_CAREER_NAME = 'desarrollo de software';
+
+const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/** Desarrollo de Software si está en la lista; si no, la primera. */
+export function pickDefaultCareer<T>(careers: T[], nameOf: (career: T) => string): T | undefined {
+  return careers.find(c => normalize(nameOf(c)).includes(DEFAULT_CAREER_NAME)) ?? careers[0];
+}

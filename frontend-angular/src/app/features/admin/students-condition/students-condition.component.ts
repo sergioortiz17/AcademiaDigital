@@ -21,6 +21,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
 import { MaterialModule } from '../../../shared/material.module';
+import { SubjectGroup, SubjectOption, courseLabel, coursesOf, groupSubjects } from './subject-picker';
 
 const RESULT_LABELS: Record<string, string> = {
   Promoted: 'Promocionado',
@@ -28,21 +29,18 @@ const RESULT_LABELS: Record<string, string> = {
   Failed: 'Libre'
 };
 
-/** Una materia del desplegable: con planilla de notas o solo la comisión asignada. */
-export interface SubjectOption {
-  key: string;
-  sectionId: number;
-  gradebookId: number | null;
-  courseName: string;
-  label: string;
-}
+export type { SubjectOption } from './subject-picker';
 
 interface SectionInfo {
   sectionId: number;
+  courseId: number;
   courseName: string;
-  divisionName: string | null;
   divisionCode: string | null;
   academicYear: number;
+  semester: number;
+  isAnnual: boolean;
+  yearNumber: number | null;
+  shift: string | null;
 }
 
 @Component({
@@ -61,6 +59,11 @@ export class StudentsConditionComponent implements OnInit, OnDestroy {
   // para que el docente vea a sus alumnos apenas se le asigna la materia.
   gradebooks: Gradebook[] = [];
   subjectOptions: SubjectOption[] = [];
+  /** Primero la materia (solo el nombre), después el curso de esa materia. */
+  subjectGroups: SubjectGroup[] = [];
+  selectedCourseId: number | null = null;
+  courseOptions: SubjectOption[] = [];
+  readonly courseLabel = courseLabel;
   selectedKey: string | null = null;
 
   students: GradebookStudent[] = [];
@@ -109,9 +112,10 @@ export class StudentsConditionComponent implements OnInit, OnDestroy {
       next: ({ gradebooks, sections }) => {
         this.gradebooks = gradebooks;
         this.subjectOptions = this.buildOptions(gradebooks, sections);
+        this.subjectGroups = groupSubjects(this.subjectOptions);
         if (this.subjectOptions.length === 1) {
-          this.selectedKey = this.subjectOptions[0].key;
-          this.onGradebookChange();
+          this.selectedCourseId = this.subjectOptions[0].courseId;
+          this.onSubjectChange();
           return;
         }
         this.isLoading = false;
@@ -129,39 +133,51 @@ export class StudentsConditionComponent implements OnInit, OnDestroy {
     if (isAdmin) {
       return this.teachingPositionService.getTeachingPositions({ includeInactive: false }).pipe(
         map(positions => positions.map(p => ({
-          sectionId: p.id, courseName: p.courseName, divisionName: p.divisionName,
-          divisionCode: p.divisionCode, academicYear: p.academicYear
+          sectionId: p.id, courseId: p.courseId, courseName: p.courseName, divisionCode: p.divisionCode ?? null,
+          academicYear: p.academicYear, semester: p.semester, isAnnual: !!p.isAnnual,
+          yearNumber: p.yearNumber ?? null, shift: p.shift ?? null
         }) as SectionInfo)));
     }
     return this.teacherService.getMyAssignments(false).pipe(
       map(assignments => assignments.filter(a => a.isCurrent).map(a => ({
-        sectionId: a.courseSectionId, courseName: a.courseName, divisionName: a.divisionName,
-        divisionCode: a.divisionCode, academicYear: a.academicYear
+        sectionId: a.courseSectionId, courseId: a.courseId, courseName: a.courseName, divisionCode: a.divisionCode,
+        academicYear: a.academicYear, semester: a.semester, isAnnual: !!a.isAnnual,
+        yearNumber: null, shift: a.shift ?? null
       }) as SectionInfo)));
   }
 
   private buildOptions(gradebooks: Gradebook[], sections: SectionInfo[]): SubjectOption[] {
-    const options: SubjectOption[] = gradebooks.map(g => ({
-      key: `g${g.id}`,
-      sectionId: g.courseSectionId,
-      gradebookId: g.id,
-      courseName: g.courseName,
-      label: this.subjectLabel(g.courseName, g.divisionName, g.divisionCode, g.academicYear)
-    }));
+    const bySection = new Map(sections.map(x => [x.sectionId, x]));
+    const option = (key: string, sectionId: number, gradebookId: number | null, base: Partial<SectionInfo> & Pick<SectionInfo, 'courseId' | 'courseName' | 'academicYear' | 'semester'>): SubjectOption => {
+      const info = bySection.get(sectionId);
+      return {
+        key, sectionId, gradebookId,
+        courseId: base.courseId, courseName: base.courseName, academicYear: base.academicYear, semester: base.semester,
+        divisionCode: base.divisionCode ?? info?.divisionCode ?? null,
+        isAnnual: info?.isAnnual ?? false, yearNumber: info?.yearNumber ?? null, shift: info?.shift ?? null
+      };
+    };
+    const options = gradebooks.map(g => option(`g${g.id}`, g.courseSectionId, g.id, g));
     const withGradebook = new Set(gradebooks.map(g => g.courseSectionId));
-    const seen = new Set<number>();
-    for (const section of sections) {
-      if (withGradebook.has(section.sectionId) || seen.has(section.sectionId)) continue;
-      seen.add(section.sectionId);
-      options.push({
-        key: `s${section.sectionId}`,
-        sectionId: section.sectionId,
-        gradebookId: null,
-        courseName: section.courseName,
-        label: this.subjectLabel(section.courseName, section.divisionName, section.divisionCode, section.academicYear)
-      });
+    for (const section of bySection.values()) {
+      if (!withGradebook.has(section.sectionId)) options.push(option(`s${section.sectionId}`, section.sectionId, null, section));
     }
-    return options.sort((a, b) => a.label.localeCompare(b.label));
+    return options;
+  }
+
+  /** Al elegir la materia se listan sus cursos; si hay uno solo, se abre directo. */
+  onSubjectChange(): void {
+    this.courseOptions = coursesOf(this.subjectOptions, this.selectedCourseId);
+    this.selectedKey = null;
+    this.students = [];
+    this.selectedIds.clear();
+    if (this.courseOptions.length === 1) {
+      this.selectedKey = this.courseOptions[0].key;
+      this.onGradebookChange();
+      return;
+    }
+    this.isLoading = false;
+    this.cdr.detectChanges();
   }
 
   get selectedOption(): SubjectOption | undefined {
@@ -183,12 +199,6 @@ export class StudentsConditionComponent implements OnInit, OnDestroy {
     return this.students.filter(s =>
       s.studentName.toLowerCase().includes(term) ||
       (s.legajoNumber ?? '').toLowerCase().includes(term));
-  }
-
-  private subjectLabel(courseName: string, divisionName: string | null, divisionCode: string | null, year: number): string {
-    const division = divisionName ? ` — ${divisionName}` : '';
-    const code = divisionCode ? ` [${divisionCode}]` : '';
-    return `${courseName}${division}${code} (${year})`;
   }
 
   resultLabel(status: string | null): string {
