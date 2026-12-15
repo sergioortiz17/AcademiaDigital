@@ -1,6 +1,5 @@
 import { Component, Inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { StudentService, UpdateStudentRequest } from '../../core/services/student.service';
 
 export interface UserDetailsDialogData {
   studentId: number | null;
@@ -24,6 +23,7 @@ export interface UserDetailsDialogData {
   emergencyContactPhone: string | null;
 }
 
+/** Datos del alumno, de solo lectura (el legajo no se muestra). */
 @Component({
   selector: 'app-user-details-dialog',
   templateUrl: './user-details-dialog.component.html',
@@ -31,43 +31,12 @@ export interface UserDetailsDialogData {
   standalone: false
 })
 export class UserDetailsDialogComponent {
-  isSaving = false;
-  errorMsg = '';
-
   constructor(
     public dialogRef: MatDialogRef<UserDetailsDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: UserDetailsDialogData,
-    private readonly studentService: StudentService
+    @Inject(MAT_DIALOG_DATA) public data: UserDetailsDialogData
   ) {}
 
   close(): void {
     this.dialogRef.close();
   }
-
-  save(): void {
-    const legajoNumber = this.data.legajo.trim();
-    if (this.data.studentId == null || !legajoNumber || legajoNumber.length > 50 || this.isSaving) return;
-
-    const request: UpdateStudentRequest = {
-      legajoNumber,
-      addressLine: this.data.addressLine,
-      city: this.data.city,
-      province: this.data.province,
-      postalCode: this.data.postalCode,
-      emergencyContactName: this.data.emergencyContactName,
-      emergencyContactRelationship: this.data.emergencyContactRelationship,
-      emergencyContactPhone: this.data.emergencyContactPhone
-    };
-
-    this.isSaving = true;
-    this.errorMsg = '';
-    this.studentService.updateStudent(this.data.studentId, request).subscribe({
-      next: () => this.dialogRef.close(true),
-      error: err => {
-        this.errorMsg = err.error?.msg || err.error?.detail || err.error?.message || err.message || 'No se pudo actualizar el legajo.';
-        this.isSaving = false;
-      }
-    });
-  }
-
 }

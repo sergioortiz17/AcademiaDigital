@@ -57,10 +57,10 @@
                 <ng-container *ngIf="studentsOf(p).length > 0">
                   <p class="students-title">{{ studentsOf(p).length }} alumno(s) inscripto(s) · cupo {{ p.maxStudents }}</p>
                   <table class="students-table">
-                    <thead><tr><th>Alumno</th><th>Legajo</th><th>DNI</th></tr></thead>
+                    <thead><tr><th>Alumno</th><th>DNI</th></tr></thead>
                     <tbody>
                       <tr *ngFor="let st of studentsOf(p)">
-                        <td>{{ st.studentName }}</td><td>{{ st.legajoNumber || '—' }}</td><td>{{ st.dni || '—' }}</td>
+                        <td>{{ st.studentName }}</td><td>{{ st.dni || '—' }}</td>
                       </tr>
                     </tbody>
                   </table>

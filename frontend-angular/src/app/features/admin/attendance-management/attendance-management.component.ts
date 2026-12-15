@@ -535,12 +535,12 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
   }
 
   downloadSummary(): void {
-    const header = ['Alumno', 'Legajo', ...this.visibleSessions.map(s => this.formatDay(s.sessionDate)), 'Promedio Asistencia'];
+    const header = ['Alumno', ...this.visibleSessions.map(s => this.formatDay(s.sessionDate)), 'Promedio Asistencia'];
     const lines = [header.join(',')];
 
     for (const row of this.filteredRows) {
       const cells = this.visibleSessions.map(s => STATUS_ES[row.cells[s.id]?.status ?? ''] ?? row.cells[s.id]?.status ?? '');
-      lines.push([row.studentName, row.legajoNumber, ...cells, `${this.attendancePercentage(row) ?? ''}%`].join(','));
+      lines.push([row.studentName, ...cells, `${this.attendancePercentage(row) ?? ''}%`].join(','));
     }
 
     const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
