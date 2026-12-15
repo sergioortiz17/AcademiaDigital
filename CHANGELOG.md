@@ -4,6 +4,16 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+No trae migraciones.
+
+### Agregado
+
+- Gestión de usuarios: píldora de carrera al lado de la de rol. Al elegir una carrera se listan solo los alumnos con esa carrera activa (la píldora de rol pasa a «Alumnos»); al elegir otro rol, la carrera se quita. Se combina con el buscador. La API acepta `careerId` en `GET /api/v1/admin/users` (opcional, compatible).
+
+### Corregido
+
+- Asistencias: al guardar cambios en varios días a la vez, a veces fallaba con «This NpgsqlTransaction has completed; it is no longer usable.». Los días se guardaban en paralelo y sus transacciones serializables chocaban en la base. Ahora se guardan de a uno, el servidor reintenta hasta 3 veces ante un conflicto de concurrencia de PostgreSQL, y si algo falla se informa el error real.
+
 ## [1.18.3] - 2026-12-14
 
 Mejoras de uso. No trae migraciones.

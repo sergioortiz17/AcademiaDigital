@@ -38,6 +38,38 @@
           </button>
         </div>
       </div>
+
+      <!-- Píldora de carrera: solo filtra alumnos -->
+      <div class="role-pill role-filter-pill" [class.role-pill--active]="selectedCareerId !== null" *ngIf="careers.length">
+        <button class="role-pill__option role-pill__all" (click)="toggleCareerFilters()">
+          <mat-icon class="role-pill__icon">school</mat-icon>
+          {{ selectedCareerLabel }}
+        </button>
+        <button
+          class="role-pill__toggle"
+          type="button"
+          (click)="toggleCareerFilters()"
+          [attr.aria-expanded]="careerFiltersOpen"
+          aria-label="Mostrar filtros por carrera">
+          <mat-icon>{{ careerFiltersOpen ? 'expand_less' : 'expand_more' }}</mat-icon>
+        </button>
+
+        <div class="role-pill__options" *ngIf="careerFiltersOpen">
+          <button
+            *ngIf="selectedCareerId !== null"
+            class="role-pill__option"
+            (click)="onCareerFilter(null)">
+            Todas las carreras
+          </button>
+          <button
+            *ngFor="let c of careers"
+            class="role-pill__option"
+            [class.role-pill__option--active]="selectedCareerId === c.id"
+            (click)="onCareerFilter(c.id)">
+            {{ c.name }}
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- Toolbar: buscador + selector de cantidad -->

@@ -11,6 +11,7 @@ import { ConfirmDialogComponent } from '../../../shared/confirm-dialog/confirm-d
 import { UserDetailsDialogComponent, UserDetailsDialogData } from '../../../shared/user-details-dialog/user-details-dialog.component';
 import { Student, StudentListItem, StudentRecord, StudentService } from '../../../core/services/student.service';
 import { PersonNameLookupService } from '../../../core/services/person-name-lookup.service';
+import { Career, CareerService } from '../../../core/services/career.service';
 
 
 @Component({
@@ -31,6 +32,10 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   searchTerm = '';
   selectedRole: number | null = null;
   roleFiltersOpen = false;
+  /** Filtro por carrera: solo alumnos con esa carrera activa. */
+  careers: Pick<Career, 'id' | 'name'>[] = [];
+  selectedCareerId: number | null = null;
+  careerFiltersOpen = false;
   page = 1;
   pageSize = 20;
   total = 0;
@@ -69,6 +74,10 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     return this.roleFilters.find(filter => filter.value === this.selectedRole)?.label ?? 'Todos';
   }
 
+  get selectedCareerLabel(): string {
+    return this.careers.find(career => career.id === this.selectedCareerId)?.name ?? 'Todas las carreras';
+  }
+
   get visibleRoleFilters(): typeof this.roleFilters {
     return this.selectedRole === null ? this.roleFilters.slice(1) : this.roleFilters;
   }
@@ -83,7 +92,8 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     private readonly cdr: ChangeDetectorRef,
     private dialog: MatDialog,
     private readonly studentService: StudentService,
-    private readonly personNames: PersonNameLookupService
+    private readonly personNames: PersonNameLookupService,
+    private readonly careerService: CareerService
   ) {}
 
   ngOnInit(): void {
@@ -98,6 +108,17 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     ).subscribe(() => {
       this.page = 1;
       this.loadUsers();
+    });
+
+    this.careerService.getCareers().pipe(
+      catchError(() => of([] as Career[])),
+      takeUntil(this.destroy$)
+    ).subscribe(careers => {
+      this.careers = careers
+        .filter(career => career.isActive)
+        .map(({ id, name }) => ({ id, name }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+      this.cdr.detectChanges();
     });
 
     this.loadUsers();
@@ -116,12 +137,29 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   onRoleFilter(role: number | null): void {
     this.selectedRole = role;
     this.roleFiltersOpen = false;
+    // La carrera es solo de alumnos: al pasar a otro rol (o a Todos) se quita.
+    if (role !== UserRole.Alumno) this.selectedCareerId = null;
+    this.page = 1;
+    this.loadUsers();
+  }
+
+  onCareerFilter(careerId: number | null): void {
+    this.selectedCareerId = careerId;
+    this.careerFiltersOpen = false;
+    // Con carrera elegida solo se listan alumnos, y la píldora de rol lo muestra.
+    if (careerId != null) this.selectedRole = UserRole.Alumno;
     this.page = 1;
     this.loadUsers();
   }
 
   toggleRoleFilters(): void {
     this.roleFiltersOpen = !this.roleFiltersOpen;
+    if (this.roleFiltersOpen) this.careerFiltersOpen = false;
+  }
+
+  toggleCareerFilters(): void {
+    this.careerFiltersOpen = !this.careerFiltersOpen;
+    if (this.careerFiltersOpen) this.roleFiltersOpen = false;
   }
 
   onPageSizeChange(size: number): void {
@@ -143,7 +181,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.errorMsg = '';
     forkJoin({
-      response: this.adminService.getUsers(this.searchTerm, this.selectedRole, this.page, this.pageSize),
+      response: this.adminService.getUsers(this.searchTerm, this.selectedRole, this.page, this.pageSize, this.selectedCareerId),
       names: this.personNames.getNamesByUserId().pipe(catchError(() => of(null)))
     })
       .pipe(takeUntil(this.destroy$))

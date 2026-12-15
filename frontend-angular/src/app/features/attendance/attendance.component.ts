@@ -1,8 +1,8 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import * as ExcelJS from 'exceljs';
-import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { concat, forkJoin, of } from 'rxjs';
+import { catchError, toArray } from 'rxjs/operators';
 import { CareerService, Career } from '../../core/services/career.service';
 import { TeacherService, TeacherAssignment } from '../../core/services/teacher.service';
 import {
@@ -456,9 +456,11 @@ export class AttendanceComponent implements OnInit {
 
     this.isSaving = true;
     this.errorMsg = '';
+    // Un día por vez: en paralelo, las transacciones serializables de cada día chocaban en la base.
+    // Si uno falla, los anteriores ya quedaron guardados y reintentar los reenvía sin efecto (upsert).
     const calls = requests.map(item => this.attendanceService.saveRecords(item.session.id, item.records));
 
-    forkJoin(calls).subscribe({
+    concat(...calls).pipe(toArray()).subscribe({
       next: () => {
         this.isSaving = false;
         this.successMsg = 'Asistencia guardada correctamente.';

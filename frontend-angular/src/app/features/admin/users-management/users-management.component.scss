@@ -123,8 +123,17 @@
 }
 
 .role-pill__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding-left: 18px;
   padding-right: 8px;
+}
+
+.role-pill__icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
 }
 
 .role-pill__toggle {
@@ -154,6 +163,8 @@
   border-radius: 14px;
   box-shadow: 0 4px 14px rgba(15, 23, 42, .14);
   white-space: nowrap;
+  max-height: 320px;   // muchas carreras: la lista se desplaza
+  overflow-y: auto;
 
   .role-pill__option {
     border-radius: 16px;

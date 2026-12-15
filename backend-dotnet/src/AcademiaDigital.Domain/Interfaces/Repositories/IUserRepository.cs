@@ -16,7 +16,8 @@ public interface IUserRepository
     Task UpdatePasswordAsync(long userId, string hashedPassword, CancellationToken ct = default);
 
     // Admin methods
-    Task<(List<User> Users, int Total)> GetAllAsync(string? search, UserRole? role, int skip, int take, CancellationToken ct = default);
+    /// <param name="careerId">Si viene, solo alumnos con una membresía activa en esa carrera.</param>
+    Task<(List<User> Users, int Total)> GetAllAsync(string? search, UserRole? role, int skip, int take, int? careerId = null, CancellationToken ct = default);
     Task<User> UpdateRoleAsync(long userId, UserRole newRole, CancellationToken ct = default);
     Task<User> UpdateActiveStatusAsync(long userId, bool isActive, CancellationToken ct = default);
     Task DeleteAsync(long userId, CancellationToken ct = default);
