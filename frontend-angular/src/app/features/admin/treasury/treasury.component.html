@@ -254,7 +254,7 @@
               <button mat-icon-button aria-label="Quitar cuota" [disabled]="planForm.items.length === 1" (click)="removePlanItem(i)"><mat-icon>delete</mat-icon></button>
             </div>
           }
-          <div class="actions">
+          <div class="actions app-sticky-actions">
             <button mat-stroked-button (click)="addPlanItem()"><mat-icon>add</mat-icon> Agregar cuota</button>
             <button mat-flat-button color="primary" [disabled]="!planValid()" (click)="createPlan()">Crear plan</button>
           </div>

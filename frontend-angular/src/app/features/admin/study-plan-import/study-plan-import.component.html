@@ -112,7 +112,7 @@
         <app-study-plan-diff [diff]="diffPreview"></app-study-plan-diff>
       </div>
 
-      <div class="actions">
+      <div class="actions app-sticky-actions">
         <button *ngIf="dialogRef" type="button" mat-button (click)="close(!!result?.success)">
           {{ result?.success ? 'Cerrar' : 'Cancelar' }}
         </button>

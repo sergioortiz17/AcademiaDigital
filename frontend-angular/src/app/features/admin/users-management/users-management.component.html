@@ -202,7 +202,7 @@
     </div>
 
     <!-- Paginación -->
-    <div class="pagination" *ngIf="total > 0">
+    <div class="pagination app-sticky-actions" *ngIf="total > 0">
       <span class="pagination-info">
         {{ (page - 1) * pageSize + 1 }}–{{ [page * pageSize, total] | slice:0:1 }} de {{ total }}
       </span>

@@ -129,7 +129,8 @@
           <p><strong>DNI:</strong> {{ s.dni }}</p>
         </div>
 
-        <div class="detail-actions">
+      </div>
+        <div class="detail-actions app-sticky-actions" *ngIf="selectedRow">
           <button
             class="upload-link"
             type="button"
@@ -144,7 +145,6 @@
             <mat-icon>file_download</mat-icon>
           </button>
         </div>
-      </div>
 
     </ng-container>
 

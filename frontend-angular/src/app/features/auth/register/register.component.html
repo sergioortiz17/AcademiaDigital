@@ -97,7 +97,7 @@
           </form>
 
           <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
-          <div class="auth-actions">
+          <div class="auth-actions app-sticky-actions">
             <button mat-raised-button class="register-button" type="button" [disabled]="isLoading" (click)="nextStepRegister()">
               <mat-spinner *ngIf="isLoading" diameter="20"></mat-spinner>
               {{ isLoading ? ('common.loading' | translate) : ('common.continue' | translate) }}

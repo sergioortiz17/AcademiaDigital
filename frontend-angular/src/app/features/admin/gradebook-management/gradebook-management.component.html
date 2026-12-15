@@ -126,7 +126,10 @@
           <p><strong>DNI:</strong> {{ s.dni }}</p>
         </div>
 
-        <div class="detail-actions">
+      </div>
+
+        <div class="detail-actions app-sticky-actions" *ngIf="selectedStudent as s">
+          <span>{{ s.studentName }}</span>
           <button mat-stroked-button [disabled]="d.gradebook.status !== 'Submitted' || isProcessing" (click)="approve()">
             Aprobar
           </button>
@@ -144,7 +147,6 @@
             Marcar como aprobada
           </button>
         </div>
-      </div>
 
     </ng-container>
 

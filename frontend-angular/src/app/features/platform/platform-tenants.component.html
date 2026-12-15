@@ -106,7 +106,7 @@
             </mat-form-field>
           </div>
 
-          <div class="form-actions">
+          <div class="form-actions app-sticky-actions">
             <button mat-raised-button color="primary" type="submit" [disabled]="isCreating || !isFormValid">
               <mat-spinner *ngIf="isCreating" diameter="18" class="btn-spinner"></mat-spinner>
               {{ isCreating ? 'Creando (puede tardar unos segundos)...' : 'Crear institución' }}

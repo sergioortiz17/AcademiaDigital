@@ -88,7 +88,7 @@
     </p>
   </section>
 
-  <div class="sca-actions" *ngIf="selectedCareerId">
+  <div class="sca-actions app-sticky-actions" *ngIf="selectedCareerId">
     <mat-form-field appearance="outline" class="reason-field" subscriptSizing="dynamic">
       <mat-label>Motivo (opcional)</mat-label>
       <input matInput [(ngModel)]="reason" maxlength="500" placeholder="Ej: inicio de cursada" />

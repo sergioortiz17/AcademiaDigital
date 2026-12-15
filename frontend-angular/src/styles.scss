@@ -245,6 +245,70 @@ html, body {
   padding: 0 !important;
 }
 
+// Acciones al pie: permanecen dentro de su formulario y visibles al recorrerlo.
+.app-sticky-actions,
+.mat-mdc-dialog-surface .dialog-actions,
+.mat-mdc-dialog-surface .mat-mdc-dialog-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  flex-shrink: 0;
+  padding-top: 12px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid #dbe5ee;
+  background: var(--bg-card, #fff);
+  box-shadow: 0 -4px 12px rgba(15, 23, 42, .08);
+}
+
+.app-sticky-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  > p { flex-basis: 100%; margin: 0; }
+  > button { max-width: 100%; white-space: normal; }
+}
+
+.app-sticky-actions--centered { justify-content: center; }
+
+// Diálogos propios: solo el contenido se desplaza; cabecera y acciones siempre caben.
+.mat-mdc-dialog-container .mat-mdc-dialog-component-host:has(> .dialog-actions) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: calc(100dvh - 32px);
+
+  > .dialog-header,
+  > .dialog-actions { flex: 0 0 auto; }
+
+  > .dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+  }
+}
+
+// Las pestañas de Tesorería crecen con la página: su recorte no debe atrapar el pie.
+.treasury-wrap {
+  .mat-mdc-tab-body-wrapper { overflow: clip; }
+  .mat-mdc-tab-body.mat-mdc-tab-body-active,
+  .mat-mdc-tab-body-content { overflow: visible; }
+}
+
+@media (max-width: 600px) {
+  .app-sticky-actions > button,
+  .mat-mdc-dialog-surface .dialog-actions > button,
+  .mat-mdc-dialog-surface .mat-mdc-dialog-actions > button {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .mat-mdc-dialog-surface .dialog-actions { flex-wrap: wrap; }
+}
+
 // ── Alertas globales (NotificationService) ───────────────────────────────────
 .app-snackbar {
   --mdc-snackbar-container-color: #323232;
@@ -422,6 +486,7 @@ html, body {
   }
 
   body .form-grid,
+  body .cdk-overlay-pane .form-grid,
   body .profile-grid,
   body .password-content,
   body .password-layout,

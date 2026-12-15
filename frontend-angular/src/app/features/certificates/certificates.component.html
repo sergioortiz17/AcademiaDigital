@@ -144,7 +144,7 @@
         </div>
       </div>
 
-      <div class="payment-actions">
+      <div class="payment-actions app-sticky-actions">
         <input #receiptInput type="file" hidden accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
           (change)="onReceiptSelected(receiptInput)">
         <button mat-stroked-button color="primary" type="button" [disabled]="isSubmitting" (click)="receiptInput.click()">

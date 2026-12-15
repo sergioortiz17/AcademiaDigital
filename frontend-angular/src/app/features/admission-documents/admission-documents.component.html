@@ -69,7 +69,7 @@
           <iframe *ngIf="p.isPdf" [src]="p.safeUrl" title="Vista previa del archivo elegido"></iframe>
           <img *ngIf="!p.isPdf" [src]="p.safeUrl" alt="Vista previa del archivo elegido">
         </div>
-        <div class="pending-actions">
+        <div class="pending-actions app-sticky-actions">
           <button mat-raised-button color="primary" type="button" [disabled]="uploadingId !== null" (click)="send(row)">
             <mat-spinner diameter="18" *ngIf="uploadingId === row.requirement.id"></mat-spinner>
             <ng-container *ngIf="uploadingId !== row.requirement.id"><mat-icon>send</mat-icon> Enviar</ng-container>

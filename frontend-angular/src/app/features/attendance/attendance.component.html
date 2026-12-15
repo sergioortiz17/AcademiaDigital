@@ -56,10 +56,6 @@
           <mat-icon>add</mat-icon>
           Nuevo día
         </button>
-        <button mat-raised-button color="primary" [disabled]="isSaving || pendingChanges === 0" (click)="saveAll()">
-          <mat-spinner diameter="18" *ngIf="isSaving"></mat-spinner>
-          <span *ngIf="!isSaving">Guardar{{ pendingChanges ? ' (' + pendingChanges + ')' : '' }}</span>
-        </button>
       </div>
     </div>
 
@@ -143,17 +139,19 @@
           <p><strong>DNI:</strong> {{ s.dni }}</p>
         </div>
 
-        <div class="detail-actions">
-          <button class="download-link" type="button" (click)="downloadSummary()">
-            Descargar resumen
-            <mat-icon>file_download</mat-icon>
-          </button>
-
-        </div>
       </div>
 
     </ng-container>
 
+    <div class="app-sticky-actions" *ngIf="selectedTeachingPositionId">
+      <button *ngIf="selectedRow" class="download-link" type="button" (click)="downloadSummary()">
+        Descargar resumen <mat-icon>file_download</mat-icon>
+      </button>
+      <button mat-raised-button color="primary" [disabled]="isSaving || pendingChanges === 0" (click)="saveAll()">
+        <mat-spinner diameter="18" *ngIf="isSaving"></mat-spinner>
+        <span *ngIf="!isSaving">Guardar{{ pendingChanges ? ' (' + pendingChanges + ')' : '' }}</span>
+      </button>
+    </div>
   </mat-card-content>
 </mat-card>
 </div>

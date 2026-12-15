@@ -54,7 +54,7 @@
               Recordarme
             </mat-checkbox>
         </div>
-        <div class="auth-actions">
+        <div class="auth-actions app-sticky-actions">
           <button mat-raised-button class="login-button" type="submit" [disabled]="isLoading">
             <mat-spinner *ngIf="isLoading" diameter="20" style="display: inline-block; margin-right: 8px;"></mat-spinner>
             {{ isLoading ? ('common.loading' | translate) : ('auth.signIn' | translate) }}

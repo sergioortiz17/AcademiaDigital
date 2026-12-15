@@ -57,7 +57,7 @@
       </div>
 
     </mat-card-content>
-    <mat-card-actions align="end">
+    <mat-card-actions align="end" class="app-sticky-actions">
       <button mat-button (click)="showOpenForm = false; resetForm()">Cancelar</button>
       <button mat-raised-button color="primary"
               [disabled]="!canOpen() || isSubmitting"

@@ -27,16 +27,6 @@
     </mat-select>
   </mat-form-field>
 
-  <span class="spacer"></span>
-  <span class="pending-note" *ngIf="pendingCount > 0">
-    {{ pendingCount }} cambio(s) sin guardar<ng-container *ngIf="missingDivisionCount > 0"> · {{ missingDivisionCount }} sin curso</ng-container>
-  </span>
-  <button mat-stroked-button [disabled]="pendingCount === 0 || isSaving" (click)="discardAll()">Descartar</button>
-  <button mat-raised-button color="primary" [disabled]="!canSave" (click)="save()"
-    [matTooltip]="missingDivisionCount > 0 ? 'Falta elegir el curso de algunos docentes' : ''">
-    <mat-spinner diameter="18" *ngIf="isSaving"></mat-spinner>
-    <span *ngIf="!isSaving">Guardar cambios</span>
-  </button>
 </div>
 
 <div class="board" cdkDropListGroup>
@@ -111,4 +101,17 @@
       </div>
     </div>
   </section>
+</div>
+
+<div class="app-sticky-actions" *ngIf="careerId">
+  <span class="pending-note" *ngIf="pendingCount > 0">
+    {{ pendingCount }} cambio(s) sin guardar<ng-container *ngIf="missingDivisionCount > 0"> · {{ missingDivisionCount }} sin curso</ng-container>
+  </span>
+  <span class="spacer"></span>
+  <button mat-stroked-button [disabled]="pendingCount === 0 || isSaving" (click)="discardAll()">Descartar</button>
+  <button mat-raised-button color="primary" [disabled]="!canSave" (click)="save()"
+    [matTooltip]="missingDivisionCount > 0 ? 'Falta elegir el curso de algunos docentes' : ''">
+    <mat-spinner diameter="18" *ngIf="isSaving"></mat-spinner>
+    <span *ngIf="!isSaving">Guardar cambios</span>
+  </button>
 </div>

@@ -66,7 +66,7 @@
         </div>
       </fieldset>
       <p *ngIf="!loading && !loadError && !years.length">No ten&#233;s mesas habilitadas para inscribirte en este momento.</p>
-      <div class="submit-area">
+      <div class="submit-area app-sticky-actions app-sticky-actions--centered">
         <p class="email-note">Pod&#233;s consultar el resultado en &ldquo;Ver mis inscripciones&rdquo;.</p>
         <p *ngIf="validationMessage" class="validation-message" role="alert">{{ validationMessage }}</p>
         <button type="submit" class="send-button" [disabled]="loading || submitting || !!loadError || !tables.length">

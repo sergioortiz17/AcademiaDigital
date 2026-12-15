@@ -138,9 +138,11 @@
 
         <p class="error error--block" *ngIf="errorMsg">{{ errorMsg }}</p>
 
-        <button type="submit" class="btn btn--solid btn--block" [disabled]="sending">
-          {{ sending ? 'Enviando…' : 'Enviar pedido' }}
-        </button>
+        <div class="app-sticky-actions">
+          <button type="submit" class="btn btn--solid btn--block" [disabled]="sending">
+            {{ sending ? 'Enviando…' : 'Enviar pedido' }}
+          </button>
+        </div>
       </form>
     </div>
 

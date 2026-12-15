@@ -203,13 +203,13 @@
             </div>
           </div>
 
-          <div class="detail-actions">
+        </div>
+          <div class="detail-actions app-sticky-actions" *ngIf="selectedGroup && selectedYearItem">
             <button class="download-link" type="button" (click)="downloadSummary()">
               Descargar resumen
               <mat-icon>file_download</mat-icon>
             </button>
           </div>
-        </div>
 
       </ng-container>
 

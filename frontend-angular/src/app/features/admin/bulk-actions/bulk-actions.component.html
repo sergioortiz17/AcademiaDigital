@@ -48,10 +48,12 @@
         </div>
         <p class="empty" *ngIf="visibleStudents.length === 0">No hay alumnos para mostrar.</p>
       </div>
-      <button mat-raised-button color="primary" type="button"
-        [disabled]="selected.size === 0 || reason.trim().length < 3 || !graduatedOn || graduating" (click)="graduate()">
-        <mat-icon>workspace_premium</mat-icon> Egresar {{ selected.size }} alumno(s)
-      </button>
+      <div class="app-sticky-actions">
+        <button mat-raised-button color="primary" type="button"
+          [disabled]="selected.size === 0 || reason.trim().length < 3 || !graduatedOn || graduating" (click)="graduate()">
+          <mat-icon>workspace_premium</mat-icon> Egresar {{ selected.size }} alumno(s)
+        </button>
+      </div>
       <ng-container *ngIf="graduateResult as r">
         <p class="result">{{ r.graduated }} alumno(s) egresado(s).</p>
         <ul class="failures" *ngIf="r.failed.length"><li *ngFor="let f of r.failed">{{ studentName(f.id) }}: {{ f.reason }}</li></ul>
@@ -83,9 +85,6 @@
         </mat-select>
       </mat-form-field>
     </div>
-    <button mat-raised-button color="primary" type="button" [disabled]="divisionId == null || enrolling" (click)="enroll()">
-      <mat-icon>how_to_reg</mat-icon> Inscribir curso
-    </button>
     <ng-container *ngIf="enrollResult as r">
       <p class="result">{{ r.students }} alumno(s): {{ r.created }} inscripción(es) nuevas, {{ r.alreadyEnrolled }} ya existían<ng-container *ngIf="r.moved">, {{ r.moved }} pasadas a este curso desde otro</ng-container>.</p>
       <p class="courses">Materias: {{ r.courses.join(', ') }}.</p>
@@ -103,5 +102,10 @@
         </tbody>
       </table>
     </ng-container>
+    <div class="app-sticky-actions">
+      <button mat-raised-button color="primary" type="button" [disabled]="divisionId == null || enrolling" (click)="enroll()">
+        <mat-icon>how_to_reg</mat-icon> Inscribir curso
+      </button>
+    </div>
   </mat-card>
 </div>

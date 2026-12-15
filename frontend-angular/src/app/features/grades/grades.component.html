@@ -241,7 +241,9 @@
             </button>
           </div>
 
-          <div class="detail-actions">
+        </div>
+
+          <div class="detail-actions app-sticky-actions" *ngIf="selectedStudent">
             <button class="download-link" type="button" (click)="downloadSummary()">
               Descargar resumen
               <mat-icon>file_download</mat-icon>
@@ -267,7 +269,6 @@
               <span *ngIf="!isSubmitting">{{ submitLabel }}</span>
             </button>
           </div>
-        </div>
 
       </ng-container>
 
@@ -383,13 +384,13 @@
             <p><strong>Nombre:</strong> {{ studentDisplayName }}</p>
             <p><strong>DNI:</strong> {{ studentProfile?.dni ?? '—' }}</p>
           </div>
-          <div class="detail-actions">
+        </div>
+          <div class="detail-actions app-sticky-actions" *ngIf="studentProfile || studentRecord">
             <button class="download-link" type="button" [disabled]="studentGradeRows.length === 0" (click)="downloadMySummary()">
               Descargar resumen
               <mat-icon>file_download</mat-icon>
             </button>
           </div>
-        </div>
       </ng-container>
     </ng-container>
   </mat-card-content>

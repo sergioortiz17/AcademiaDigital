@@ -33,7 +33,7 @@
 .grades-card {
   position: relative;
   z-index: 1;
-  overflow: hidden;
+  overflow: clip;
   border: 1px solid #398ec6;
   border-radius: 16px 16px 16px 16px !important;
   background: var(--grades-paper);

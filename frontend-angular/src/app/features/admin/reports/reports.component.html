@@ -36,14 +36,6 @@
         <mat-datepicker #toPicker></mat-datepicker>
       </mat-form-field>
     </div>
-    <div class="actions">
-      <button mat-raised-button color="primary" type="button" [disabled]="isLoading" (click)="search()">
-        <mat-icon>search</mat-icon> Ver listado
-      </button>
-      <button mat-stroked-button type="button" [disabled]="!loaded || rows.length === 0" (click)="download()">
-        <mat-icon>file_download</mat-icon> Descargar Excel
-      </button>
-    </div>
   </mat-card>
 
   <div *ngIf="errorMsg" class="msg msg--error" role="alert"><mat-icon>error</mat-icon> {{ errorMsg }}</div>
@@ -64,4 +56,12 @@
     </div>
   </ng-container>
 
+  <div class="actions app-sticky-actions">
+    <button mat-raised-button color="primary" type="button" [disabled]="isLoading" (click)="search()">
+      <mat-icon>search</mat-icon> Ver listado
+    </button>
+    <button mat-stroked-button type="button" [disabled]="!loaded || rows.length === 0" (click)="download()">
+      <mat-icon>file_download</mat-icon> Descargar Excel
+    </button>
+  </div>
 </div>

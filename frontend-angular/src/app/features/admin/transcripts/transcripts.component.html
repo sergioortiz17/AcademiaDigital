@@ -56,7 +56,7 @@
       </table>
       <p class="summary">Aprobadas: {{ t.approvedCount }} de {{ t.courses.length }} · Promedio: {{ t.average ?? '—' }}</p>
       <p class="hint">Libro y folio del acta son de la mesa de examen: se guardan para todos los alumnos de esa mesa.</p>
-      <div class="actions">
+      <div class="actions app-sticky-actions">
         <button mat-raised-button color="primary" type="button" [disabled]="saving" (click)="save()"><mat-icon>save</mat-icon> Guardar datos</button>
         <button mat-stroked-button type="button" (click)="print()"><mat-icon>print</mat-icon> Imprimir / PDF</button>
       </div>

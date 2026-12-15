@@ -11,7 +11,7 @@
   padding: 2rem;
   gap: 15rem;
   position: relative;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .back-button {
@@ -377,8 +377,8 @@ form {
     justify-content: flex-start;
     gap: 1rem;
     padding: 3.5rem 1rem 1.25rem;
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow-x: clip;
+    overflow-y: visible;
   }
 
   .back-button {
