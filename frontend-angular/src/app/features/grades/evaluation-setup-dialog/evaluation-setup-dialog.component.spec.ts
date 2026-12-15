@@ -51,6 +51,16 @@ describe('Evaluation setup without manual weights', () => {
     expect(component.validationMessage).toContain('al menos 4');
   });
 
+  it('does not allow a date before the previous instances', () => {
+    component.evaluations[0].evaluationDate = new Date(2026, 4, 10);
+    expect(component.minDateFor(1)).toEqual(new Date(2026, 4, 10));
+    component.evaluations[1].evaluationDate = new Date(2026, 4, 1);
+    expect(component.validationMessage).toContain('anterior');
+    component.evaluations[1].evaluationDate = new Date(2026, 5, 1);
+    expect(component.minDateFor(2)).toEqual(new Date(2026, 5, 1));
+    expect(component.validationMessage).toBeNull();
+  });
+
   it('requires at least one regular instance', () => {
     component.evaluations.forEach(e => (e.isRecovery = true));
     expect(component.validationMessage).toContain('al menos una instancia');

@@ -33,13 +33,12 @@ const MENU_ALUMNO: MenuItem[] = [
 
 const MENU_PROFESOR: MenuItem[] = [
   { id: 'dashboard',   title: 'Inicio',          url: '/app/dashboard/default', icon: 'home' },
-  { id: 'grades',      title: 'Cargar Calificaciones', url: '/app/grades',      icon: 'grade' },
+  { id: 'my-assignments', title: 'Mis asignaciones', url: '/app/teachers',       icon: 'assignment_ind' },
   { id: 'attendance',  title: 'Cargar Asistencia', url: '/app/attendance',      icon: 'fact_check' },
-  { id: 'courses',     title: 'Plan de estudios', url: '/app/courses',           icon: 'book' },
+  { id: 'grades',      title: 'Cargar Calificaciones', url: '/app/grades',      icon: 'grade' },
   { id: 'calendar',    title: 'Calendario',       url: '/app/calendar',          icon: 'calendar_month' },
   { id: 'certificates', title: 'Certificados',    url: '/app/certificates',      icon: 'military_tech' },
-  { id: 'my-assignments', title: 'Mis asignaciones', url: '/app/teachers',       icon: 'assignment_ind' },
-  { id: 'students',    title: 'Alumnos',          url: '/app/students', icon: 'groups' },
+  { id: 'students',   title: 'Alumnos',          url: '/app/students', icon: 'groups' },
   //cambiar por Registro
 ];
 
