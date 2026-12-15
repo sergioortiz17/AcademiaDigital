@@ -134,7 +134,23 @@ export class EvaluationSetupDialogComponent {
       && (e.evaluationDate < this.minDate || e.evaluationDate > this.maxDate));
     if (outOfCycle)
       return `La fecha de «${outOfCycle.name}» está fuera del ciclo lectivo ${this.minDate!.getFullYear()} (del 01/01/${this.minDate!.getFullYear()} al 31/03/${this.maxDate!.getFullYear()}).`;
+    for (let i = 1; i < this.evaluations.length; i++) {
+      const current = this.evaluations[i];
+      const min = this.minDateFor(i);
+      if (current.evaluationDate && min && current.evaluationDate < min && min !== this.minDate)
+        return `La fecha de «${current.name || 'la instancia'}» no puede ser anterior a la de las instancias previas.`;
+    }
     return null;
+  }
+
+  /** Fecha mínima de la fila: no puede ser anterior a la última fecha cargada en las instancias previas. */
+  minDateFor(index: number): Date | null {
+    let min = this.minDate;
+    for (let i = 0; i < index; i++) {
+      const d = this.evaluations[i].evaluationDate;
+      if (d && (!min || d > min)) min = d;
+    }
+    return min;
   }
 
   get isValid(): boolean {
