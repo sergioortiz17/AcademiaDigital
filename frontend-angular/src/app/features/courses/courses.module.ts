@@ -5,6 +5,7 @@ import { MaterialModule } from '../../shared/material.module';
 import { CoursesRoutingModule } from './courses-routing.module';
 import { CoursesComponent } from './courses.component';
 import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
+import { StudyPlanDiagramComponent } from '../../shared/study-plan-diagram/study-plan-diagram.component';
 
 @NgModule({
   declarations: [CoursesComponent],
@@ -12,7 +13,8 @@ import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
     CommonModule,
     TranslateModule,
     MaterialModule,
-    CoursesRoutingModule
+    CoursesRoutingModule,
+    StudyPlanDiagramComponent
   ]
 })
 export class CoursesModule {}

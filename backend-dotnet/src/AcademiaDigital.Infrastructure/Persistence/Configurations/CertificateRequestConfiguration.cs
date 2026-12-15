@@ -23,6 +23,11 @@ public class CertificateRequestConfiguration : IEntityTypeConfiguration<Certific
         builder.Property(c => c.ReviewedAt).HasColumnName("reviewed_at");
         builder.Property(c => c.ReviewedByUserId).HasColumnName("reviewed_by_user_id");
         builder.Property(c => c.RejectionReason).HasColumnName("rejection_reason").HasMaxLength(1000);
+        builder.Property(c => c.PaymentReceiptStorageKey).HasColumnName("payment_receipt_storage_key").HasMaxLength(400);
+        builder.Property(c => c.PaymentReceiptContentType).HasColumnName("payment_receipt_content_type").HasMaxLength(100);
+        builder.Property(c => c.PaymentReceiptFileName).HasColumnName("payment_receipt_file_name").HasMaxLength(200);
+        builder.Property(c => c.PaymentReceiptUploadedAt).HasColumnName("payment_receipt_uploaded_at");
+        builder.Ignore(c => c.HasPaymentReceipt);
 
         builder.HasIndex(c => new { c.UserId, c.StudentCareerId, c.Kind, c.ExamRegistrationId })
             .IsUnique()

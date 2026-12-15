@@ -1016,6 +1016,25 @@ namespace AcademiaDigital.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("kind");
 
+                    b.Property<string>("PaymentReceiptContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("payment_receipt_content_type");
+
+                    b.Property<string>("PaymentReceiptFileName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("payment_receipt_file_name");
+
+                    b.Property<string>("PaymentReceiptStorageKey")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("payment_receipt_storage_key");
+
+                    b.Property<DateTime?>("PaymentReceiptUploadedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("payment_receipt_uploaded_at");
+
                     b.Property<string>("RejectionReason")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
@@ -3156,6 +3175,29 @@ namespace AcademiaDigital.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("DiagramContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("diagram_content_type");
+
+                    b.Property<string>("DiagramFileName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("diagram_file_name");
+
+                    b.Property<string>("DiagramStorageKey")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("diagram_storage_key");
+
+                    b.Property<DateTime?>("DiagramUpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("diagram_updated_at");
+
+                    b.Property<long?>("DiagramUpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("diagram_updated_by_user_id");
 
                     b.Property<DateOnly?>("EffectiveFrom")
                         .HasColumnType("date")

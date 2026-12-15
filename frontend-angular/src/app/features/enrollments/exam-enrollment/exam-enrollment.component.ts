@@ -12,10 +12,12 @@ interface ExamOption extends StudentExamTable {
 }
 interface ExamYear { year: number; subjects: ExamOption[]; }
 
+import { StudyPlanDiagramComponent } from '../../../shared/study-plan-diagram/study-plan-diagram.component';
+
 @Component({
   selector: 'app-exam-enrollment',
   standalone: true,
-  imports: [CommonModule, TourAnchorMatMenuDirective],
+  imports: [CommonModule, TourAnchorMatMenuDirective, StudyPlanDiagramComponent],
   templateUrl: './exam-enrollment.component.html',
   styleUrl: './exam-enrollment.component.scss'
 })
@@ -42,10 +44,6 @@ export class ExamEnrollmentComponent implements OnInit, OnDestroy {
   ngOnInit(): void { void this.load(); }
   ngOnDestroy(): void { this.destroyed = true; this.destroy$.next(); this.destroy$.complete(); }
 
-  get hasSoftwarePlan(): boolean {
-    return !!this.progress && /desarrollo de software/i.test(this.progress.careerName)
-      && /2023/.test(this.progress.studyPlanName);
-  }
   get registrations(): ExamOption[] { return this.tables.filter(item => item.registrationId != null); }
   get selectedSubjects(): ExamOption[] { return this.tables.filter(item => this.selections.has(item.examTable.id)); }
 

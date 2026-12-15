@@ -3,6 +3,7 @@ using AcademiaDigital.API.Models;
 using AcademiaDigital.Application.UseCases.Certificates;
 using AcademiaDigital.Domain.Entities;
 using AcademiaDigital.Domain.Enums;
+using AcademiaDigital.Domain.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AcademiaDigital.API.Controllers;
@@ -15,7 +16,9 @@ public sealed class CertificatesController(
     ReviewCertificateRequestCommandHandler reviewHandler,
     IssueCertificateCommandHandler issueHandler,
     GetCertificateHistoryQueryHandler historyHandler,
-    DownloadCertificateQueryHandler downloadHandler) : ApiControllerBase
+    DownloadCertificateQueryHandler downloadHandler,
+    AttachCertificatePaymentReceiptCommandHandler attachReceiptHandler,
+    GetCertificatePaymentReceiptQueryHandler getReceiptHandler) : ApiControllerBase
 {
     protected override Permission? Area => Permission.ManageCertificates;
 
@@ -36,6 +39,35 @@ public sealed class CertificatesController(
         var result = await createRequestUseCase.ExecuteAsync(
             CurrentUserId.Value, request.CertificateType, request.StudentCareerId, request.ExamRegistrationId, ct);
         return StatusCode(StatusCodes.Status201Created, new { success = true, request = result });
+    }
+
+    // POST /api/v1/certificates/{id}/payment-receipt (multipart: file) — comprobante del arancel, opcional.
+    [HttpPost("{id:long}/payment-receipt")]
+    [RequestSizeLimit(UploadedDocumentPolicy.MaximumFileSizeBytes + 64 * 1024)]
+    public async Task<IActionResult> AttachPaymentReceipt(long id, IFormFile? file, CancellationToken ct)
+    {
+        if (CurrentUserId is null) return Unauthorized(ApiResponse.Fail("Not authenticated."));
+        if (CurrentUserRole != UserRole.Alumno)
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("Solo el alumno puede adjuntar el comprobante."));
+        if (file is null || file.Length == 0)
+            return BadRequest(ApiResponse.Fail("Seleccione un archivo PDF, JPG o PNG."));
+        if (file.Length > UploadedDocumentPolicy.MaximumFileSizeBytes)
+            return BadRequest(ApiResponse.Fail("El archivo debe pesar hasta 5 MB."));
+        using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer, ct);
+        var updated = await attachReceiptHandler.Handle(new AttachCertificatePaymentReceiptCommand(
+            id, CurrentUserId.Value, file.FileName, buffer.ToArray()), ct);
+        return Ok(new { success = true, request = updated });
+    }
+
+    // GET /api/v1/certificates/{id}/payment-receipt — el alumno dueño o Administración.
+    [HttpGet("{id:long}/payment-receipt")]
+    public async Task<IActionResult> GetPaymentReceipt(long id, CancellationToken ct)
+    {
+        if (CurrentUserId is null) return Unauthorized(ApiResponse.Fail("Not authenticated."));
+        var file = await getReceiptHandler.Handle(new GetCertificatePaymentReceiptQuery(id, CurrentUserId.Value, IsStaff), ct);
+        Response.Headers.ContentDisposition = $"inline; filename=\"{UploadedDocumentPolicy.SafeFileName(file.FileName)}\"";
+        return File(file.Content, file.ContentType);
     }
 
     [HttpGet("all")]

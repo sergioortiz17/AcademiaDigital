@@ -1,5 +1,6 @@
-import { ChangeDetectorRef, Component } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { EnrollmentService, MyEnrollmentPeriodDto } from '../../core/services/enrollment. service';
+import { StudentService } from '../../core/services/student.service';
 
 @Component({
   selector: 'app-enrollments',
@@ -7,8 +8,12 @@ import { EnrollmentService, MyEnrollmentPeriodDto } from '../../core/services/en
   styleUrls: ['./enrollments.component.scss'],
   standalone: false
 })
-export class EnrollmentsComponent {
+export class EnrollmentsComponent implements OnInit {
   showMyEnrollments = false;
+
+  /** Carrera y plan del alumno, para mostrar su plan de estudios. */
+  planCareerId: number | null = null;
+  planStudyPlanId: number | null = null;
 
   myEnrollments: MyEnrollmentPeriodDto[] = [];
   loadingMyEnrollments = false;
@@ -16,8 +21,20 @@ export class EnrollmentsComponent {
 
   constructor(
     private readonly enrollmentService: EnrollmentService,
-    private readonly cdr: ChangeDetectorRef
+    private readonly cdr: ChangeDetectorRef,
+    private readonly studentService: StudentService
   ) {}
+
+  ngOnInit(): void {
+    this.studentService.getMyAcademicProgress().subscribe({
+      next: progress => {
+        this.planCareerId = progress.careerId;
+        this.planStudyPlanId = progress.studyPlanId;
+        this.cdr.markForCheck();
+      },
+      error: () => this.cdr.markForCheck()
+    });
+  }
 
   openMyEnrollments(): void {
     if (this.loadingMyEnrollments) return;

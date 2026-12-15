@@ -28,6 +28,19 @@ public class StudyPlan
     public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
     public byte[] RowVersion { get; private set; } = [];
 
+    /// <summary>
+    /// Archivo propio del plan (imagen o PDF) que sube Administración. Sin archivo, las pantallas
+    /// dibujan el plan a partir de sus materias y correlativas. Solo se guarda la clave lógica
+    /// del almacenamiento, nunca una ruta física.
+    /// </summary>
+    public string? DiagramStorageKey { get; private set; }
+    public string? DiagramContentType { get; private set; }
+    public string? DiagramFileName { get; private set; }
+    public DateTime? DiagramUpdatedAt { get; private set; }
+    public long? DiagramUpdatedByUserId { get; private set; }
+
+    public bool HasDiagramFile => DiagramStorageKey is not null;
+
     public ICollection<StudyPlanCourse> Courses { get; private set; } = [];
     public ICollection<CoursePrerequisite> Prerequisites { get; private set; } = [];
     public ICollection<StudentStudyPlan> StudentStudyPlans { get; private set; } = [];
@@ -70,6 +83,31 @@ public class StudyPlan
     {
         Status = StudyPlanStatus.Archived;
         UpdatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>Asocia (o reemplaza) el archivo del plan. El archivo anterior queda en el almacenamiento.</summary>
+    public void SetDiagramFile(string storageKey, string contentType, string fileName, long userId, DateTime now)
+    {
+        if (string.IsNullOrWhiteSpace(storageKey)) throw new ArgumentException("Falta la clave del archivo.", nameof(storageKey));
+        if (string.IsNullOrWhiteSpace(contentType)) throw new ArgumentException("Falta el tipo del archivo.", nameof(contentType));
+        if (string.IsNullOrWhiteSpace(fileName)) throw new ArgumentException("Falta el nombre del archivo.", nameof(fileName));
+        DiagramStorageKey = storageKey;
+        DiagramContentType = contentType;
+        DiagramFileName = fileName.Trim();
+        DiagramUpdatedAt = now;
+        DiagramUpdatedByUserId = userId;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Quita el archivo del plan: las pantallas vuelven a mostrar el diagrama generado.</summary>
+    public void ClearDiagramFile(long userId, DateTime now)
+    {
+        DiagramStorageKey = null;
+        DiagramContentType = null;
+        DiagramFileName = null;
+        DiagramUpdatedAt = now;
+        DiagramUpdatedByUserId = userId;
+        UpdatedAt = now;
     }
 
     private void ApplyDetails(string code, string name, int versionNumber, DateOnly? effectiveFrom, DateOnly? effectiveTo)

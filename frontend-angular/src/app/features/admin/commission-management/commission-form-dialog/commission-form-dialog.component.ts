@@ -22,9 +22,10 @@ export interface CommissionFormDialogData {
  */
 const SHIFTS = [
   { value: 'Mañana', label: 'Mañana' },
-  { value: 'Tarde', label: 'Tarde' },
   { value: 'Noche', label: 'Noche' }
 ];
+/** El turno tarde ya no se ofrece; un curso que ya lo tiene lo conserva al editarse. */
+const LEGACY_AFTERNOON = { value: 'Tarde', label: 'Tarde (ya no se ofrece)' };
 
 // AcademicYear es AÑO CALENDARIO real (2024, 2025, ...), NO un número de ciclo (1,2,3).
 // Es la convención única del sistema: todos los DTOs del backend validan [Range(2000, 2100)] y el
@@ -67,6 +68,7 @@ export class CommissionFormDialogComponent {
       this.originalYear = data.commission.academicYear;
       this.yearNumber = data.commission.yearNumber;
       this.shift = data.commission.shift;
+      if (this.shift === LEGACY_AFTERNOON.value) this.shifts = [...SHIFTS, LEGACY_AFTERNOON];
       this.campusId = data.commission.campusId ?? null;
     } else if (data.presetAcademicYear) {
       this.academicYear = data.presetAcademicYear;

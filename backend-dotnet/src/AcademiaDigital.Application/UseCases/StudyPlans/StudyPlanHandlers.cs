@@ -19,7 +19,7 @@ public sealed class GetCareerStudyPlansQueryHandler(IStudyPlanRepository studyPl
         return studyPlans.Select(Map).ToList();
     }
 
-    private static StudyPlanDto Map(StudyPlan studyPlan) => new()
+    internal static StudyPlanDto Map(StudyPlan studyPlan) => new()
     {
         Id = studyPlan.Id,
         CareerId = studyPlan.CareerId,
@@ -29,7 +29,11 @@ public sealed class GetCareerStudyPlansQueryHandler(IStudyPlanRepository studyPl
         Status = studyPlan.Status.ToString(),
         EffectiveFrom = studyPlan.EffectiveFrom,
         EffectiveTo = studyPlan.EffectiveTo,
-        IsActive = studyPlan.IsActive
+        IsActive = studyPlan.IsActive,
+        HasDiagramFile = studyPlan.HasDiagramFile,
+        DiagramFileName = studyPlan.DiagramFileName,
+        DiagramContentType = studyPlan.DiagramContentType,
+        DiagramUpdatedAt = studyPlan.DiagramUpdatedAt
     };
 }
 
@@ -64,7 +68,11 @@ public sealed class CreateStudyPlanCommandHandler(
         Status = studyPlan.Status.ToString(),
         EffectiveFrom = studyPlan.EffectiveFrom,
         EffectiveTo = studyPlan.EffectiveTo,
-        IsActive = studyPlan.IsActive
+        IsActive = studyPlan.IsActive,
+        HasDiagramFile = studyPlan.HasDiagramFile,
+        DiagramFileName = studyPlan.DiagramFileName,
+        DiagramContentType = studyPlan.DiagramContentType,
+        DiagramUpdatedAt = studyPlan.DiagramUpdatedAt
     };
 }
 
@@ -150,6 +158,9 @@ public sealed class GetCareerStudyPlanGroupedQueryHandler(
                                 YearNumber = c.YearNumber,
                                 Semester = c.Semester,
                                 IsMandatory = c.IsMandatory,
+                                SortOrder = c.SortOrder,
+                                IsAnnual = c.IsAnnual,
+                                WorkloadHours = c.WorkloadHours,
                                 Prerequisites = prerequisitesByCourse.TryGetValue(c.CourseId, out var values) ? values : []
                             })
                             .ToList()

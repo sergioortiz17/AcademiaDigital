@@ -80,7 +80,7 @@ export const ADMIN_TOUR: IStepOption[] = [
     anchorId: 'admin.courses',
     route: '/app/admin/commissions',
     title: 'Docentes · Cursos',
-    content: 'Los cursos son los grupos de alumnos de cada año, turno y escuela (por ejemplo, "1° Tarde"). '
+    content: 'Los cursos son los grupos de alumnos de cada año, turno y escuela (por ejemplo, "1° Mañana"). '
       + 'Desde aquí también asigna alumnos o inscribe un curso en sus materias.'
   },
   {

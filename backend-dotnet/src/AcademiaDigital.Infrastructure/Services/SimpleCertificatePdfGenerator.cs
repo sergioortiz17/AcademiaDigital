@@ -16,7 +16,7 @@ namespace AcademiaDigital.Infrastructure.Services;
 /// </summary>
 public sealed class SimpleCertificatePdfGenerator : ICertificatePdfGenerator
 {
-    private const string DefaultInstitutionName = "Instituto Tecnológico Superior Córdoba";
+    private const string DefaultInstitutionName = "Instituto Técnico Superior Córdoba";
 
     private const double PageWidth = 595;
     private const double PageHeight = 842;

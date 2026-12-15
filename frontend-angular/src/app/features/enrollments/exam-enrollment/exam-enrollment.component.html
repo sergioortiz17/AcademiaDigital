@@ -15,11 +15,7 @@
       <div class="exam-panel plan-panel">
         <p class="intro">Complete el formulario para inscribirse en una mesa de examen de<br>
           {{ progress?.careerName || 'su carrera' }}.</p>
-        <a *ngIf="hasSoftwarePlan" href="assets/images/plan-estudios-software-2023.png" target="_blank" rel="noopener" aria-label="Ampliar plan de estudios (abre otra pesta&#241;a)">
-          <img class="document-image" src="assets/images/plan-estudios-software-2023.png"
-            alt="Desarrollo de Software 2023: plan de estudios y correlatividades">
-        </a>
-        <p *ngIf="progress && !hasSoftwarePlan" class="intro">Plan de estudios: {{ progress.studyPlanName }}</p>
+        <app-study-plan-diagram *ngIf="progress" [careerId]="progress.careerId" [studyPlanId]="progress.studyPlanId"></app-study-plan-diagram>
       </div>
     </section>
 

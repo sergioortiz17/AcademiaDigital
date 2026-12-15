@@ -11,6 +11,11 @@ public sealed class StudyPlanDto
     public DateOnly? EffectiveFrom { get; set; }
     public DateOnly? EffectiveTo { get; set; }
     public bool IsActive { get; set; }
+    /// <summary>Hay un archivo propio del plan (si no, se dibuja desde sus materias).</summary>
+    public bool HasDiagramFile { get; set; }
+    public string? DiagramFileName { get; set; }
+    public string? DiagramContentType { get; set; }
+    public DateTime? DiagramUpdatedAt { get; set; }
 }
 
 public sealed class CourseDto

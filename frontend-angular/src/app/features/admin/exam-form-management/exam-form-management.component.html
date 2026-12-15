@@ -18,16 +18,15 @@
     <h1 class="section-tab">Inscripciones Mesa de Examen</h1>
     <div class="exam-panel plan-panel">
       <p class="intro">Complete el formulario de inscripci&#243;n para los ex&#225;menes de<br>{{ career?.name || 'la carrera seleccionada' }}.</p>
-      <div class="edit-toolbar"><button type="button" class="edit-link" disabled aria-describedby="image-limitation">Editar &#9998;</button></div>
-      <img *ngIf="hasSoftwarePlan; else noPlanImage" class="document-image" src="assets/images/plan-estudios-software-2023.png" alt="Plan de estudios de Desarrollo de Software 2023">
-      <ng-template #noPlanImage><div class="asset-placeholder">{{ plan ? 'No hay una imagen disponible para este plan.' : 'Seleccion&#225; una carrera y un plan de estudio.' }}</div></ng-template>
-      <p id="image-limitation" class="asset-note">La edici&#243;n de im&#225;genes estar&#225; disponible cuando se habilite su publicaci&#243;n.</p>
+      <app-study-plan-diagram *ngIf="careerId && plan; else noPlanImage" [careerId]="careerId" [studyPlanId]="planId" [editable]="true"></app-study-plan-diagram>
+      <ng-template #noPlanImage><div class="asset-placeholder">Seleccion&#225; una carrera y un plan de estudio.</div></ng-template>
     </div>
   </section>
 
   <section class="exam-panel" aria-label="Cronograma">
-    <div class="edit-toolbar"><button type="button" class="edit-link" disabled aria-describedby="image-limitation">Editar &#9998;</button></div>
+    <div class="edit-toolbar"><button type="button" class="edit-link" disabled aria-describedby="schedule-limitation">Editar &#9998;</button></div>
     <div class="asset-placeholder"><img src="assets/images/logo-nav1.svg" alt="ITSC" width="56" height="56"><h2>Cronograma de mesas de examen</h2><p>Imagen del cronograma pendiente.</p></div>
+    <p id="schedule-limitation" class="asset-note">La edici&#243;n del cronograma estar&#225; disponible cuando se habilite su publicaci&#243;n.</p>
   </section>
 
   <form class="exam-panel exam-form" (submit)="$event.preventDefault(); save()">

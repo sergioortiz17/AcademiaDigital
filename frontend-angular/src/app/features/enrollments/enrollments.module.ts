@@ -7,6 +7,7 @@ import { EnrollmentsComponent } from './enrollments.component';
 import { EnrollmentFormComponent } from './enrollment-form/enrollment-form.component';
 import { EnrollmentSuccessDialogComponent } from './enrollment-form/enrollment-success-dialog.component';
 import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
+import { StudyPlanDiagramComponent } from '../../shared/study-plan-diagram/study-plan-diagram.component';
 
 @NgModule({
   declarations: [EnrollmentsComponent, EnrollmentFormComponent, EnrollmentSuccessDialogComponent],
@@ -14,7 +15,8 @@ import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
     CommonModule,
     TranslateModule,
     MaterialModule,
-    EnrollmentsRoutingModule
+    EnrollmentsRoutingModule,
+    StudyPlanDiagramComponent
   ]
 })
 export class EnrollmentsModule {}

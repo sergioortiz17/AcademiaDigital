@@ -32,6 +32,10 @@ public sealed class StudyPlanCourseDto
     public int YearNumber { get; set; }
     public int Semester { get; set; }
     public bool IsMandatory { get; set; }
+    /// <summary>Número de orden dentro del plan (el que usan las correlativas impresas).</summary>
+    public int SortOrder { get; set; }
+    public bool IsAnnual { get; set; }
+    public int? WorkloadHours { get; set; }
     public IReadOnlyList<CoursePrerequisiteDto> Prerequisites { get; set; } = [];
 }
 

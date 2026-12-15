@@ -105,6 +105,8 @@ builder.Services.AddScoped<ReviewCertificateRequestCommandHandler>();
 builder.Services.AddScoped<IssueCertificateCommandHandler>();
 builder.Services.AddScoped<GetCertificateHistoryQueryHandler>();
 builder.Services.AddScoped<DownloadCertificateQueryHandler>();
+builder.Services.AddScoped<AttachCertificatePaymentReceiptCommandHandler>();
+builder.Services.AddScoped<GetCertificatePaymentReceiptQueryHandler>();
 
 // Finance module extracted to microservice (services/AcademiaDigital.Finance).
 // CareerService is NOT part of Finance; it stays in the monolith.
@@ -126,6 +128,9 @@ builder.Services.AddScoped<CreateStudyPlanCommandHandler>();
 builder.Services.AddScoped<UpdateStudyPlanCommandHandler>();
 builder.Services.AddScoped<ActivateStudyPlanCommandHandler>();
 builder.Services.AddScoped<GetCareerStudyPlanGroupedQueryHandler>();
+builder.Services.AddScoped<GetStudyPlanDiagramFileQueryHandler>();
+builder.Services.AddScoped<UploadStudyPlanDiagramCommandHandler>();
+builder.Services.AddScoped<RemoveStudyPlanDiagramCommandHandler>();
 builder.Services.AddScoped<ImportStudyPlanFromCsvCommandHandler>();
 builder.Services.AddScoped<GetStudyPlanDiffQueryHandler>();
 builder.Services.AddScoped<PreviewStudyPlanDiffCommandHandler>();

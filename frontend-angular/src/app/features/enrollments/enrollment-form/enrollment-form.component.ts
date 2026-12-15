@@ -81,7 +81,12 @@ export class EnrollmentFormComponent implements OnInit {
 
   selectedSubjectsByYear: Record<number, number[]> = { 1: [], 2: [], 3: [] };
 
-  shifts = ['Mañana', 'Tarde', 'Noche'];
+  /** El turno tarde ya no se ofrece, salvo en un período que se abrió con cupos de tarde. */
+  get shifts(): string[] {
+    return this.activePeriod && this.activePeriod.quotasAfternoon > 0
+      ? ['Mañana', 'Tarde', 'Noche']
+      : ['Mañana', 'Noche'];
+  }
   selectedShift = '';
 
   isSubmitting = false;

@@ -4,14 +4,25 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
-No trae migraciones.
+## [1.19.0] - 2026-12-15
+
+Trae migraciones: `AddStudyPlanDiagramFile` y `AddCertificatePaymentReceipt` (solo columnas nuevas que aceptan nulos) y, en la base de control, `RenameDefaultInstitutionToTecnico` (corrige el nombre de la institución por defecto). Se aplican solas al arrancar.
 
 ### Agregado
 
+- Plan de estudios: ya no es una imagen fija del plan de Software 2023. Se arma solo con los datos de cada plan (materias por año con número de orden, formación, horas reloj, régimen anual o cuatrimestral, correlativas y subtotales) en «Plan de estudios», Inscripciones, Inscripción a mesa de examen y Formulario de mesa. Administración puede cargar un archivo propio del plan (PDF, JPG o PNG de hasta 5 MB), reemplazarlo o quitarlo; si hay archivo se muestra ese, con opción de ver el plan generado. El resto de los roles lo ven en modo solo lectura. API: `GET|PUT|DELETE /api/v1/careers/{careerId}/study-plans/{studyPlanId}/diagram`; `courses-grouped` suma `sortOrder`, `isAnnual` y `workloadHours`.
+- Certificado de alumno regular: al elegirlo se muestra «Pague el arancel y cargue aquí su comprobante de pago», con carga y vista previa del archivo como en el analítico (opcional), y el botón «Enviar a Administración». El alumno también puede adjuntarlo después desde «Mis solicitudes», mientras la solicitud está pendiente. Administración lo abre desde la lista de solicitudes. API: `POST|GET /api/v1/certificates/{id}/payment-receipt`.
 - Gestión de usuarios: píldora de carrera al lado de la de rol. Al elegir una carrera se listan solo los alumnos con esa carrera activa (la píldora de rol pasa a «Alumnos»); al elegir otro rol, la carrera se quita. Se combina con el buscador. La API acepta `careerId` en `GET /api/v1/admin/users` (opcional, compatible).
+- Comisiones (vista de gestión): columna «DOCENTE» con quién está a cargo de cada comisión, o «Vacante».
+
+### Cambiado
+
+- Turno tarde: ya no se ofrece al crear cursos ni al abrir inscripciones, y el alumno no lo ve al inscribirse salvo en un período abierto con cupos de tarde. Lo ya cargado como Tarde se conserva y sigue visible y editable.
+- El nombre de la institución pasa a «Instituto Técnico Superior Córdoba» (antes «Tecnológico») en la configuración y en los certificados PDF que se emitan desde ahora.
 
 ### Corregido
 
+- Comisiones: la vista de gestión descartaba la carrera de cada comisión y filtraba solo por materia; ahora aplica la misma regla que la vista del profesor (carrera elegida y materia del plan), para que ambas muestren las mismas comisiones y turnos.
 - Asistencias: al guardar cambios en varios días a la vez, a veces fallaba con «This NpgsqlTransaction has completed; it is no longer usable.». Los días se guardaban en paralelo y sus transacciones serializables chocaban en la base. Ahora se guardan de a uno, el servidor reintenta hasta 3 veces ante un conflicto de concurrencia de PostgreSQL, y si algo falla se informa el error real.
 
 ## [1.18.3] - 2026-12-14
