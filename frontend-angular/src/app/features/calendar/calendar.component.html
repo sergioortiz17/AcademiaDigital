@@ -57,7 +57,7 @@
               class="event-pill"
               [ngClass]="'event-pill ' + eventTypeClass(day.events[0].eventType)"
             >
-              <span class="pill-time" *ngIf="day.events[0].startTime">{{ day.events[0].startTime }}</span>
+              <span class="pill-time" *ngIf="day.events[0].startTime">{{ day.events[0].startTime | slice:0:5 }}</span>
               <span class="pill-title">{{ day.events[0].title }}</span>
             </div>
             <div class="more-badge" *ngIf="day.events.length > 1">+{{ day.events.length - 1 }}</div>
@@ -80,7 +80,7 @@
         <div class="detail-event" *ngFor="let ev of selectedDay.events">
           <div class="detail-event-bar" [ngClass]="eventTypeClass(ev.eventType)"></div>
           <div class="detail-event-content">
-            <span class="detail-event-time" *ngIf="ev.startTime">{{ ev.startTime }} hs</span>
+            <span class="detail-event-time" *ngIf="ev.startTime">{{ ev.startTime | slice:0:5 }} hs</span>
             <span class="detail-event-title">{{ ev.title }}</span>
             <span class="detail-event-desc" *ngIf="ev.description">{{ ev.description }}</span>
             <div class="detail-event-meta">

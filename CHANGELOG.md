@@ -11,7 +11,15 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 - Importar planilla: avisa qué alumnos del archivo no están inscriptos en la comisión, qué notas ya cargadas se reemplazan y cuáles no se cargan (por ejemplo, un recuperatorio de quien no desaprobó ninguna instancia). Subir dos veces el mismo archivo no repite notas.
 - Importar planilla: al terminar, lista a los alumnos cuya condición en el archivo (Promocionado, Regular o Libre) difiere de la calculada, y Administración puede asignar la del archivo con un botón.
 
+- Asistencias: días y horarios fijos de cada materia. Administración o el docente de la comisión cargan uno o más días de la semana con hora de inicio, de fin y unidades, y entre qué fechas rigen. Se puede editar o quitar; las clases ya creadas no cambian.
+- Asistencias, «Nuevos días»: si la materia tiene horario fijo, cada fecha toma su horario sola y «Elegir los días de cursada del mes» marca todos juntos, sin los feriados ni las clases ya creadas. Las fechas fuera de ese horario se siguen cargando a mano.
+- Docentes: las columnas «Día» y «Horarios» muestran el horario fijado en Asistencias.
+
+### Cambiado
+- Las horas se escriben en formato de 24 horas (HH:MM) en Asistencias, Calendario y Mesas de examen automáticas. Antes, según el idioma del navegador, pedían a. m. o p. m. y mostraban «--».
+
 ### Corregido
+- Asistencias, «Nuevos días»: si falta completar una hora o la de fin no es posterior a la de inicio, ahora se explica por qué no se puede crear. El calendario pinta todas las fechas elegidas, no solo la primera.
 - Importar Excel (dentro de una planilla): si el DNI del archivo es distinto, ya no se reconoce al alumno solo por tener el mismo nombre.
 
 ## [1.28.0] - 2026-12-15

@@ -1,5 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { finalize } from 'rxjs';
+import { AttendanceService, CourseSchedule } from '../../core/services/attendance.service';
+import { scheduleDays, scheduleTimes } from '../../core/utils/class-schedule';
 import { Store } from '@ngrx/store';
 import { Career, CareerDivision, CareerService, StudyPlan, StudyPlanCourse} from '../../core/services/career.service';
 import { TeacherService } from '../../core/services/teacher.service';
@@ -58,11 +60,13 @@ export class TeachersComponent implements OnInit {
 
   searchTerm = '';
   selectedCareerYear: number | null = null;
+  private schedules = new Map<number, CourseSchedule>();
 
   constructor(
     private readonly teacherService: TeacherService,
     private readonly careerService: CareerService,
     private readonly teachingPositionService: TeachingPositionService,
+    private readonly attendanceService: AttendanceService,
     private readonly store: Store,
     private readonly cdr: ChangeDetectorRef
   ) {}
@@ -76,8 +80,23 @@ export class TeachersComponent implements OnInit {
       } else if (this.staffView) {
         this.loadAllTeachingPositions();
       }
+      if (this.userRole === UserRole.Profesor || this.staffView) this.loadSchedules();
     });
   }
+
+  /** Sin permiso sobre Asistencias (o si falla), las columnas quedan en «Sin horario asignado». */
+  private loadSchedules(): void {
+    this.attendanceService.getSchedules().subscribe({
+      next: schedules => {
+        this.schedules = new Map(schedules.map(s => [s.courseSectionId, s]));
+        this.cdr.markForCheck();
+      },
+      error: () => undefined
+    });
+  }
+
+  daysOf(courseSectionId: number): string { return scheduleDays(this.schedules.get(courseSectionId)); }
+  timesOf(courseSectionId: number): string { return scheduleTimes(this.schedules.get(courseSectionId)); }
 
   loadCareers(): void {
     this.careerService.getCareers().subscribe({

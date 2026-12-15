@@ -19,6 +19,7 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { DateAdapter, MAT_DATE_FORMATS, MatRippleModule, MatNativeDateModule } from '@angular/material/core';
 import { AR_DATE_FORMATS, ArDateAdapter } from '../core/dates/ar-date-adapter';
 import { DateInputDirective } from '../core/dates/date-input.directive';
+import { TimeInputDirective } from '../core/dates/time-input.directive';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatTableModule } from '@angular/material/table';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -44,8 +45,8 @@ const MATERIAL_MODULES = [
  * MatNativeDateModule y volverían a usar el adaptador nativo.
  */
 @NgModule({
-  imports: [...MATERIAL_MODULES, DateInputDirective],
-  exports: [...MATERIAL_MODULES, DateInputDirective],
+  imports: [...MATERIAL_MODULES, DateInputDirective, TimeInputDirective],
+  exports: [...MATERIAL_MODULES, DateInputDirective, TimeInputDirective],
   providers: [
     { provide: DateAdapter, useClass: ArDateAdapter },
     { provide: MAT_DATE_FORMATS, useValue: AR_DATE_FORMATS }

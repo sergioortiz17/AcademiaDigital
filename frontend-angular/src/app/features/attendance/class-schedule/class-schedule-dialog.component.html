@@ -1,0 +1,53 @@
+<h2 mat-dialog-title>Días y horarios de cursada</h2>
+
+<mat-dialog-content>
+  <p class="hint">Se usan para completar «Nuevos días». Si los cambia, las clases ya creadas quedan como están.</p>
+
+  <div class="row">
+    <mat-form-field appearance="outline">
+      <mat-label>Desde</mat-label>
+      <input matInput [matDatepicker]="fromPicker" [(ngModel)]="from" [min]="minDate" [max]="maxDate">
+      <mat-datepicker-toggle matSuffix [for]="fromPicker"></mat-datepicker-toggle>
+      <mat-datepicker #fromPicker [startAt]="from ?? minDate"></mat-datepicker>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Hasta</mat-label>
+      <input matInput [matDatepicker]="toPicker" [(ngModel)]="to" [min]="from ?? minDate" [max]="maxDate">
+      <mat-datepicker-toggle matSuffix [for]="toPicker"></mat-datepicker-toggle>
+      <mat-datepicker #toPicker [startAt]="to ?? from ?? minDate"></mat-datepicker>
+    </mat-form-field>
+  </div>
+
+  <div class="row block" *ngFor="let block of blocks; let i = index">
+    <mat-form-field appearance="outline" class="day">
+      <mat-label>Día</mat-label>
+      <mat-select [(ngModel)]="block.dayOfWeek">
+        <mat-option *ngFor="let d of weekdays" [value]="d.value">{{ d.label }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Inicio</mat-label>
+      <input matInput appTime24 [(ngModel)]="block.startTime">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Fin</mat-label>
+      <input matInput appTime24 [(ngModel)]="block.endTime">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Unidades</mat-label>
+      <input matInput type="number" min="1" max="12" [(ngModel)]="block.units">
+    </mat-form-field>
+    <button mat-icon-button type="button" aria-label="Quitar este día" (click)="removeBlock(i)"><mat-icon>delete_outline</mat-icon></button>
+  </div>
+
+  <button mat-button type="button" [disabled]="blocks.length >= 14" (click)="addBlock()"><mat-icon>add</mat-icon> Agregar día</button>
+
+  <p class="problem" role="status" *ngIf="problem as text">{{ text }}</p>
+  <p class="problem" role="alert" *ngIf="errorMsg">{{ errorMsg }}</p>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" class="clear" *ngIf="hasSchedule" [disabled]="isSaving" (click)="clear()">Quitar horario</button>
+  <button mat-button type="button" [disabled]="isSaving" (click)="cancel()">Cancelar</button>
+  <button mat-flat-button color="primary" type="button" [disabled]="!!problem || isSaving" (click)="save()">Guardar horario</button>
+</mat-dialog-actions>

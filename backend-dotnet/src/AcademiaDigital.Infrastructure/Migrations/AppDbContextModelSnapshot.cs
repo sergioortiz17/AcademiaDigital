@@ -1553,6 +1553,81 @@ namespace AcademiaDigital.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AcademiaDigital.Domain.Entities.CourseSectionSchedule", b =>
+                {
+                    b.Property<int>("CourseSectionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("course_section_id");
+
+                    b.Property<DateOnly>("EndsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("ends_on");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("starts_on");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<long>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.HasKey("CourseSectionId");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.ToTable("CourseSectionSchedules", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CourseSectionSchedules_Range", "ends_on >= starts_on");
+                        });
+                });
+
+            modelBuilder.Entity("AcademiaDigital.Domain.Entities.CourseSectionScheduleBlock", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CourseSectionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("course_section_id");
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("integer")
+                        .HasColumnName("day_of_week");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("end_time");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("start_time");
+
+                    b.Property<int>("Units")
+                        .HasColumnType("integer")
+                        .HasColumnName("units");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseSectionId");
+
+                    b.ToTable("CourseSectionScheduleBlocks", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CourseSectionScheduleBlocks_Day", "day_of_week BETWEEN 0 AND 6");
+
+                            t.HasCheckConstraint("CK_CourseSectionScheduleBlocks_Time", "end_time > start_time");
+
+                            t.HasCheckConstraint("CK_CourseSectionScheduleBlocks_Units", "units BETWEEN 1 AND 12");
+                        });
+                });
+
             modelBuilder.Entity("AcademiaDigital.Domain.Entities.CourseType", b =>
                 {
                     b.Property<int>("Id")
@@ -4424,6 +4499,34 @@ namespace AcademiaDigital.Infrastructure.Migrations
                     b.Navigation("Teacher");
                 });
 
+            modelBuilder.Entity("AcademiaDigital.Domain.Entities.CourseSectionSchedule", b =>
+                {
+                    b.HasOne("AcademiaDigital.Domain.Entities.CourseSection", "CourseSection")
+                        .WithOne()
+                        .HasForeignKey("AcademiaDigital.Domain.Entities.CourseSectionSchedule", "CourseSectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AcademiaDigital.Domain.Entities.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CourseSection");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("AcademiaDigital.Domain.Entities.CourseSectionScheduleBlock", b =>
+                {
+                    b.HasOne("AcademiaDigital.Domain.Entities.CourseSectionSchedule", null)
+                        .WithMany("Blocks")
+                        .HasForeignKey("CourseSectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AcademiaDigital.Domain.Entities.Division", b =>
                 {
                     b.HasOne("AcademiaDigital.Domain.Entities.Campus", "Campus")
@@ -5331,6 +5434,11 @@ namespace AcademiaDigital.Infrastructure.Migrations
                     b.Navigation("Assignments");
 
                     b.Navigation("Enrollments");
+                });
+
+            modelBuilder.Entity("AcademiaDigital.Domain.Entities.CourseSectionSchedule", b =>
+                {
+                    b.Navigation("Blocks");
                 });
 
             modelBuilder.Entity("AcademiaDigital.Domain.Entities.CourseType", b =>

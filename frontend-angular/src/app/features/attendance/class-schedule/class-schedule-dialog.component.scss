@@ -1,0 +1,9 @@
+.hint { margin: 0 0 12px; color: #5b6b7d; font-size: 13px; }
+.row { display: flex; gap: 10px; padding-top: 6px; mat-form-field { flex: 1 1 0; min-width: 0; } }
+.block { align-items: flex-start; .day { flex: 1.5 1 0; } button { margin-top: 4px; } }
+.problem { margin: 10px 0 0; color: #c62828; font-size: 13px; }
+.clear { margin-right: auto; color: #c62828; }
+
+@media (max-width: 520px) {
+  .row { flex-wrap: wrap; mat-form-field, .day { flex: 1 1 42%; } }
+}

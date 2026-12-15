@@ -9,6 +9,7 @@ import {
   AttendanceService,
   AttendanceSession,
   PositionLatenessRule,
+  CourseSchedule,
   AttendanceRecordStatus,
   CreateAttendanceSessionRequest,
   parseDateOnly,
@@ -21,6 +22,7 @@ import {
   isSessionEditable, nextStatus, runSaves, setColumn
 } from '../../core/utils/attendance-editing';
 import { GradebookService, SectionStudent } from '../../core/services/gradebook.service';
+import { hhmm } from '../../core/utils/class-schedule';
 import { attendancePercentage } from '../../core/utils/attendance-math';
 import { courseDisplayName, mostFrequentId } from '../../core/utils/academic-labels';
 
@@ -53,6 +55,8 @@ export class AttendanceComponent implements OnInit {
 
   allSessions: AttendanceSession[] = [];
   latenessRule: PositionLatenessRule | null = null;
+  /** Días y horarios fijos de la materia elegida (los carga la barra «Cursada»). */
+  schedule: CourseSchedule | null = null;
   readonly latesPerAbsenceOptions = [2, 3];
   /** Nómina de la comisión: los alumnos se ven aunque todavía no haya días cargados. */
   roster: SectionStudent[] = [];
@@ -392,7 +396,9 @@ export class AttendanceComponent implements OnInit {
         courseSectionId: assignment.courseSectionId,
         assignmentStartedOn: assignment.startedOn,
         academicYear: assignment.academicYear,
-        existingFullDays: this.allSessions.filter(x => x.scope === 'FullDay').map(x => x.sessionDate.slice(0, 10))
+        existingFullDays: this.allSessions.filter(x => x.scope === 'FullDay').map(x => x.sessionDate.slice(0, 10)),
+        schedule: this.schedule,
+        existingClasses: this.allSessions.filter(x => x.startTime).map(x => `${x.sessionDate.slice(0, 10)} ${hhmm(x.startTime)}`)
       }
     });
 

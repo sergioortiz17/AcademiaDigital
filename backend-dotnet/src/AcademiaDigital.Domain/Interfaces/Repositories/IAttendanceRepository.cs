@@ -42,6 +42,12 @@ public interface IAttendanceRepository
     Task<IReadOnlyList<TeacherLatenessRule>> GetLatenessRulesAsync(IReadOnlyCollection<long> teacherIds, CancellationToken ct = default);
     /// <summary>Guarda la regla; si el docente ya tenía una que empieza ese mismo día, la reemplaza.</summary>
     Task SaveLatenessRuleAsync(TeacherLatenessRule rule, CancellationToken ct = default);
+    /// <summary>Horarios fijos; con teacherUserId, solo los de las comisiones que tiene o tuvo ese docente.</summary>
+    Task<IReadOnlyList<CourseSectionSchedule>> GetSchedulesAsync(int? academicYear, long? teacherUserId, CancellationToken ct = default);
+    Task<CourseSectionSchedule?> FindScheduleAsync(int courseSectionId, CancellationToken ct = default);
+    /// <summary>Crea el horario de la comisión o reemplaza el que tenía, con todas sus franjas.</summary>
+    Task SaveScheduleAsync(CourseSectionSchedule schedule, CancellationToken ct = default);
+    Task DeleteScheduleAsync(int courseSectionId, CancellationToken ct = default);
     Task<IReadOnlyList<AttendanceRecord>> GetStudentRecordsAsync(
         long studentId,
         int? courseId,
