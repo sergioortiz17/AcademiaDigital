@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseGradeInput } from './grades.component';
+import { parseGradeInput } from '../../core/utils/grades-import';
 
 describe('parseGradeInput', () => {
   it('accepts decimals with comma or dot', () => {

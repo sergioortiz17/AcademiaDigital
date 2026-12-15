@@ -32,3 +32,7 @@ backend-dotnet/docs/*
 !backend-dotnet/docs/API_COVERAGE_MATRIX.md
 !backend-dotnet/docs/adr/
 !backend-dotnet/docs/architecture/
+
+# Planillas exportadas de la otra plataforma: tienen DNI y notas de alumnos reales
+Calificaciones_*.xls
+Calificaciones_*.xlsx

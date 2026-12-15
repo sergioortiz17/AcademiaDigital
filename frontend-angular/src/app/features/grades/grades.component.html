@@ -60,6 +60,13 @@
           </mat-form-field>
         </div>
 
+        <div class="filter-control" *ngIf="staffView">
+          <button mat-stroked-button color="primary" type="button" (click)="openImportDialog()"
+            matTooltip="Planilla de calificaciones descargada de la otra plataforma (.xls)">
+            <mat-icon>upload_file</mat-icon> Importar planilla
+          </button>
+        </div>
+
         <div class="filter-control search-control" *ngIf="detail">
           <mat-form-field appearance="outline" class="filter-field">
             <input id="student-search" matInput aria-label="Buscar estudiante por nombre o apellido" placeholder="Nombre o apellido" [(ngModel)]="searchTerm">

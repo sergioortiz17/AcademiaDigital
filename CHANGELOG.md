@@ -4,6 +4,16 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+## [1.29.0] - 2026-12-15
+
+### Agregado
+- Calificaciones (Administración): «Importar planilla». Se sube la planilla tal como la exporta la otra plataforma (.xls), o un .xlsx o CSV con las mismas columnas. El sistema lee la materia y el ciclo del archivo, ubica la comisión (si hay varias, por los alumnos que coinciden) y muestra qué se va a cargar antes de guardar. Crea la planilla si no existe, o le agrega las instancias que falten.
+- Importar planilla: avisa qué alumnos del archivo no están inscriptos en la comisión, qué notas ya cargadas se reemplazan y cuáles no se cargan (por ejemplo, un recuperatorio de quien no desaprobó ninguna instancia). Subir dos veces el mismo archivo no repite notas.
+- Importar planilla: al terminar, lista a los alumnos cuya condición en el archivo (Promocionado, Regular o Libre) difiere de la calculada, y Administración puede asignar la del archivo con un botón.
+
+### Corregido
+- Importar Excel (dentro de una planilla): si el DNI del archivo es distinto, ya no se reconoce al alumno solo por tener el mismo nombre.
+
 ## [1.28.0] - 2026-12-15
 
 ### Agregado

@@ -18,7 +18,10 @@ import { EvaluationSetupDialogComponent, EvaluationSetupDialogData, defaultGrade
 import { CreateGradebookEvaluationInput, GradebookEvaluationLayoutInput } from '../../core/services/gradebook.service';
 import { courseDisplayName, mostFrequentId, periodLabel } from '../../core/utils/academic-labels';
 import { downloadExcel, normalizeHeader } from '../../core/utils/excel';
-import { GradeImportError, mapGradeImport, readSpreadsheet } from '../../core/utils/grades-import';
+import { GradeImportError, mapGradeImport, parseGradeInput, readSpreadsheet } from '../../core/utils/grades-import';
+import {
+  ImportGradebookDialogComponent, ImportGradebookDialogData, ImportGradebookDialogResult
+} from './import-gradebook-dialog/import-gradebook-dialog.component';
 import { GradebookActionDialogComponent } from './gradebook-action-dialog.component';
 import {
   ConditionOverrideDialogComponent, ConditionOverrideDialogData, ConditionOverrideDialogResult
@@ -36,21 +39,6 @@ interface EditableGrade {
 
 /** Opciones del desplegable de notas: A (ausente) y los enteros de 1 a 10. */
 export const GRADE_OPTIONS = ['A', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
-
-/**
- * Interpreta lo que escribe el docente en una celda: vacío, "A" (ausente) o un número con coma
- * o punto decimal dentro del rango de la instancia.
- */
-export function parseGradeInput(text: string, maximumScore: number):
-  { kind: 'empty' } | { kind: 'absent' } | { kind: 'score'; score: number } | { kind: 'invalid'; reason: string } {
-  const value = (text ?? '').trim();
-  if (!value) return { kind: 'empty' };
-  if (/^a(usente)?$/i.test(value)) return { kind: 'absent' };
-  if (!/^\d+([.,]\d{1,2})?$/.test(value)) return { kind: 'invalid', reason: 'Use un número (por ejemplo 7 o 7,5) o A para ausente.' };
-  const score = Number(value.replace(',', '.'));
-  if (score < 0 || score > maximumScore) return { kind: 'invalid', reason: `La nota debe estar entre 0 y ${maximumScore}.` };
-  return { kind: 'score', score };
-}
 
 interface EditableRow extends GradebookStudent {
   editableGrades: Record<number, EditableGrade>;
@@ -343,12 +331,52 @@ export class GradesComponent implements OnInit {
     if (!this.staffAutoSelectPending || !this.staffView || this.selectedCareerId == null) return;
     if (!this.staffSectionsLoaded || !this.staffDivisionsLoaded || this.studyPlanCourses.length === 0) return;
     this.staffAutoSelectPending = false;
+    if (this.importedSection) {
+      this.openImportedSection(this.importedSection);
+      return;
+    }
     const currentYear = new Date(Date.now() - 3 * 3600 * 1000).getUTCFullYear(); // ciclo según UTC-3
     const pick = pickStaffDefaults(this.careerDivisions, this.studyPlanCourses, this.assignments, currentYear);
     if (!pick) return;
     this.selectedCareerYear = pick.careerYear;
     this.selectedDivisionId = pick.divisionId;
     this.selectedCourseKey = pick.courseKey;
+    if (this.selectedProfessorCourse) this.onCourseChange();
+  }
+
+  /** Comisión recién importada, que se abre cuando termina de cargar su carrera. */
+  private importedSection: TeachingPosition | null = null;
+
+  /** Sube la planilla exportada de la otra plataforma: ubica la materia sola y carga las notas. */
+  openImportDialog(): void {
+    const data: ImportGradebookDialogData = {
+      careers: this.careers, canSetCondition: this.isAdmin,
+      readError: (error, fallback) => this.readErrorMessage(error, fallback)
+    };
+    this.dialog.open<ImportGradebookDialogComponent, ImportGradebookDialogData, ImportGradebookDialogResult | null>(
+      ImportGradebookDialogComponent, { width: '720px', maxWidth: '95vw', disableClose: true, data }
+    ).afterClosed().pipe(observeOn(asyncScheduler)).subscribe(result => {
+      if (!result) return;
+      const section = result.section;
+      if (section.careerId != null && section.careerId !== this.selectedCareerId) {
+        this.importedSection = section;
+        this.staffAutoSelectPending = true;
+        this.staffDivisionsLoaded = false;
+        this.selectedCareerId = section.careerId;
+        this.onCareerChange();
+      } else {
+        this.openImportedSection(section);
+      }
+      this.cdr.detectChanges();
+    });
+  }
+
+  private openImportedSection(section: TeachingPosition): void {
+    this.importedSection = null;
+    const planned = this.studyPlanCourses.find(c => c.courseId === section.courseId);
+    this.selectedCareerYear = planned?.yearNumber ?? section.yearNumber ?? null;
+    this.selectedDivisionId = section.divisionId;
+    this.selectedCourseKey = `section-${section.id}`;
     if (this.selectedProfessorCourse) this.onCourseChange();
   }
 
