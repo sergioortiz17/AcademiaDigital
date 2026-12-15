@@ -183,14 +183,23 @@ $dark-theme: mat.m2-define-dark-theme((
 
 @include mat.all-component-themes($theme);
 
-// Ayudas y errores debajo de los campos: el tema no define su tamaño y heredaban 16 px (el del
-// texto normal), así que una ayuda larga ocupaba varios renglones y se encimaba con el campo de
-// abajo. Se usa el tamaño estándar de Material (12 px).
+// Ayudas y errores: tipografía estándar y altura adaptable (configurada en AppModule).
 html {
   --mat-form-field-subscript-text-size: 12px;
   --mat-form-field-subscript-text-line-height: 16px;
   --mat-form-field-subscript-text-tracking: 0.025em;
   --mat-form-field-subscript-text-weight: 400;
+}
+
+// Conserva la separación entre campos sin limitar las ayudas y errores a una sola línea.
+.mat-mdc-form-field-subscript-wrapper {
+  min-height: 20px;
+}
+
+.mat-mdc-form-field-hint,
+.mat-mdc-form-field-error {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 // Carga de Material Icons

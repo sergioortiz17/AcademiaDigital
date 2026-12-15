@@ -83,7 +83,6 @@
 .filter-field { width: 100%; margin-top: 5px; }
 .search-control { grid-column: span 2; padding-top: 25px; width: 350px;}
 
-.filter-field ::ng-deep .mat-mdc-form-field-subscript-wrapper { display: none; }
 .filter-field ::ng-deep .mat-mdc-text-field-wrapper { min-height: 30px; background: #f1f3f5; }
 .filter-field ::ng-deep .mat-mdc-form-field-infix { min-height: 30px; padding-top: 6px; padding-bottom: 6px; }
 .filter-field ::ng-deep .mat-mdc-form-field-flex { align-items: center; }

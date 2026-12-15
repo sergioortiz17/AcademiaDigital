@@ -25,6 +25,7 @@ import { environment } from '../environments/environment';
 import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
 import { MAT_DATE_LOCALE } from '@angular/material/core';
+import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 
 registerLocaleData(localeEs);
 
@@ -58,6 +59,7 @@ registerLocaleData(localeEs);
     provideBrowserGlobalErrorListeners(),
     provideUiTour(),
     { provide: MAT_DATE_LOCALE, useValue: 'es-AR' },
+    { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { subscriptSizing: 'dynamic' } },
     ...provideTranslateHttpLoader({ prefix: './assets/i18n/', suffix: '.json' })
   ],
   bootstrap: [App]
