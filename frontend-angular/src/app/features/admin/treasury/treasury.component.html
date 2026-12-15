@@ -22,7 +22,7 @@
               @for (s of results(); track s.id) {
                 <a mat-list-item (click)="selectStudent(s)">
                   <span matListItemTitle>{{ s.fullName }}</span>
-                  <span matListItemLine>DNI {{ s.dni || '—' }} · Legajo {{ s.legajoNumber }} · {{ s.careerName }}</span>
+                  <span matListItemLine>DNI {{ s.dni || '—' }} · {{ s.careerName }}</span>
                 </a>
               }
             </mat-nav-list>
@@ -36,7 +36,7 @@
             <div class="student-head">
               <div>
                 <h2>{{ student()!.fullName }}</h2>
-                <p>DNI {{ student()!.dni || '—' }} · Legajo {{ student()!.legajoNumber }} · {{ student()!.careerName }}</p>
+                <p>DNI {{ student()!.dni || '—' }} · {{ student()!.careerName }}</p>
               </div>
               <button mat-stroked-button (click)="clearStudent()"><mat-icon>swap_horiz</mat-icon> Cambiar de alumno</button>
             </div>

@@ -52,7 +52,7 @@
   <section class="students" *ngIf="selectedCareerId">
     <div class="sca-toolbar">
       <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
-        <mat-label>Buscar por nombre, legajo o DNI</mat-label>
+        <mat-label>Buscar por nombre o DNI</mat-label>
         <input matInput [(ngModel)]="search" />
         <mat-icon matSuffix>search</mat-icon>
       </mat-form-field>
@@ -75,7 +75,7 @@
                       [attr.aria-label]="'Seleccionar ' + s.fullName"></mat-checkbox>
         <div class="student-info" (click)="toggle(s, !selected.has(s.id))">
           <span class="name">{{ s.fullName }}</span>
-          <span class="meta">Legajo {{ s.legajoNumber }}<ng-container *ngIf="s.dni"> · DNI {{ s.dni }}</ng-container></span>
+          <span class="meta" *ngIf="s.dni">DNI {{ s.dni }}</span>
         </div>
         <span class="division-chip" [class.division-chip--same]="s.divisionId === selectedDivisionId"
               [class.division-chip--none]="!s.divisionId">

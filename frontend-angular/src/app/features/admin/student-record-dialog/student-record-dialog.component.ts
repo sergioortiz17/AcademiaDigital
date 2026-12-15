@@ -73,7 +73,6 @@ export class StudentRecordDialogComponent implements OnInit {
 
   save(): void {
     if (!this.form || this.isSaving) return;
-    if (!this.form.legajoNumber?.trim()) { this.errorMsg = 'El legajo es obligatorio.'; return; }
     this.isSaving = true;
     this.errorMsg = '';
     this.successMsg = '';

@@ -30,7 +30,7 @@
     <ng-container *ngIf="graduateCareerId != null">
       <div class="row">
         <mat-form-field appearance="outline" class="grow">
-          <mat-label>Buscar por nombre, legajo o DNI</mat-label>
+          <mat-label>Buscar por nombre o DNI</mat-label>
           <input matInput [(ngModel)]="search">
           <mat-icon matSuffix>search</mat-icon>
         </mat-form-field>
@@ -43,7 +43,7 @@
         </mat-checkbox>
         <div class="item" *ngFor="let s of visibleStudents">
           <mat-checkbox [checked]="selected.has(s.id)" (change)="toggle(s.id, $event.checked)">
-            {{ s.fullName }} <small>· Legajo {{ s.legajoNumber }}{{ s.divisionName ? ' · ' + s.divisionName : '' }}</small>
+            {{ s.fullName }} <small>{{ s.divisionName ? '· ' + s.divisionName : '' }}</small>
           </mat-checkbox>
         </div>
         <p class="empty" *ngIf="visibleStudents.length === 0">No hay alumnos para mostrar.</p>
@@ -91,11 +91,10 @@
       <p class="courses">Materias: {{ r.courses.join(', ') }}.</p>
       <!-- Detalle por alumno: quiénes fueron y qué pasó con cada materia. -->
       <table class="enroll-detail" *ngIf="r.details?.length">
-        <thead><tr><th>Alumno</th><th>Legajo</th><th>Inscripciones nuevas</th><th>Ya inscripto</th><th>Pasadas a este curso</th></tr></thead>
+        <thead><tr><th>Alumno</th><th>Inscripciones nuevas</th><th>Ya inscripto</th><th>Pasadas a este curso</th></tr></thead>
         <tbody>
           <tr *ngFor="let d of r.details">
             <td>{{ d.fullName }}</td>
-            <td>{{ d.legajo || '—' }}</td>
             <td>{{ d.created.length ? d.created.join(', ') : '—' }}</td>
             <td>{{ d.alreadyEnrolled.length ? d.alreadyEnrolled.join(', ') : '—' }}</td>
             <td>{{ d.moved.length ? d.moved.join(', ') : '—' }}</td>

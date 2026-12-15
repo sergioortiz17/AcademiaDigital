@@ -11,7 +11,6 @@ import { downloadExcel, ExcelColumn } from '../../../core/utils/excel';
 import { isoDateMemo, toIsoDate } from '../../../core/dates/ar-date-adapter';
 
 const COLUMNS: ExcelColumn<StudentReportRow>[] = [
-  { header: 'Legajo', value: r => r.legajoNumber, width: 12 },
   { header: 'Apellido', value: r => r.lastName, width: 20 },
   { header: 'Nombre', value: r => r.firstName, width: 20 },
   { header: 'Tipo doc.', value: r => r.documentType, width: 8 },

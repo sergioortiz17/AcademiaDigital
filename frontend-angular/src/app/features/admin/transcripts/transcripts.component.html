@@ -15,11 +15,11 @@
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Buscar alumno</mat-label>
-        <input matInput [(ngModel)]="search" [disabled]="!careerId" [placeholder]="careerId ? 'Nombre, legajo o DNI' : 'Elija una carrera para buscar alumnos'">
+        <input matInput [(ngModel)]="search" [disabled]="!careerId" [placeholder]="careerId ? 'Nombre o DNI' : 'Elija una carrera para buscar alumnos'">
       </mat-form-field>
       <button type="button" class="student" *ngFor="let s of visibleStudents"
         [class.active]="transcript?.student?.studentId === s.id" (click)="open(s)">
-        {{ s.fullName }} <small>{{ s.legajoNumber }}</small>
+        {{ s.fullName }}
       </button>
     </mat-card>
 
@@ -28,7 +28,7 @@
       <div class="head">
         <div>
           <h2>{{ t.student.lastName }}, {{ t.student.firstName }}</h2>
-          <p>DNI {{ t.student.dni || '—' }} · CUIL {{ t.student.cuil || '—' }} · Legajo {{ t.student.legajoNumber }} · {{ t.student.status }}</p>
+          <p>DNI {{ t.student.dni || '—' }} · CUIL {{ t.student.cuil || '—' }} · {{ t.student.status }}</p>
           <p>{{ t.student.careerName }} · {{ t.student.studyPlanName || 'Sin plan' }} · Ingreso {{ t.student.admissionYear || '—' }}{{ t.student.graduatedOn ? ' · Egreso ' + (t.student.graduatedOn | date:'dd/MM/yyyy') : '' }}</p>
         </div>
         <div class="registry">

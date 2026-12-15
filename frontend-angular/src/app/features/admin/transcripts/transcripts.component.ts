@@ -138,7 +138,7 @@ export class TranscriptsComponent implements OnInit {
         <div><b>Teléfono:</b> ${esc(s.phone)}</div>
         <div><b>Domicilio:</b> ${esc([s.addressLine, s.city, s.province].filter(Boolean).join(', '))}</div>
         <div><b>Carrera:</b> ${esc(s.careerName)}</div><div><b>Plan:</b> ${esc(s.studyPlanName)}</div>
-        <div><b>Legajo:</b> ${esc(s.legajoNumber)}</div><div><b>Libro matriz:</b> ${esc(this.registryBook)}</div>
+        <div><b>Libro matriz:</b> ${esc(this.registryBook)}</div>
         <div><b>Folio:</b> ${esc(this.registryFolio)}</div><div><b>Ingreso:</b> ${s.admissionYear ?? ''}</div>
         <div><b>Estado:</b> ${esc(s.status)}</div><div><b>Egreso:</b> ${date(s.graduatedOn)}</div>
       </div>

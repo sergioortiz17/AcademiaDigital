@@ -4,6 +4,11 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+## [1.26.0] - 2026-12-15
+
+### Cambiado
+- Legajo del alumno oculto en todo el sistema: ya no se muestra en el flujo de trabajo, Alumnos (condición), Comisiones, Asignar curso, Acciones masivas, Documentos, Tesorería, Analíticos (pantalla e impresión), detalle del alumno en Asistencias y Calificaciones, ficha del alumno ni en los Excel de reportes y asistencia. El dato se sigue generando y guardando; la ficha y los detalles del alumno ya no permiten editarlo. El legajo docente no cambia.
+
 ## [1.25.0] - 2026-12-15
 
 ### Cambiado

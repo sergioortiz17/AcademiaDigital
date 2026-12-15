@@ -10,7 +10,7 @@
       </mat-select>
     </mat-form-field>
     <mat-form-field appearance="outline" class="search">
-      <mat-label>Buscar por nombre, legajo o DNI</mat-label>
+      <mat-label>Buscar por nombre o DNI</mat-label>
       <input matInput [(ngModel)]="searchTerm">
       <mat-icon matSuffix>search</mat-icon>
     </mat-form-field>
@@ -24,7 +24,6 @@
       <thead>
         <tr>
           <th>Alumno</th>
-          <th>Legajo</th>
           <th>Documento</th>
           <th>Enviado</th>
           <th>Estado</th>
@@ -35,7 +34,6 @@
         <ng-container *ngFor="let item of filteredItems">
         <tr>
           <td>{{ item.studentName }}<small *ngIf="item.dni"> · DNI {{ item.dni }}</small></td>
-          <td>{{ item.legajoNumber || '—' }}</td>
           <td>
             <button mat-button type="button" (click)="download(item)" matTooltip="Descargar archivo">
               <mat-icon>description</mat-icon> {{ item.document.requirementName }}
@@ -62,7 +60,7 @@
           </td>
         </tr>
         <tr *ngIf="openHistoryId === item.document.id" class="history-row">
-          <td colspan="6">
+          <td colspan="5">
             <span *ngIf="!history[item.document.id]">Cargando…</span>
             <span *ngIf="history[item.document.id]?.length === 0">Sin cambios registrados todavía.</span>
             <ul *ngIf="history[item.document.id]?.length">

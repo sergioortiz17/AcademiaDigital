@@ -117,7 +117,7 @@
             <p class="muted" *ngIf="subjectStudentsError()">{{ subjectStudentsError() }}</p>
             <p class="muted" *ngIf="!subjectStudents() && !subjectStudentsError()">Cargando alumnos…</p>
             <ul class="panel-list" *ngIf="subjectStudents() as students">
-              <li *ngFor="let st of students"><span>{{ st.studentName }}</span><b>{{ st.legajoNumber }}</b></li>
+              <li *ngFor="let st of students"><span>{{ st.studentName }}</span></li>
               <li *ngIf="!students.length" class="muted">La materia no tiene alumnos inscriptos.</li>
             </ul>
           </ng-container>

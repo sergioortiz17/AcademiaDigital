@@ -411,19 +411,10 @@ private loadStudentDetails(user: UserSummary, studentId: number): void {
 }
 
 private openUserDetailsDialog(user: UserSummary, data: UserDetailsDialogData): void {
-    const dialogRef = this.dialog.open(UserDetailsDialogComponent, {
+    this.dialog.open(UserDetailsDialogComponent, {
       width: '600px',
       panelClass: 'user-dialog-panel',
       data
-    });
-    dialogRef.afterClosed().subscribe(saved => {
-      if (!saved) return;
-      this.successMsg = `Legajo de ${user.username} actualizado.`;
-      this.cdr.detectChanges();
-      setTimeout(() => {
-        this.successMsg = '';
-        this.cdr.detectChanges();
-      }, 3000);
     });
 }
 
