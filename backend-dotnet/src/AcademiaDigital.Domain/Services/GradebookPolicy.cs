@@ -174,6 +174,25 @@ public sealed class GradebookPolicy
             throw new InvalidOperationException("Revise las fechas de la planilla: " + string.Join(" ", problems));
     }
 
+    /// <summary>
+    /// Fecha de hoy en la institución (Argentina, UTC-3 sin horario de verano): con la fecha UTC,
+    /// después de las 21 h ya sería "mañana" y se rechazaría una instancia de hoy.
+    /// </summary>
+    public static DateOnly InstitutionToday(DateTimeOffset utcNow) =>
+        DateOnly.FromDateTime(utcNow.ToOffset(TimeSpan.FromHours(-3)).DateTime);
+
+    /// <summary>
+    /// Una fecha nueva o cambiada de una instancia (parcial, recuperatorio, IEFI) no puede ser anterior a hoy.
+    /// La fecha que ya estaba guardada se acepta tal cual, para poder seguir editando la planilla
+    /// después de tomada la evaluación.
+    /// </summary>
+    public static void EnsureDateNotInPast(string evaluationName, DateOnly? storedDate, DateOnly? requestedDate, DateOnly today)
+    {
+        if (requestedDate is not { } date || date == storedDate || date >= today) return;
+        throw new ArgumentException(
+            $"La fecha de «{evaluationName}» ({Format(date)}) no puede ser anterior a hoy ({Format(today)}).");
+    }
+
     private static bool IsIefi(GradebookEvaluation evaluation) =>
         evaluation.Name.Contains("IEFI", StringComparison.OrdinalIgnoreCase);
 

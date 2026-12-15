@@ -73,4 +73,22 @@ public sealed class GradebookDatesAndRecoveryTests
         Assert.Equal(100m, book.Evaluations.Where(e => !e.IsRecovery).Sum(e => e.WeightPercentage));
         Assert.Equal(0m, book.Evaluations.Single(e => e.IsRecovery).WeightPercentage);
     }
+
+    [Fact]
+    public void Institution_today_uses_argentina_time_not_utc()
+    {
+        Assert.Equal(new DateOnly(2027, 6, 1), GradebookPolicy.InstitutionToday(new DateTimeOffset(2027, 6, 2, 1, 0, 0, TimeSpan.Zero)));
+        Assert.Equal(new DateOnly(2027, 6, 2), GradebookPolicy.InstitutionToday(new DateTimeOffset(2027, 6, 2, 3, 0, 0, TimeSpan.Zero)));
+    }
+
+    [Fact]
+    public void A_new_or_changed_date_cannot_be_before_today()
+    {
+        var today = new DateOnly(2027, 6, 1);
+        Assert.Throws<ArgumentException>(() => GradebookPolicy.EnsureDateNotInPast("Recuperatorio", null, new DateOnly(2027, 5, 31), today));
+        Assert.Throws<ArgumentException>(() => GradebookPolicy.EnsureDateNotInPast("Parcial", new DateOnly(2027, 5, 1), new DateOnly(2027, 5, 2), today));
+        GradebookPolicy.EnsureDateNotInPast("Parcial", new DateOnly(2027, 5, 1), new DateOnly(2027, 5, 1), today);
+        GradebookPolicy.EnsureDateNotInPast("Parcial", null, today, today);
+        GradebookPolicy.EnsureDateNotInPast("Parcial", null, null, today);
+    }
 }

@@ -84,11 +84,12 @@ public sealed class GradebookHandlersTests
         repository.FindForUpdateAsync(10, Arg.Any<CancellationToken>()).Returns(gradebook);
         repository.FindAsync(10, Arg.Any<CancellationToken>()).Returns(gradebook);
         repository.GetRosterAsync(gradebook, Arg.Any<CancellationToken>()).Returns([Roster()]);
-        var handler = new UpdateGradebookEvaluationsCommandHandler(repository, new GradebookPolicy(), new ImmediateUnitOfWork());
+        var handler = new UpdateGradebookEvaluationsCommandHandler(
+            repository, new GradebookPolicy(), new ImmediateUnitOfWork(), new FixedTimeProvider(Now));
 
         await handler.Handle(new UpdateGradebookEvaluationsCommand(10,
             [
-                new(101, "Proyecto", 10m, false, new DateOnly(2027, 5, 2)),
+                new(101, "Proyecto", 10m, false, new DateOnly(2027, 6, 2)),
                 new(100, "Parcial", 10m, false, null),
                 new(null, "Recuperatorio", 10m, true, null)
             ], 99, true), TestContext.Current.CancellationToken);
@@ -96,7 +97,37 @@ public sealed class GradebookHandlersTests
         var ordered = gradebook.Evaluations.OrderBy(item => item.DisplayOrder).ToArray();
         Assert.Equal(["Proyecto", "Parcial", "Recuperatorio"], ordered.Select(item => item.Name));
         Assert.Equal([50m, 50m, 0m], ordered.Select(item => item.WeightPercentage));
-        Assert.Equal(new DateOnly(2027, 5, 2), ordered[0].EvaluationDate);
+        Assert.Equal(new DateOnly(2027, 6, 2), ordered[0].EvaluationDate);
+    }
+
+    [Fact]
+    public async Task Editing_the_layout_rejects_a_new_date_before_today_but_keeps_a_stored_one()
+    {
+        var repository = Substitute.For<IGradebookRepository>();
+        var gradebook = Gradebook();
+        gradebook.Evaluations.Single(item => item.Id == 100).EvaluationDate = new DateOnly(2027, 5, 10);
+        repository.FindForUpdateAsync(10, Arg.Any<CancellationToken>()).Returns(gradebook);
+        repository.FindAsync(10, Arg.Any<CancellationToken>()).Returns(gradebook);
+        repository.GetRosterAsync(gradebook, Arg.Any<CancellationToken>()).Returns([Roster()]);
+        var handler = new UpdateGradebookEvaluationsCommandHandler(
+            repository, new GradebookPolicy(), new ImmediateUnitOfWork(), new FixedTimeProvider(Now));
+
+        var error = await Assert.ThrowsAsync<ArgumentException>(() => handler.Handle(
+            new UpdateGradebookEvaluationsCommand(10,
+            [
+                new(100, "Parcial", 10m, false, new DateOnly(2027, 5, 10)),
+                new(101, "Proyecto", 10m, false, null),
+                new(null, "Recuperatorio", 10m, true, new DateOnly(2027, 5, 31))
+            ], 99, true), TestContext.Current.CancellationToken));
+        Assert.Contains("Recuperatorio", error.Message);
+
+        await handler.Handle(new UpdateGradebookEvaluationsCommand(10,
+            [
+                new(100, "Parcial", 10m, false, new DateOnly(2027, 5, 10)),
+                new(101, "Proyecto", 10m, false, null),
+                new(null, "Recuperatorio", 10m, true, new DateOnly(2027, 6, 1))
+            ], 99, true), TestContext.Current.CancellationToken);
+        Assert.Equal(new DateOnly(2027, 5, 10), gradebook.Evaluations.Single(item => item.Id == 100).EvaluationDate);
     }
 
     [Fact]
@@ -324,13 +355,62 @@ public sealed class GradebookHandlersTests
         Assert.Contains("2015", error.Message);
     }
 
-    private static GradeEntryRevision Revision(GradebookEvaluation evaluation, Enrollment enrollment, decimal score)
+    [Fact]
+    public async Task Student_sees_saved_grades_of_an_unpublished_gradebook_without_a_condition_while_pending()
+    {
+        var gradebook = Gradebook();
+        gradebook.GradeRevisions = [Revision(gradebook.Evaluations.ElementAt(0), Enrollment(), 9m, studentId: 40)];
+
+        var mine = await LoadMyGrades(gradebook);
+
+        Assert.Equal(GradebookStatus.Draft, mine.Status);
+        Assert.Null(mine.PublishedAt);
+        Assert.Equal(9m, mine.Grades.Single(item => item.EvaluationId == 100).Score);
+        Assert.Null(mine.Grades.Single(item => item.EvaluationId == 101).Score);
+        // Falta una instancia: está pendiente, no «Libre».
+        Assert.Null(mine.ResultStatus);
+        Assert.Null(mine.Average);
+    }
+
+    [Fact]
+    public async Task Student_sees_the_assigned_condition_even_without_grades()
+    {
+        var gradebook = Gradebook();
+        var enrollment = Enrollment();
+        enrollment.StudentId = 40;
+        gradebook.ConditionOverrides =
+        [
+            new GradebookConditionOverride
+            {
+                EnrollmentId = enrollment.Id, Enrollment = enrollment,
+                Status = EnrollmentStatus.Regularized, Reason = "Equivalencia", IsCurrent = true
+            }
+        ];
+
+        var mine = await LoadMyGrades(gradebook);
+
+        Assert.Equal("Regularized", mine.ResultStatus);
+    }
+
+    private static async Task<StudentGradebookDto> LoadMyGrades(Gradebook gradebook)
+    {
+        var students = Substitute.For<IStudentRepository>();
+        students.FindByUserIdAsync(7, Arg.Any<CancellationToken>()).Returns(new Student { Id = 40 });
+        var repository = Substitute.For<IGradebookRepository>();
+        repository.GetForStudentAsync(40, null, Arg.Any<CancellationToken>()).Returns([gradebook]);
+        var handler = new GetMyGradesQueryHandler(students, repository, new GradebookPolicy());
+
+        return Assert.Single(await handler.Handle(new GetMyGradesQuery(7, null), TestContext.Current.CancellationToken));
+    }
+
+    private static GradeEntryRevision Revision(GradebookEvaluation evaluation, Enrollment enrollment, decimal score, long studentId = 0)
         => new()
         {
             EvaluationId = evaluation.Id,
             Evaluation = evaluation,
             EnrollmentId = enrollment.Id,
             Enrollment = enrollment,
+            StudentId = studentId,
             IsCurrent = true,
             Score = score
         };

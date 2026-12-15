@@ -587,12 +587,12 @@ export const publishedGradebookSchema = z.object({
   courseName: z.string().min(1),
   academicYear: z.number().int(),
   semester: z.number().int(),
-  status: z.enum(['Published', 'Closed']),
+  status: z.enum(['Draft', 'Submitted', 'Approved', 'Published', 'Closed']),
   evaluations: z.array(gradebookEvaluationSchema),
   grades: z.array(gradeEntrySchema),
-  average: z.number(),
-  resultStatus: z.enum(['Enrolled', 'Regularized', 'Approved', 'Promoted', 'Failed', 'Withdrawn']),
-  publishedAt: z.string().datetime({ local: true })
+  average: z.number().nullable(),
+  resultStatus: z.enum(['Enrolled', 'Regularized', 'Approved', 'Promoted', 'Failed', 'Withdrawn']).nullable(),
+  publishedAt: z.string().datetime({ local: true }).nullable()
 });
 
 export const examGradeSchema = z.object({

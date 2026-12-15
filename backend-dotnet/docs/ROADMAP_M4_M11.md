@@ -294,7 +294,7 @@ Cierre funcional M7:
 - `Gradebook` es único e idempotente por oferta académica y contiene evaluaciones configurables cuyos pesos deben sumar exactamente 100%.
 - `GradeEntryRevision` conserva todas las versiones de cada nota; un índice filtrado garantiza una sola revisión vigente por evaluación e inscripción.
 - El flujo docente–Secretaría implementa `Draft`, `Submitted`, `Approved`, `Published` y `Closed`; sólo Admin aprueba, publica, cierra o reabre con motivo auditado.
-- La carga queda limitada al roster y al cargo vigente. El alumno consulta únicamente sus notas publicadas mediante `/gradebooks/me`.
+- La carga queda limitada al roster y al cargo vigente. El alumno consulta únicamente sus propias notas mediante `/gradebooks/me`, apenas se guardan.
 - El cierre calcula el promedio ponderado a dos decimales y actualiza atómicamente `Enrollment.FinalGrade` y `Enrollment.Status` según `CourseApprovalRule`.
 - `ExamTable` conserva fecha, llamado, sede y tribunal con exactamente un presidente y al menos un vocal; sólo integrantes del tribunal cargan resultados.
 - La inscripción a mesa es propia o administrativa, requiere cursada regularizada y numera automáticamente el intento por inscripción académica.

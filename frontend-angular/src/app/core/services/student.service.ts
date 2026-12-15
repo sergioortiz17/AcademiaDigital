@@ -132,6 +132,8 @@ export interface StudentCourseProgress {
   enrollmentStatus: string | null;
   finalGrade: number | null;
   academicYear: number | null;
+  /** Cuatrimestre en que cursa; puede diferir del que figura en el plan (semester). */
+  enrollmentSemester?: number | null;
 }
 
 export interface StudentAcademicProgress {

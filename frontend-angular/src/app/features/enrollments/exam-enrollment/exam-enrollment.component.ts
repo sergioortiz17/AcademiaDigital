@@ -1,5 +1,7 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { MatExpansionModule } from '@angular/material/expansion';
+import { MatIconModule } from '@angular/material/icon';
 import { Subject, catchError, concatMap, firstValueFrom, forkJoin, from, map, of, takeUntil, timeout, toArray } from 'rxjs';
 import Swal from 'sweetalert2';
 import { ExamTableService, StudentExamTable } from '../../../core/services/exam-table.service';
@@ -17,7 +19,7 @@ import { StudyPlanDiagramComponent } from '../../../shared/study-plan-diagram/st
 @Component({
   selector: 'app-exam-enrollment',
   standalone: true,
-  imports: [CommonModule, TourAnchorMatMenuDirective, StudyPlanDiagramComponent],
+  imports: [CommonModule, TourAnchorMatMenuDirective, StudyPlanDiagramComponent, MatExpansionModule, MatIconModule],
   templateUrl: './exam-enrollment.component.html',
   styleUrl: './exam-enrollment.component.scss'
 })

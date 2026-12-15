@@ -100,4 +100,6 @@ public sealed class StudentCourseProgressDto
     public string? EnrollmentStatus { get; set; }
     public decimal? FinalGrade { get; set; }
     public int? AcademicYear { get; set; }
+    // Cuatrimestre en que cursa; puede diferir del que figura en el plan (Semester).
+    public int? EnrollmentSemester { get; set; }
 }

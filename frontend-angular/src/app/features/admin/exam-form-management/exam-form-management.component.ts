@@ -1,5 +1,7 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { MatExpansionModule } from '@angular/material/expansion';
+import { MatIconModule } from '@angular/material/icon';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom, Subject as DestroySubject, takeUntil, timeout } from 'rxjs';
 import { Career, CareerService } from '../../../core/services/career.service';
@@ -9,7 +11,7 @@ export interface FormRow { courseId: number; name: string; year: number; regular
 import { StudyPlanDiagramComponent } from '../../../shared/study-plan-diagram/study-plan-diagram.component';
 
 @Component({
-  selector: 'app-exam-form-management', standalone: true, imports: [CommonModule, FormsModule, StudyPlanDiagramComponent],
+  selector: 'app-exam-form-management', standalone: true, imports: [CommonModule, FormsModule, StudyPlanDiagramComponent, MatExpansionModule, MatIconModule],
   templateUrl: './exam-form-management.component.html', styleUrl: './exam-form-management.component.scss'
 })
 export class ExamFormManagementComponent implements OnInit, OnDestroy {

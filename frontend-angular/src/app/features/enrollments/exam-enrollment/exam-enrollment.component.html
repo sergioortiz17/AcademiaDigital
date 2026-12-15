@@ -15,7 +15,15 @@
       <div class="exam-panel plan-panel">
         <p class="intro">Complete el formulario para inscribirse en una mesa de examen de<br>
           {{ progress?.careerName || 'su carrera' }}.</p>
-        <app-study-plan-diagram *ngIf="progress" [careerId]="progress.careerId" [studyPlanId]="progress.studyPlanId"></app-study-plan-diagram>
+        <mat-expansion-panel class="plan-image-panel">
+          <mat-expansion-panel-header>
+            <mat-panel-title>
+              <mat-icon>menu_book</mat-icon>
+              Ver plan de estudio
+            </mat-panel-title>
+          </mat-expansion-panel-header>
+          <app-study-plan-diagram *ngIf="progress" [careerId]="progress.careerId" [studyPlanId]="progress.studyPlanId"></app-study-plan-diagram>
+        </mat-expansion-panel>
       </div>
     </section>
 

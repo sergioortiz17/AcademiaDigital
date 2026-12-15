@@ -130,6 +130,10 @@ export class ExamScheduleComponent implements OnInit {
     if (!exam.date) return 'Falta la fecha.';
     // El campo nativo deja escribir años de más de 4 cifras: solo se acepta AAAA-MM-DD.
     if (!/^\d{4}-\d{2}-\d{2}$/.test(exam.date)) return 'La fecha no es válida.';
+    // Escrita a mano en el campo nativo se puede saltear el mínimo del calendario.
+    if (exam.date < (toIsoDate(this.today) ?? '')) return 'La fecha no puede ser anterior a hoy.';
+    const deadline = this.localDateTime(exam.date, this.examTime).getTime() - this.deadlineDays * 86_400_000;
+    if (deadline <= Date.now()) return `La inscripción cerraría antes de ahora: elija una fecha posterior o menos días de cierre.`;
     if (exam.presidentId == null) return 'Falta el presidente del tribunal.';
     const vocals = exam.vocalIds.filter(id => id !== exam.presidentId);
     if (vocals.length === 0) return 'Falta al menos un vocal.';
