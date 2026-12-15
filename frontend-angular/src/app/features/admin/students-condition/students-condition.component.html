@@ -12,11 +12,21 @@
       <div class="toolbar">
         <mat-form-field appearance="outline" class="filter-field">
           <mat-label>Materia</mat-label>
-          <mat-select [(ngModel)]="selectedKey" (selectionChange)="onGradebookChange()">
-            <mat-option *ngFor="let o of subjectOptions" [value]="o.key">
-              {{ o.label }}<span *ngIf="o.gradebookId == null" class="no-gradebook"> · sin planilla</span>
+          <mat-select [(ngModel)]="selectedCourseId" (selectionChange)="onSubjectChange()">
+            <mat-optgroup *ngFor="let g of subjectGroups" [label]="g.label">
+              <mat-option *ngFor="let m of g.subjects" [value]="m.courseId">{{ m.name }}</mat-option>
+            </mat-optgroup>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="course-field">
+          <mat-label>Curso</mat-label>
+          <mat-select [(ngModel)]="selectedKey" (selectionChange)="onGradebookChange()" [disabled]="selectedCourseId == null">
+            <mat-option *ngFor="let o of courseOptions" [value]="o.key">
+              {{ courseLabel(o) }}<span *ngIf="o.gradebookId == null" class="no-gradebook"> · sin planilla</span>
             </mat-option>
           </mat-select>
+          <mat-hint *ngIf="selectedCourseId == null">Elija primero la materia.</mat-hint>
         </mat-form-field>
 
         <!-- Visible desde el inicio; busca dentro de los alumnos de la materia elegida. -->

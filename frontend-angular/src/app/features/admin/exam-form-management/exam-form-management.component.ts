@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom, Subject as DestroySubject, takeUntil, timeout } from 'rxjs';
 import { Career, CareerService } from '../../../core/services/career.service';
+import { pickDefaultCareer } from '../../../core/utils/default-career';
 import { StudyPlan, Subject, SubjectService } from '../../../core/services/subject.service';
 
 export interface FormRow { courseId: number; name: string; year: number; regular: boolean; }
@@ -45,6 +46,9 @@ export class ExamFormManagementComponent implements OnInit, OnDestroy {
 
   async loadCareers(): Promise<void> {
     await this.run(async () => { this.careers = await firstValueFrom(this.careersApi.getCareers().pipe(timeout(15000), takeUntil(this.destroy$))); });
+    // Por defecto se abre Desarrollo de Software con su plan más reciente (después se puede cambiar).
+    const career = this.careerId ? undefined : pickDefaultCareer(this.careers.filter(c => c.isActive !== false), c => c.name);
+    if (career && !this.destroyed) { this.careerId = career.id; await this.changeCareer(); }
   }
   async changeCareer(): Promise<void> {
     this.planId = 0; this.plans = []; this.rows = []; this.saved = []; this.subjects = []; this.editingYears.clear(); this.adding = false;

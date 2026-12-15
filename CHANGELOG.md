@@ -4,6 +4,15 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+## [1.24.0] - 2026-12-15
+
+### Cambiado
+- Formulario de inscripción a mesas (Administración): abre por defecto Desarrollo de Software con su plan de estudio más reciente.
+- Alumnos (condición por materia): como en Asistencias, primero se elige la materia (solo el nombre, agrupado por año y cuatrimestre) y después el curso («1.º año · Mañana · 2026»). Si la materia tiene un solo curso, se abre directo.
+- Flujo de trabajo (Gestión de Carreras): selector de carrera arriba (por defecto, Desarrollo de Software); el mapa muestra solo la carrera elegida.
+- Flujo de trabajo (Gestión de Carreras): al elegir una materia, el panel derecho lista sus alumnos con el legajo.
+- Flujo de trabajo (Gestión de Carreras): el panel derecho ya no se cierra al hacer clic en el fondo para mover el mapa; solo se cierra con la X.
+
 ## [1.23.0] - 2026-12-15
 
 ### Agregado

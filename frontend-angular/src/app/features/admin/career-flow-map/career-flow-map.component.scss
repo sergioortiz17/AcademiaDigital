@@ -3,7 +3,7 @@ $bg: #0a0f1c; $ink: #e6edf7; $mute: #8a9bb3;
 .flow-page { display: flex; flex-direction: column; height: calc(100vh - 140px); min-height: 520px; gap: 12px; }
 .flow-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   h1 { margin: 0; font-size: 1.5rem; } p { margin: 2px 0 0; color: #5b6b7d; }
-  .spacer { flex: 1; } .bar-field { width: 170px; } }
+  .spacer { flex: 1; } .bar-field { width: 170px; } .bar-field--career { width: 260px; } }
 .flow-body { position: relative; flex: 1; display: flex; border-radius: 16px; overflow: hidden; background: $bg; }
 .viewport { position: relative; flex: 1; overflow: hidden; cursor: grab; touch-action: none;
   background-image: radial-gradient(rgba(148, 163, 184, .18) 1px, transparent 1px); background-size: 22px 22px;

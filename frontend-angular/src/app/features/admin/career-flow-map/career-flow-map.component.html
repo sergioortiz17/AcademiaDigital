@@ -5,6 +5,12 @@
       <p>Carrera → plan de estudio → curso → materias. Toque un curso para ver sus materias.</p>
     </div>
     <span class="spacer"></span>
+    <mat-form-field appearance="outline" class="bar-field bar-field--career">
+      <mat-label>Carrera</mat-label>
+      <mat-select [ngModel]="careerId()" (ngModelChange)="onCareerChange($event)">
+        <mat-option *ngFor="let c of map()" [value]="c.careerId">{{ c.careerName }}</mat-option>
+      </mat-select>
+    </mat-form-field>
     <mat-form-field appearance="outline" class="bar-field">
       <mat-label>Ciclo lectivo</mat-label>
       <mat-select [ngModel]="academicYear()" (ngModelChange)="academicYear.set($event); onFilterChange()">
@@ -22,7 +28,7 @@
 
   <div class="flow-body">
     <div class="viewport" #viewport (pointerdown)="onPointerDown($event)" (pointermove)="onPointerMove($event)"
-         (pointerup)="onPointerUp()" (pointercancel)="onPointerUp()" (wheel)="onWheel($event)" (click)="closePanel()">
+         (pointerup)="onPointerUp()" (pointercancel)="onPointerUp()" (wheel)="onWheel($event)">
       <div class="stage" [style.transform]="transform()">
         <svg class="edges" [attr.width]="graph().width + 40" [attr.height]="graph().height + 40">
           <defs>
@@ -102,6 +108,15 @@
             <dt>Período</dt><dd>{{ period(asSubject(n)) }}</dd>
             <dt>Curso</dt><dd>{{ n.parent?.title }} · {{ n.parent?.subtitle }}</dd>
           </dl>
+          <ng-container *ngSwitchCase="'subject'">
+            <h3>Alumnos</h3>
+            <p class="muted" *ngIf="subjectStudentsError()">{{ subjectStudentsError() }}</p>
+            <p class="muted" *ngIf="!subjectStudents() && !subjectStudentsError()">Cargando alumnos…</p>
+            <ul class="panel-list" *ngIf="subjectStudents() as students">
+              <li *ngFor="let st of students"><span>{{ st.studentName }}</span><b>{{ st.legajoNumber }}</b></li>
+              <li *ngIf="!students.length" class="muted">La materia no tiene alumnos inscriptos.</li>
+            </ul>
+          </ng-container>
         </ng-container>
       </ng-container>
     </aside>

@@ -11,6 +11,8 @@ import {
   AcademicMapCareer, AcademicMapCourse, AcademicMapPlan, AcademicMapSubject, Campus, CareerService
 } from '../../../core/services/career.service';
 import { periodLabel } from '../../../core/utils/academic-labels';
+import { pickDefaultCareer } from '../../../core/utils/default-career';
+import { GradebookService, SectionStudent } from '../../../core/services/gradebook.service';
 import { FlowNode, NODE_WIDTH, layoutFlow } from './flow-layout';
 
 /**
@@ -27,6 +29,7 @@ import { FlowNode, NODE_WIDTH, layoutFlow } from './flow-layout';
 })
 export class CareerFlowMapComponent {
   private readonly careers = inject(CareerService);
+  private readonly gradebooks = inject(GradebookService);
   private readonly viewport = viewChild.required<ElementRef<HTMLElement>>('viewport');
 
   readonly nodeWidth = NODE_WIDTH;
@@ -35,17 +38,25 @@ export class CareerFlowMapComponent {
   readonly campuses = signal<Campus[]>([]);
   readonly campusId = signal<number | null>(null);
   readonly map = signal<AcademicMapCareer[]>([]);
+  /** Carrera que se dibuja; por defecto, Desarrollo de Software. */
+  readonly careerId = signal<number | null>(null);
+  readonly visibleCareers = computed(() => this.map().filter(c => c.careerId === this.careerId()));
   readonly expanded = signal<ReadonlySet<number>>(new Set());
   readonly selectedId = signal<string | null>(null);
   readonly panelCollapsed = signal(false);
   readonly loading = signal(false);
   readonly error = signal('');
 
+  /** Alumnos de la materia elegida en el panel (se piden al elegirla y se guardan por comisión). */
+  readonly subjectStudents = signal<SectionStudent[] | null>(null);
+  readonly subjectStudentsError = signal('');
+  private readonly studentsCache = new Map<number, SectionStudent[]>();
+
   readonly scale = signal(0.9);
   readonly offset = signal({ x: 40, y: 40 });
   private drag: { x: number; y: number; ox: number; oy: number } | null = null;
 
-  readonly graph = computed(() => layoutFlow(this.map(), this.expanded()));
+  readonly graph = computed(() => layoutFlow(this.visibleCareers(), this.expanded()));
   readonly selected = computed(() => this.graph().nodes.find(n => n.id === this.selectedId()) ?? null);
   readonly transform = computed(() => `translate(${this.offset().x}px, ${this.offset().y}px) scale(${this.scale()})`);
 
@@ -60,6 +71,7 @@ export class CareerFlowMapComponent {
     this.careers.getAcademicMap(this.academicYear(), this.campusId()).subscribe({
       next: map => {
         this.map.set(map);
+        this.careerId.set(defaultCareerId(map, this.careerId()));
         this.selectedId.set(null);
         this.loading.set(false);
         queueMicrotask(() => this.fit());
@@ -76,11 +88,19 @@ export class CareerFlowMapComponent {
     this.load();
   }
 
+  onCareerChange(id: number): void {
+    this.careerId.set(id);
+    this.expanded.set(new Set());
+    this.selectedId.set(null);
+    queueMicrotask(() => this.fit());
+  }
+
   /** Elegir un nodo abre el panel; en un curso, además abre o cierra sus materias. */
   select(node: FlowNode, event: Event): void {
     event.stopPropagation();
     this.selectedId.set(node.id);
     this.panelCollapsed.set(false);
+    if (node.kind === 'subject') this.loadSubjectStudents((node.data as AcademicMapSubject).courseSectionId);
     if (node.kind === 'course') {
       const id = (node.data as AcademicMapCourse).divisionId;
       const next = new Set(this.expanded());
@@ -91,12 +111,27 @@ export class CareerFlowMapComponent {
 
   expandAll(open: boolean): void {
     this.expanded.set(open
-      ? new Set(this.map().flatMap(c => c.plans.flatMap(p => p.courses.map(k => k.divisionId))))
+      ? new Set(this.visibleCareers().flatMap(c => c.plans.flatMap(p => p.courses.map(k => k.divisionId))))
       : new Set());
     queueMicrotask(() => this.fit());
   }
 
   closePanel(): void { this.selectedId.set(null); }
+
+  private loadSubjectStudents(sectionId: number): void {
+    this.subjectStudentsError.set('');
+    const cached = this.studentsCache.get(sectionId);
+    this.subjectStudents.set(cached ?? null);
+    if (cached) return;
+    this.gradebooks.getSectionStudents(sectionId).subscribe({
+      next: students => {
+        const sorted = [...students].sort((a, b) => a.studentName.localeCompare(b.studentName));
+        this.studentsCache.set(sectionId, sorted);
+        if (this.selected()?.kind === 'subject' && this.asSubject(this.selected()!).courseSectionId === sectionId) this.subjectStudents.set(sorted);
+      },
+      error: () => this.subjectStudentsError.set('No se pudieron cargar los alumnos de la materia.')
+    });
+  }
 
   // --- Lienzo: arrastrar para mover, rueda para acercar/alejar ---
   onPointerDown(event: PointerEvent): void {
@@ -157,4 +192,10 @@ export class CareerFlowMapComponent {
 
   readonly kindLabel: Record<FlowNode['kind'], string> = { career: 'Carrera', plan: 'Plan de estudio', course: 'Curso', subject: 'Materia' };
   readonly kindIcon: Record<FlowNode['kind'], string> = { career: 'school', plan: 'account_tree', course: 'groups', subject: 'menu_book' };
+}
+
+/** Mantiene la carrera elegida si sigue en el mapa; si no, Desarrollo de Software o la primera. */
+export function defaultCareerId(careers: AcademicMapCareer[], current: number | null): number | null {
+  if (careers.some(c => c.careerId === current)) return current;
+  return pickDefaultCareer(careers, c => c.careerName)?.careerId ?? null;
 }
