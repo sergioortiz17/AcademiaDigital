@@ -12,6 +12,7 @@ import { EnrollmentManagementComponent } from './enrollment-management/enrollmen
 import { EnrolledStudentsComponent } from './enrolled-students/enrolled-students.component';
 import { EnrollmentReportsComponent } from './enrollment-reports/enrollment-reports.component';
 import { AttendanceManagementComponent } from './attendance-management/attendance-management.component';
+import { ClassScheduleBarComponent } from '../attendance/class-schedule/class-schedule-bar.component';
 import { ReopenSessionDialogComponent } from './attendance-management/reopen-session-dialog/reopen-session-dialog.component';
 import { JustifyAttendanceDialogComponent } from './attendance-management/justify-attendance-dialog/justify-attendance-dialog.component';
 import { TeacherManagementComponent } from './teacher-management/teacher-management.component';
@@ -87,6 +88,6 @@ import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
     CommissionManagementComponent,
     CommissionFormDialogComponent
   ],
-  imports: [StudentsConditionComponent, JustifyAttendanceDialogComponent, TourAnchorMatMenuDirective, CommonModule, FormsModule, MaterialModule, AdminRoutingModule, ReactiveFormsModule, NgxMatSelectSearchModule, DragDropModule],
+  imports: [ClassScheduleBarComponent, StudentsConditionComponent, JustifyAttendanceDialogComponent, TourAnchorMatMenuDirective, CommonModule, FormsModule, MaterialModule, AdminRoutingModule, ReactiveFormsModule, NgxMatSelectSearchModule, DragDropModule],
 })
 export class AdminModule {}

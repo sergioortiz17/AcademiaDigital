@@ -99,9 +99,9 @@
               <td>{{ a.shift || divisionShift(a.divisionId) || 'Sin datos' }}</td>
               <td *ngIf="staffView" [class.no-data]="a.isVacant || !a.teacherName">{{ a.isVacant || !a.teacherName ? 'Vacante' : a.teacherName }}</td>
               <td>{{ careerYearLabelForCourse(a.courseId) || 'Sin datos' }}</td>
-              <!-- El sistema todavía no guarda días ni horarios de cursada. -->
-              <td class="no-data">Sin horario asignado</td>
-              <td class="no-data">Sin horario asignado</td>
+              <!-- Se fijan en Asistencias, con la materia elegida. -->
+              <td [class.no-data]="!daysOf(a.courseSectionId)">{{ daysOf(a.courseSectionId) || 'Sin horario asignado' }}</td>
+              <td [class.no-data]="!timesOf(a.courseSectionId)">{{ timesOf(a.courseSectionId) || 'Sin horario asignado' }}</td>
               <td>{{ a.enrolledCount ?? 'Sin datos' }}</td>
             </tr>
 

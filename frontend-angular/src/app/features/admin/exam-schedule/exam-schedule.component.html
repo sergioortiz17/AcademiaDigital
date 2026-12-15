@@ -30,7 +30,7 @@
     <div class="row">
       <span class="label">Años:</span>
       <mat-checkbox *ngFor="let y of years" [checked]="selectedYears.has(y)" (change)="toggleYear(y, $event.checked)">{{ y }}.º</mat-checkbox>
-      <mat-form-field appearance="outline" class="small"><mat-label>Hora</mat-label><input matInput type="time" [(ngModel)]="examTime"></mat-form-field>
+      <mat-form-field appearance="outline" class="small"><mat-label>Hora</mat-label><input matInput appTime24 [(ngModel)]="examTime"></mat-form-field>
       <mat-form-field appearance="outline" class="small"><mat-label>Cierre de inscripción (días antes)</mat-label><input matInput type="number" min="1" max="15" [(ngModel)]="deadlineDays"></mat-form-field>
       <mat-form-field appearance="outline"><mat-label>Lugar</mat-label><input matInput [(ngModel)]="location" maxlength="200"></mat-form-field>
     </div>

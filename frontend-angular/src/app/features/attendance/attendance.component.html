@@ -39,6 +39,9 @@
       </mat-form-field>
     </div>
 
+    <app-class-schedule-bar *ngIf="selectedAssignment as section" [courseSectionId]="section.courseSectionId" [academicYear]="section.academicYear"
+                            (scheduleChange)="schedule = $event"></app-class-schedule-bar>
+
     <div class="toolbar" tourAnchor="attendance.toolbar">
       <div class="month-nav">
         <button mat-icon-button (click)="prevMonth()" matTooltip="Mes anterior">

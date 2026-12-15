@@ -8,6 +8,7 @@ import {
   AttendanceService,
   AttendanceSession,
   PositionLatenessRule,
+  CourseSchedule,
   AttendanceRecordStatus,
   AttendanceJustification,
   CreateAttendanceSessionRequest,
@@ -16,6 +17,7 @@ import {
 } from '../../../core/services/attendance.service';
 import { ReopenSessionDialogComponent } from './reopen-session-dialog/reopen-session-dialog.component';
 import { JustifyAttendanceDialogComponent, JustifyAttendanceDialogResult } from './justify-attendance-dialog/justify-attendance-dialog.component';
+import { hhmm } from '../../../core/utils/class-schedule';
 import { attendancePercentage } from '../../../core/utils/attendance-math';
 import { NewSessionDialogComponent } from '../../attendance/new-session-dialog/new-session-dialog.component';
 import { GradebookService, SectionStudent } from '../../../core/services/gradebook.service';
@@ -69,6 +71,8 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
 
   allSessions: AttendanceSession[] = [];
   latenessRule: PositionLatenessRule | null = null;
+  /** Días y horarios fijos de la materia elegida (los carga la barra «Cursada»). */
+  schedule: CourseSchedule | null = null;
   readonly latesPerAbsenceOptions = [2, 3];
   rows: StudentRow[] = [];
   currentMonth = new Date();
@@ -402,7 +406,9 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
         administration: true,
         academicYear: position.academicYear,
         defaultDate: this.defaultNewDate(position.academicYear),
-        existingFullDays: this.allSessions.filter(x => x.scope === 'FullDay').map(x => x.sessionDate.slice(0, 10))
+        existingFullDays: this.allSessions.filter(x => x.scope === 'FullDay').map(x => x.sessionDate.slice(0, 10)),
+        schedule: this.schedule,
+        existingClasses: this.allSessions.filter(x => x.startTime).map(x => `${x.sessionDate.slice(0, 10)} ${hhmm(x.startTime)}`)
       }
     }).afterClosed().subscribe((requests: CreateAttendanceSessionRequest[] | null) => {
       if (!requests?.length) return;

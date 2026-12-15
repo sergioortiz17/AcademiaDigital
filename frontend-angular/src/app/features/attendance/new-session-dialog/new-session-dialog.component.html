@@ -5,6 +5,11 @@
 
 <div class="dialog-body">
   <p class="hint">{{ rangeHint }}</p>
+  <div class="schedule" *ngIf="scheduleText">
+    <span><strong>Cursada:</strong> {{ scheduleText }}</span>
+    <button mat-button type="button" color="primary" (click)="pickScheduledMonth()">Elegir los días de cursada del mes</button>
+    <span class="hint" role="status" *ngIf="monthNote">{{ monthNote }}</span>
+  </div>
   <mat-calendar class="multi-calendar" [startAt]="startAt" [minDate]="minDate" [maxDate]="maxDate"
                 [dateFilter]="dateFilter" [dateClass]="dateClass" [selected]="null"
                 (selectedChange)="toggleDate($event)"></mat-calendar>
@@ -19,25 +24,29 @@
   <ng-template #none><p class="date-error">Elija al menos una fecha.</p></ng-template>
 
   <!-- Las clases se cargan por hora cátedra (ya no se ofrece «Día completo»). -->
-  <div class="time-row">
+  <p class="hint" *ngIf="scheduleText && needsTimes && selectedDates.length">
+    Hora para las fechas que no son días de cursada:
+  </p>
+  <div class="time-row" *ngIf="needsTimes || !selectedDates.length">
     <mat-form-field appearance="outline">
       <mat-label>Hora inicio</mat-label>
-      <input matInput type="time" [(ngModel)]="startTime">
+      <input matInput appTime24 [(ngModel)]="startTime">
     </mat-form-field>
     <mat-form-field appearance="outline">
       <mat-label>Hora fin</mat-label>
-      <input matInput type="time" [(ngModel)]="endTime">
+      <input matInput appTime24 [(ngModel)]="endTime">
     </mat-form-field>
     <mat-form-field appearance="outline">
       <mat-label>Unidades</mat-label>
       <input matInput type="number" min="1" max="12" [(ngModel)]="units">
     </mat-form-field>
   </div>
+  <p class="date-error" role="status" *ngIf="selectedDates.length && timeHint as hint">{{ hint }}</p>
 </div>
 
 <div class="dialog-actions">
   <button mat-flat-button class="cancel-btn" (click)="cancel()">Cancelar</button>
   <button mat-stroked-button class="confirm-btn" [disabled]="!isValid" (click)="confirm()">
-    Crear {{ selectedDates.length > 1 ? selectedDates.length + ' días' : 'día' }}
+    Crear {{ classCount > 1 ? classCount + ' clases' : 'clase' }}
   </button>
 </div>

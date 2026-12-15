@@ -36,6 +36,7 @@
 .time-row {
   display: flex;
   gap: 12px;
+  margin-top: 10px;
 
   mat-form-field {
     flex: 1;
@@ -74,6 +75,7 @@
 }
 
 .hint { margin: 4px 0; color: #5b6b7d; font-size: 13px; }
+.schedule { display: flex; flex-direction: column; align-items: flex-start; margin: 8px 0; padding: 8px 12px; border-radius: 8px; background: #eef4fa; font-size: 13px; }
 .multi-calendar { width: 300px; margin: 0 auto; }
 // Las fechas elegidas se ven marcadas (varias a la vez).
 ::ng-deep .day--picked .mat-calendar-body-cell-content { background: #045797; color: #fff; }

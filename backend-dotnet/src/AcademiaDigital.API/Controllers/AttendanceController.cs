@@ -19,7 +19,11 @@ public sealed class AttendanceController(
     GetMyAttendanceSummaryQueryHandler mySummaryHandler,
     ExportAttendanceSessionQueryHandler exportHandler,
     GetPositionLatenessRuleQueryHandler getLatenessRuleHandler,
-    SetPositionLatenessRuleCommandHandler setLatenessRuleHandler) : ApiControllerBase
+    SetPositionLatenessRuleCommandHandler setLatenessRuleHandler,
+    GetCourseSchedulesQueryHandler listSchedulesHandler,
+    GetCourseScheduleQueryHandler getScheduleHandler,
+    SetCourseScheduleCommandHandler setScheduleHandler,
+    DeleteCourseScheduleCommandHandler deleteScheduleHandler) : ApiControllerBase
 {
     protected override Permission? Area => Permission.ManageAttendance;
 
@@ -181,6 +185,39 @@ public sealed class AttendanceController(
             new SetPositionLatenessRuleCommand(id, request.LatesPerAbsence, CurrentUserId!.Value, IsStaff), ct));
     }
 
+    // GET /api/v1/attendance/schedules?academicYear — horarios fijos (el docente ve los de sus comisiones).
+    [HttpGet("schedules")]
+    public async Task<IActionResult> ListSchedules([FromQuery] int? academicYear, CancellationToken ct)
+    {
+        if (RequireAdminOrProfessor() is { } denied) return denied;
+        return Ok(await listSchedulesHandler.Handle(new GetCourseSchedulesQuery(academicYear, CurrentUserId!.Value, IsStaff), ct));
+    }
+
+    // GET /api/v1/attendance/positions/{id}/schedule
+    [HttpGet("positions/{id:int}/schedule")]
+    public async Task<IActionResult> GetSchedule(int id, CancellationToken ct)
+    {
+        if (RequireAdminOrProfessor() is { } denied) return denied;
+        return Ok(await getScheduleHandler.Handle(new GetCourseScheduleQuery(id, CurrentUserId!.Value, IsStaff), ct));
+    }
+
+    // PUT /api/v1/attendance/positions/{id}/schedule — fija o reemplaza los días y horarios de cursada.
+    [HttpPut("positions/{id:int}/schedule")]
+    public async Task<IActionResult> SetSchedule(int id, [FromBody] SetCourseScheduleRequest request, CancellationToken ct)
+    {
+        if (RequireAdminOrProfessor() is { } denied) return denied;
+        return Ok(await setScheduleHandler.Handle(new SetCourseScheduleCommand(
+            id, request.StartsOn, request.EndsOn, request.Blocks, CurrentUserId!.Value, IsStaff), ct));
+    }
+
+    [HttpDelete("positions/{id:int}/schedule")]
+    public async Task<IActionResult> DeleteSchedule(int id, CancellationToken ct)
+    {
+        if (RequireAdminOrProfessor() is { } denied) return denied;
+        await deleteScheduleHandler.Handle(new DeleteCourseScheduleCommand(id, CurrentUserId!.Value, IsStaff), ct);
+        return NoContent();
+    }
+
     private IActionResult? RequireAdminOrProfessor()
     {
         if (CurrentUserId is null) return Unauthorized();
@@ -221,5 +258,10 @@ public sealed record JustifyAttendanceRecordRequest(
     [Required, StringLength(100, MinimumLength = 1)] string Category,
     [Required, StringLength(1000, MinimumLength = 3)] string Reason,
     [StringLength(1000)] string? EvidenceUrl);
+
+public sealed record SetCourseScheduleRequest(
+    DateOnly StartsOn,
+    DateOnly EndsOn,
+    [Required, MinLength(1)] IReadOnlyList<ScheduleBlockDto> Blocks);
 
 public sealed record SetLatenessRuleRequest([Range(2, 3)] int LatesPerAbsence);

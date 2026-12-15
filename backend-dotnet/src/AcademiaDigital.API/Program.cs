@@ -195,6 +195,10 @@ builder.Services.AddScoped<GetStudentAttendanceSummaryQueryHandler>();
 builder.Services.AddScoped<GetMyAttendanceSummaryQueryHandler>();
 builder.Services.AddScoped<GetPositionLatenessRuleQueryHandler>();
 builder.Services.AddScoped<SetPositionLatenessRuleCommandHandler>();
+builder.Services.AddScoped<GetCourseSchedulesQueryHandler>();
+builder.Services.AddScoped<GetCourseScheduleQueryHandler>();
+builder.Services.AddScoped<SetCourseScheduleCommandHandler>();
+builder.Services.AddScoped<DeleteCourseScheduleCommandHandler>();
 builder.Services.AddScoped<ExportAttendanceSessionQueryHandler>();
 
 // Grades and exam tables

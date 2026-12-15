@@ -122,3 +122,41 @@ public sealed class TeacherLatenessRuleConfiguration : IEntityTypeConfiguration<
         builder.HasOne(rule => rule.CreatedByUser).WithMany().HasForeignKey(rule => rule.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public sealed class CourseSectionScheduleConfiguration : IEntityTypeConfiguration<CourseSectionSchedule>
+{
+    public void Configure(EntityTypeBuilder<CourseSectionSchedule> builder)
+    {
+        builder.ToTable("CourseSectionSchedules", table =>
+            table.HasCheckConstraint("CK_CourseSectionSchedules_Range", "ends_on >= starts_on"));
+        builder.HasKey(schedule => schedule.CourseSectionId);
+        builder.Property(schedule => schedule.CourseSectionId).HasColumnName("course_section_id").ValueGeneratedNever();
+        builder.Property(schedule => schedule.StartsOn).HasColumnName("starts_on");
+        builder.Property(schedule => schedule.EndsOn).HasColumnName("ends_on");
+        builder.Property(schedule => schedule.UpdatedAt).HasColumnName("updated_at");
+        builder.Property(schedule => schedule.UpdatedByUserId).HasColumnName("updated_by_user_id");
+        builder.HasOne(schedule => schedule.CourseSection).WithOne().HasForeignKey<CourseSectionSchedule>(schedule => schedule.CourseSectionId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(schedule => schedule.UpdatedByUser).WithMany().HasForeignKey(schedule => schedule.UpdatedByUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(schedule => schedule.Blocks).WithOne().HasForeignKey(block => block.CourseSectionId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class CourseSectionScheduleBlockConfiguration : IEntityTypeConfiguration<CourseSectionScheduleBlock>
+{
+    public void Configure(EntityTypeBuilder<CourseSectionScheduleBlock> builder)
+    {
+        builder.ToTable("CourseSectionScheduleBlocks", table =>
+        {
+            table.HasCheckConstraint("CK_CourseSectionScheduleBlocks_Day", "day_of_week BETWEEN 0 AND 6");
+            table.HasCheckConstraint("CK_CourseSectionScheduleBlocks_Time", "end_time > start_time");
+            table.HasCheckConstraint("CK_CourseSectionScheduleBlocks_Units", "units BETWEEN 1 AND 12");
+        });
+        builder.HasKey(block => block.Id);
+        builder.Property(block => block.Id).HasColumnName("id").ValueGeneratedOnAdd();
+        builder.Property(block => block.CourseSectionId).HasColumnName("course_section_id");
+        builder.Property(block => block.DayOfWeek).HasColumnName("day_of_week").HasConversion<int>();
+        builder.Property(block => block.StartTime).HasColumnName("start_time");
+        builder.Property(block => block.EndTime).HasColumnName("end_time");
+        builder.Property(block => block.Units).HasColumnName("units");
+    }
+}

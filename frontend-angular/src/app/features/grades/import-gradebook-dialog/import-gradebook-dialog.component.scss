@@ -1,0 +1,16 @@
+mat-dialog-content { min-width: min(560px, 80vw); }
+.full { width: 100%; margin-top: 4px; }
+.file-name { margin-left: 10px; word-break: break-all; }
+.from-file { margin: 16px 0 12px; }
+.note { display: flex; gap: 8px; align-items: flex-start; mat-icon { flex: none; } }
+.note--error { color: #b3261e; }
+.note--ok { color: #1b6b3a; }
+.totals {
+  display: flex; flex-wrap: wrap; gap: 24px; margin: 16px 0 8px;
+  strong { display: block; font-size: 24px; line-height: 1.2; }
+}
+.warn { color: #8a4b00; }
+.details { padding-left: 18px; }
+.hint { margin: 4px 0; }
+details { margin-top: 10px; summary { cursor: pointer; font-weight: 600; } ul { padding-left: 18px; } }
+.columns { columns: 2 200px; }

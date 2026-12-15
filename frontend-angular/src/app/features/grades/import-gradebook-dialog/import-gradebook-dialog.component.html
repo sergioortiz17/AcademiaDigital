@@ -1,0 +1,91 @@
+<h2 mat-dialog-title>Importar planilla de calificaciones</h2>
+
+<mat-dialog-content>
+  <mat-progress-bar *ngIf="busy" mode="indeterminate"></mat-progress-bar>
+  <p *ngIf="errorMsg" class="note note--error" role="alert"><mat-icon>error</mat-icon> <span>{{ errorMsg }}</span></p>
+
+  <ng-container *ngIf="step !== 'done'">
+    <p *ngIf="step === 'file'">
+      Suba la planilla tal como la descarga de la otra plataforma (.xls), o un .xlsx o CSV con las mismas columnas.
+      Va a ver qué se carga antes de guardar.
+    </p>
+    <input #fileInput type="file" hidden accept=".xls,.xlsx,.csv,.txt,.htm,.html" (change)="onFile(fileInput)">
+    <button mat-stroked-button type="button" [disabled]="busy" (click)="fileInput.click()">
+      <mat-icon>upload_file</mat-icon> {{ fileName ? 'Elegir otro archivo' : 'Elegir archivo' }}
+    </button>
+    <span class="file-name" *ngIf="fileName">{{ fileName }}</span>
+  </ng-container>
+
+  <ng-container *ngIf="step === 'review' && info">
+    <p class="from-file">
+      <strong>En el archivo:</strong> {{ info.course || 'sin materia' }}<ng-container *ngIf="info.division"> · {{ info.division }}</ng-container><ng-container *ngIf="info.academicYear"> · {{ info.academicYear }}</ng-container>
+    </p>
+
+    <mat-form-field appearance="outline" class="full">
+      <mat-label>Cargar las notas en</mat-label>
+      <mat-select [(ngModel)]="sectionId" [disabled]="busy" (selectionChange)="onSectionChange()">
+        <mat-option *ngFor="let s of sections" [value]="s.id">{{ sectionLabel(s) }}</mat-option>
+      </mat-select>
+      <mat-hint *ngIf="autoDetected">Se encontró sola. Verifique que sea la correcta.</mat-hint>
+      <mat-hint *ngIf="sectionId == null && sections.length > 0">No se pudo identificar con certeza: elíjala de la lista.</mat-hint>
+      <mat-hint *ngIf="sections.length === 0">No hay comisiones en el ciclo {{ info.academicYear }}.</mat-hint>
+    </mat-form-field>
+
+    <ng-container *ngIf="preview as p">
+      <p *ngIf="isClosed" class="note note--error"><mat-icon>lock</mat-icon>
+        <span>La planilla de esta materia está cerrada. Reábrala en Calificaciones para importar notas.</span></p>
+
+      <div class="totals">
+        <div><strong>{{ p.prepared.ready.length }}</strong> notas para cargar</div>
+        <div><strong>{{ p.studentCount }}</strong> alumnos reconocidos</div>
+        <div [class.warn]="p.result.unknownRows.length > 0"><strong>{{ p.result.unknownRows.length }}</strong> sin reconocer</div>
+      </div>
+
+      <ul class="details">
+        <li *ngIf="!p.detail">Se crea la planilla con: {{ p.added.join(', ') }}.</li>
+        <li *ngIf="p.detail && p.added.length">Se agregan a la planilla: {{ p.added.join(', ') }}. Los pesos se reparten de nuevo en partes iguales.</li>
+        <li>Columnas: <span *ngFor="let m of p.result.mapping; let last = last">{{ m.column }}<ng-container *ngIf="m.column !== m.evaluation"> → {{ m.evaluation }}</ng-container>{{ last ? '.' : ', ' }}</span></li>
+        <li *ngIf="replacedCount" class="warn">{{ replacedCount }} nota(s) ya cargadas se reemplazan (el historial conserva las anteriores).</li>
+        <li *ngIf="p.prepared.unchanged">{{ p.prepared.unchanged }} nota(s) ya estaban cargadas igual.</li>
+        <li *ngIf="p.result.unmatchedColumns.length" class="warn">No se cargan las columnas {{ p.result.unmatchedColumns.join(', ') }}.</li>
+      </ul>
+
+      <p class="hint" *ngIf="p.prepared.ready.length">Los alumnos ven las notas apenas se guardan.</p>
+
+      <details *ngIf="p.prepared.rejected.length" open>
+        <summary>{{ p.prepared.rejected.length }} nota(s) que no se cargan</summary>
+        <ul><li *ngFor="let r of p.prepared.rejected">{{ r.student.studentName }} — {{ r.evaluation }}: {{ r.text }}. {{ r.reason }}</li></ul>
+      </details>
+      <details *ngIf="p.result.unknownRows.length" open>
+        <summary>{{ p.result.unknownRows.length }} alumno(s) del archivo que no están inscriptos en esta comisión</summary>
+        <p class="hint">Sus notas no se cargan. Inscríbalos y vuelva a subir el mismo archivo.</p>
+        <ul class="columns"><li *ngFor="let r of p.result.unknownRows">{{ r.label }}</li></ul>
+      </details>
+      <details *ngIf="p.missing.length">
+        <summary>{{ p.missing.length }} alumno(s) de la comisión que no están en el archivo</summary>
+        <ul class="columns"><li *ngFor="let name of p.missing">{{ name }}</li></ul>
+      </details>
+    </ng-container>
+  </ng-container>
+
+  <ng-container *ngIf="step === 'done'">
+    <p class="note note--ok"><mat-icon>check_circle</mat-icon>
+      <span>Se guardaron {{ savedCount }} notas de {{ savedStudents }} alumnos en {{ section ? sectionLabel(section) : '' }}.</span></p>
+    <p *ngIf="conditionsApplied">Se asignó la condición del archivo a {{ conditionsApplied }} alumno(s).</p>
+
+    <ng-container *ngIf="mismatches.length">
+      <p><strong>{{ mismatches.length }} alumno(s) tienen en el archivo una condición distinta de la que calcula el sistema:</strong></p>
+      <ul class="columns"><li *ngFor="let m of mismatches">{{ m.name }}: {{ statusName(m.current) }} → {{ statusName(m.file) }}</li></ul>
+      <button *ngIf="data.canSetCondition" mat-stroked-button color="primary" type="button" [disabled]="busy" (click)="applyConditions()">
+        Usar la condición del archivo
+      </button>
+    </ng-container>
+  </ng-container>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [disabled]="busy" (click)="close()">{{ step === 'done' ? 'Ver la planilla' : 'Cancelar' }}</button>
+  <button *ngIf="step === 'review'" mat-flat-button color="primary" type="button" [disabled]="!canImport" (click)="confirm()">
+    Cargar {{ preview?.prepared?.ready?.length || '' }} notas
+  </button>
+</mat-dialog-actions>

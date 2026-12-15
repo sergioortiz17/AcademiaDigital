@@ -61,6 +61,28 @@ export interface PositionLatenessRule {
   history: LatenessRule[];
 }
 
+/** Franja semanal de cursada. `dayOfWeek`: 0 domingo … 6 sábado. */
+export interface ScheduleBlock {
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  units: number;
+}
+
+/** Días y horarios fijos de una comisión; sin horario, las fechas son null y no hay franjas. */
+export interface CourseSchedule {
+  courseSectionId: number;
+  startsOn: string | null;
+  endsOn: string | null;
+  blocks: ScheduleBlock[];
+}
+
+export interface SetCourseScheduleRequest {
+  startsOn: string;
+  endsOn: string;
+  blocks: ScheduleBlock[];
+}
+
 export interface AttendanceSession {
   id: number;
   idempotencyKey: string;
@@ -230,6 +252,22 @@ export class AttendanceService {
   setLatenessRule(courseSectionId: number, latesPerAbsence: number): Observable<PositionLatenessRule> {
     return this.http.put<PositionLatenessRule>(
       `${this.base}v1/attendance/positions/${courseSectionId}/lateness-rule`, { latesPerAbsence });
+  }
+
+  getSchedules(): Observable<CourseSchedule[]> {
+    return this.http.get<CourseSchedule[]>(`${this.base}v1/attendance/schedules`);
+  }
+
+  getSchedule(courseSectionId: number): Observable<CourseSchedule> {
+    return this.http.get<CourseSchedule>(`${this.base}v1/attendance/positions/${courseSectionId}/schedule`);
+  }
+
+  setSchedule(courseSectionId: number, request: SetCourseScheduleRequest): Observable<CourseSchedule> {
+    return this.http.put<CourseSchedule>(`${this.base}v1/attendance/positions/${courseSectionId}/schedule`, request);
+  }
+
+  deleteSchedule(courseSectionId: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}v1/attendance/positions/${courseSectionId}/schedule`);
   }
 
   getMySummary(): Observable<StudentAttendanceSummary> {

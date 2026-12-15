@@ -223,6 +223,47 @@ public sealed class AttendanceRepository(AppDbContext db) : IAttendanceRepositor
         await db.SaveChangesAsync(ct);
     }
 
+    public async Task<IReadOnlyList<CourseSectionSchedule>> GetSchedulesAsync(
+        int? academicYear, long? teacherUserId, CancellationToken ct = default)
+    {
+        var query = db.CourseSectionSchedules.AsNoTracking().Include(schedule => schedule.Blocks).AsQueryable();
+        if (academicYear.HasValue) query = query.Where(schedule => schedule.CourseSection.AcademicYear == academicYear);
+        if (teacherUserId.HasValue)
+            query = query.Where(schedule => db.TeacherAssignments.Any(assignment =>
+                assignment.Teacher.UserId == teacherUserId && assignment.CourseSectionId == schedule.CourseSectionId));
+        return await query.OrderBy(schedule => schedule.CourseSectionId).ToArrayAsync(ct);
+    }
+
+    public Task<CourseSectionSchedule?> FindScheduleAsync(int courseSectionId, CancellationToken ct = default)
+        => db.CourseSectionSchedules.AsNoTracking().Include(schedule => schedule.Blocks)
+            .SingleOrDefaultAsync(schedule => schedule.CourseSectionId == courseSectionId, ct);
+
+    public async Task SaveScheduleAsync(CourseSectionSchedule schedule, CancellationToken ct = default)
+    {
+        var current = await db.CourseSectionSchedules.Include(item => item.Blocks)
+            .SingleOrDefaultAsync(item => item.CourseSectionId == schedule.CourseSectionId, ct);
+        if (current is null) db.CourseSectionSchedules.Add(schedule);
+        else
+        {
+            current.StartsOn = schedule.StartsOn;
+            current.EndsOn = schedule.EndsOn;
+            current.UpdatedAt = schedule.UpdatedAt;
+            current.UpdatedByUserId = schedule.UpdatedByUserId;
+            db.RemoveRange(current.Blocks);
+            db.AddRange(schedule.Blocks);
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteScheduleAsync(int courseSectionId, CancellationToken ct = default)
+    {
+        var current = await db.CourseSectionSchedules.Include(item => item.Blocks)
+            .SingleOrDefaultAsync(item => item.CourseSectionId == courseSectionId, ct);
+        if (current is null) return;
+        db.CourseSectionSchedules.Remove(current);
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task<IReadOnlyList<AttendanceRecord>> GetStudentRecordsAsync(
         long studentId,
         int? courseId,
