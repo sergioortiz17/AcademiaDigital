@@ -8,6 +8,7 @@ import { TeacherService, TeacherAssignment } from '../../core/services/teacher.s
 import {
   AttendanceService,
   AttendanceSession,
+  PositionLatenessRule,
   AttendanceRecordStatus,
   SaveAttendanceRecordInput,
   parseDateOnly,
@@ -15,6 +16,7 @@ import {
 } from '../../core/services/attendance.service';
 import { NewSessionDialogComponent } from './new-session-dialog/new-session-dialog.component';
 import { GradebookService, SectionStudent } from '../../core/services/gradebook.service';
+import { attendancePercentage } from '../../core/utils/attendance-math';
 import { courseDisplayName, mostFrequentId } from '../../core/utils/academic-labels';
 
 interface EditableCell {
@@ -54,6 +56,8 @@ export class AttendanceComponent implements OnInit {
   selectedTeachingPositionId: number | null = null;
 
   allSessions: AttendanceSession[] = [];
+  latenessRule: PositionLatenessRule | null = null;
+  readonly latesPerAbsenceOptions = [2, 3];
   /** Nómina de la comisión: los alumnos se ven aunque todavía no haya días cargados. */
   roster: SectionStudent[] = [];
   rows: StudentRow[] = [];
@@ -274,6 +278,7 @@ export class AttendanceComponent implements OnInit {
     if (!assignment) return;
 
     this.currentMonth = new Date(assignment.academicYear, new Date().getFullYear() === assignment.academicYear ? new Date().getMonth() : 0, 1);
+    this.loadLatenessRule(assignment.courseSectionId);
     this.loadSessions();
   }
 
@@ -366,18 +371,32 @@ export class AttendanceComponent implements OnInit {
     this.cdr.markForCheck();
   }
 
+  /** Porcentaje con la regla de tardanzas del docente (2 o 3 tardanzas = 1 falta), como el backend. */
   attendancePercentage(row: StudentRow): number | null {
-    let earned = 0;
-    let possible = 0;
-    for (const session of this.allSessions) {
-      const cell = row.cells[session.id];
-      if (!cell || cell.status == null || cell.status === 'Justified') continue;
-      possible += session.units;
-      if (cell.status === 'Present') earned += session.units;
-      else if (cell.status === 'Late') earned += session.units * 0.5;
-    }
-    if (possible === 0) return null;
-    return Math.round((earned / possible) * 100);
+    return attendancePercentage(
+      this.allSessions.map(session => ({ status: row.cells[session.id]?.status, units: session.units, date: session.sessionDate })),
+      this.latenessRule?.history ?? []);
+  }
+
+  private loadLatenessRule(courseSectionId: number): void {
+    this.latenessRule = null;
+    this.attendanceService.getLatenessRule(courseSectionId).subscribe({
+      next: rule => { this.latenessRule = rule; this.cdr.markForCheck(); },
+      error: () => { this.latenessRule = null; }
+    });
+  }
+
+  /** El docente (o Administración) cambia su regla desde hoy; las clases anteriores conservan la que tenían. */
+  onLatenessRuleChange(courseSectionId: number, latesPerAbsence: number): void {
+    this.attendanceService.setLatenessRule(courseSectionId, latesPerAbsence).subscribe({
+      next: rule => {
+        this.latenessRule = rule;
+        this.successMsg = `Desde hoy, ${latesPerAbsence} llegadas tarde suman una inasistencia en todas las materias del docente.`;
+        this.cdr.markForCheck();
+        setTimeout(() => { this.successMsg = ''; this.cdr.markForCheck(); }, 5000);
+      },
+      error: err => this.showError(err?.message || 'No se pudo guardar la regla de llegadas tarde.')
+    });
   }
 
   openNewSessionDialog(): void {

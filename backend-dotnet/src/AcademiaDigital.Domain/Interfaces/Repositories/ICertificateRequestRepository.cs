@@ -11,6 +11,8 @@ public interface ICertificateRequestRepository
     Task<CertificateRequest?> FindForUpdateAsync(long id, CancellationToken ct = default);
     Task<bool> HasActiveRequestAsync(long userId, long studentCareerId, CertificateKind kind, long? examRegistrationId, CancellationToken ct = default);
     Task<CertificateAcademicRecord?> GetAcademicRecordAsync(long userId, long? studentCareerId, long? examRegistrationId, CancellationToken ct = default);
+    /// <summary>Inscripción del alumno a la próxima mesa abierta (fecha más cercana desde ahora), o null si no tiene.</summary>
+    Task<long?> FindNextOpenExamRegistrationIdAsync(long userId, long? studentCareerId, DateTime nowUtc, CancellationToken ct = default);
 
     /// <summary>Dedupe check para certificados que no dependen de una carrera/StudentCareer (ej. docente).</summary>
     Task<bool> HasActiveTeacherRequestAsync(long userId, CertificateKind kind, CancellationToken ct = default);

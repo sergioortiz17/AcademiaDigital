@@ -164,6 +164,10 @@ public class EnrollmentsController(
     public async Task<IActionResult> Enroll([FromBody] EnrollRequest request, CancellationToken ct)
     {
         if (CurrentUserId is null) return Unauthorized();
+        // Solo un alumno se inscribe a materias: el Admin y los demás roles gestionan, no cursan.
+        if (CurrentUserRole != UserRole.Alumno)
+            return StatusCode(StatusCodes.Status403Forbidden,
+                new { success = false, msg = "Solo los alumnos pueden inscribirse a materias." });
 
         var student = await studentRepository.FindByUserIdAsync(CurrentUserId.Value, ct)
             ?? throw new KeyNotFoundException("Student profile not found for current user.");

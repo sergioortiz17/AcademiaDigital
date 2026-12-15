@@ -84,13 +84,13 @@ public sealed class CreateEnrollmentCommandHandlerTests
     public async Task Handle_rejects_when_the_selected_shift_has_no_vacancies()
     {
         var period = ValidPeriod();
-        period.QuotasAfternoon = 1;
-        var context = CreateContext(period: period, enrolledShiftCounts: (0, 1, 0));
+        period.QuotasEvening = 1;
+        var context = CreateContext(period: period, enrolledShiftCounts: (0, 0, 1));
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             context.Handler.Handle(Command(), TestContext.Current.CancellationToken));
 
-        Assert.Equal("No hay vacantes disponibles para el turno 'Tarde'.", exception.Message);
+        Assert.Equal("No hay vacantes disponibles para el turno 'Noche'.", exception.Message);
         Assert.Empty(context.CreatedEnrollments);
     }
 
@@ -186,6 +186,18 @@ public sealed class CreateEnrollmentCommandHandlerTests
             second => AssertEnrollment(second, courseId: 2, studyPlanCourseId: 102, before, after));
     }
 
+    [Fact]
+    public async Task Handle_rejects_the_afternoon_shift_that_is_no_longer_offered()
+    {
+        var context = CreateContext();
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
+            context.Handler.Handle(Command(shift: "Tarde"), TestContext.Current.CancellationToken));
+
+        Assert.Contains("ya no se ofrece", exception.Message);
+        Assert.Empty(context.CreatedEnrollments);
+    }
+
     // ── Parte 6: asignación automática de comisión al inscribirse ────────────────────────────
 
     [Fact]
@@ -193,9 +205,9 @@ public sealed class CreateEnrollmentCommandHandlerTests
     {
         var context = CreateContext(
             studyPlanCourses: [PlanCourse(id: 101, courseId: 1, yearNumber: 1)],
-            matchingCommissions: [Division(id: 55, yearNumber: 1, shift: "Tarde")]);
+            matchingCommissions: [Division(id: 55, yearNumber: 1, shift: "Noche")]);
 
-        await context.Handler.Handle(Command(shift: "Tarde"), TestContext.Current.CancellationToken);
+        await context.Handler.Handle(Command(shift: "Noche"), TestContext.Current.CancellationToken);
 
         var assignment = Assert.Single(context.CreatedAssignments);
         Assert.Equal(55, assignment.DivisionId);
@@ -216,11 +228,11 @@ public sealed class CreateEnrollmentCommandHandlerTests
             studyPlanCourses: [PlanCourse(id: 101, courseId: 1, yearNumber: 1)],
             matchingCommissions:
             [
-                Division(id: 55, yearNumber: 1, shift: "Tarde"),
-                Division(id: 56, yearNumber: 1, shift: "Tarde")
+                Division(id: 55, yearNumber: 1, shift: "Noche"),
+                Division(id: 56, yearNumber: 1, shift: "Noche")
             ]);
 
-        await context.Handler.Handle(Command(shift: "Tarde"), TestContext.Current.CancellationToken);
+        await context.Handler.Handle(Command(shift: "Noche"), TestContext.Current.CancellationToken);
 
         Assert.Single(context.CreatedEnrollments);   // la inscripción igual se hace
         Assert.Empty(context.CreatedAssignments);      // pero no se asigna comisión (ambiguo)
@@ -233,7 +245,7 @@ public sealed class CreateEnrollmentCommandHandlerTests
             studyPlanCourses: [PlanCourse(id: 101, courseId: 1, yearNumber: 1)],
             matchingCommissions: []);
 
-        await context.Handler.Handle(Command(shift: "Tarde"), TestContext.Current.CancellationToken);
+        await context.Handler.Handle(Command(shift: "Noche"), TestContext.Current.CancellationToken);
 
         Assert.Single(context.CreatedEnrollments);
         Assert.Empty(context.CreatedAssignments);
@@ -248,9 +260,9 @@ public sealed class CreateEnrollmentCommandHandlerTests
                 PlanCourse(id: 101, courseId: 1, yearNumber: 1),
                 PlanCourse(id: 102, courseId: 2, yearNumber: 2)
             ],
-            matchingCommissions: [Division(id: 55, yearNumber: 1, shift: "Tarde")]);
+            matchingCommissions: [Division(id: 55, yearNumber: 1, shift: "Noche")]);
 
-        await context.Handler.Handle(Command(courseIds: [101, 102], shift: "Tarde"), TestContext.Current.CancellationToken);
+        await context.Handler.Handle(Command(courseIds: [101, 102], shift: "Noche"), TestContext.Current.CancellationToken);
 
         Assert.Equal(2, context.CreatedEnrollments.Count);
         Assert.Empty(context.CreatedAssignments);   // materias de varios años → ambiguo
@@ -261,10 +273,10 @@ public sealed class CreateEnrollmentCommandHandlerTests
     {
         var context = CreateContext(
             studyPlanCourses: [PlanCourse(id: 101, courseId: 1, yearNumber: 1)],
-            matchingCommissions: [Division(id: 55, yearNumber: 1, shift: "Tarde")],
+            matchingCommissions: [Division(id: 55, yearNumber: 1, shift: "Noche")],
             hasCurrentAssignment: true);
 
-        await context.Handler.Handle(Command(shift: "Tarde"), TestContext.Current.CancellationToken);
+        await context.Handler.Handle(Command(shift: "Noche"), TestContext.Current.CancellationToken);
 
         Assert.Single(context.CreatedEnrollments);
         Assert.Empty(context.CreatedAssignments);   // no pisar una asignación manual existente
@@ -279,7 +291,7 @@ public sealed class CreateEnrollmentCommandHandlerTests
             studyPlanCourses: [PlanCourse(id: 101, courseId: 1, yearNumber: 1)],
             sectionsByCourseId: new Dictionary<int, int[]> { [1] = [77] });
 
-        await context.Handler.Handle(Command(shift: "Tarde"), TestContext.Current.CancellationToken);
+        await context.Handler.Handle(Command(shift: "Noche"), TestContext.Current.CancellationToken);
 
         var enrollment = Assert.Single(context.CreatedEnrollments);
         Assert.Equal(77, enrollment.CourseSectionId);
@@ -292,7 +304,7 @@ public sealed class CreateEnrollmentCommandHandlerTests
             studyPlanCourses: [PlanCourse(id: 101, courseId: 1, yearNumber: 1)],
             sectionsByCourseId: new Dictionary<int, int[]>()); // 0 secciones
 
-        await context.Handler.Handle(Command(shift: "Tarde"), TestContext.Current.CancellationToken);
+        await context.Handler.Handle(Command(shift: "Noche"), TestContext.Current.CancellationToken);
 
         var enrollment = Assert.Single(context.CreatedEnrollments);
         Assert.Null(enrollment.CourseSectionId);
@@ -305,7 +317,7 @@ public sealed class CreateEnrollmentCommandHandlerTests
             studyPlanCourses: [PlanCourse(id: 101, courseId: 1, yearNumber: 1)],
             sectionsByCourseId: new Dictionary<int, int[]> { [1] = [77, 78] }); // ambiguo
 
-        await context.Handler.Handle(Command(shift: "Tarde"), TestContext.Current.CancellationToken);
+        await context.Handler.Handle(Command(shift: "Noche"), TestContext.Current.CancellationToken);
 
         var enrollment = Assert.Single(context.CreatedEnrollments);
         Assert.Null(enrollment.CourseSectionId);
@@ -325,7 +337,7 @@ public sealed class CreateEnrollmentCommandHandlerTests
             ],
             sectionsByCourseId: new Dictionary<int, int[]> { [20] = [88], [9] = [91] });
 
-        await context.Handler.Handle(Command(courseIds: [201, 109], shift: "Tarde"), TestContext.Current.CancellationToken);
+        await context.Handler.Handle(Command(courseIds: [201, 109], shift: "Noche"), TestContext.Current.CancellationToken);
 
         Assert.Equal(2, context.CreatedEnrollments.Count);
         var recursada = context.CreatedEnrollments.Single(e => e.CourseId == 9);
@@ -438,7 +450,7 @@ public sealed class CreateEnrollmentCommandHandlerTests
 
     private static CreateEnrollmentCommand Command(
         IReadOnlyList<int>? courseIds = null,
-        string shift = "Tarde")
+        string shift = "Noche")
         => new(StudentId, PeriodId, shift, courseIds ?? [101], ActorUserId);
 
     private static EnrollmentPeriod ValidPeriod()
@@ -450,7 +462,7 @@ public sealed class CreateEnrollmentCommandHandlerTests
             AcademicYear = 2026,
             Semester = 2,
             QuotasMorning = 10,
-            QuotasAfternoon = 10,
+            QuotasAfternoon = 0,
             QuotasEvening = 10,
             IsActive = true
         };
@@ -484,7 +496,7 @@ public sealed class CreateEnrollmentCommandHandlerTests
         List<Enrollment> CreatedEnrollments,
         List<StudentAcademicAssignment> CreatedAssignments);
 
-    private static Division Division(int id, int yearNumber = 1, string shift = "Tarde")
+    private static Division Division(int id, int yearNumber = 1, string shift = "Noche")
         => new()
         {
             Id = id,

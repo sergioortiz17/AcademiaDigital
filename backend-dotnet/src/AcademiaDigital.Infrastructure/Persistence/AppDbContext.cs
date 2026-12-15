@@ -26,6 +26,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
     public DbSet<AttendanceJustification> AttendanceJustifications => Set<AttendanceJustification>();
     public DbSet<AttendanceSessionReopening> AttendanceSessionReopenings => Set<AttendanceSessionReopening>();
+    public DbSet<TeacherLatenessRule> TeacherLatenessRules => Set<TeacherLatenessRule>();
     public DbSet<Gradebook> Gradebooks => Set<Gradebook>();
     public DbSet<GradebookEvaluation> GradebookEvaluations => Set<GradebookEvaluation>();
     public DbSet<GradeEntryRevision> GradeEntryRevisions => Set<GradeEntryRevision>();
@@ -93,6 +94,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.ApplyConfiguration(new AttendanceRecordConfiguration());
         modelBuilder.ApplyConfiguration(new AttendanceJustificationConfiguration());
         modelBuilder.ApplyConfiguration(new AttendanceSessionReopeningConfiguration());
+        modelBuilder.ApplyConfiguration(new TeacherLatenessRuleConfiguration());
         modelBuilder.ApplyConfiguration(new GradebookConfiguration());
         modelBuilder.ApplyConfiguration(new GradebookEvaluationConfiguration());
         modelBuilder.ApplyConfiguration(new GradeEntryRevisionConfiguration());

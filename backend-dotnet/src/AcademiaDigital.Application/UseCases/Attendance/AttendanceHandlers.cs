@@ -337,7 +337,8 @@ public sealed class GetStudentAttendanceSummaryQueryHandler(
         var records = await attendanceRepository.GetStudentRecordsAsync(
             student.Id, query.CourseId, query.DivisionId,
             query.IsAdmin ? null : query.ActorUserId, ct);
-        return AttendanceMapper.MapSummary(student, records, policy);
+        return AttendanceMapper.MapSummary(student, records, policy,
+            await AttendanceMapper.LoadLatenessRulesAsync(attendanceRepository, records, ct));
     }
 }
 
@@ -352,7 +353,8 @@ public sealed class GetMyAttendanceSummaryQueryHandler(
             ?? throw new KeyNotFoundException("Perfil de alumno no encontrado.");
         var records = await attendanceRepository.GetStudentRecordsAsync(
             student.Id, query.CourseId, query.DivisionId, null, ct);
-        return AttendanceMapper.MapSummary(student, records, policy);
+        return AttendanceMapper.MapSummary(student, records, policy,
+            await AttendanceMapper.LoadLatenessRulesAsync(attendanceRepository, records, ct));
     }
 }
 
@@ -474,10 +476,24 @@ internal static class AttendanceMapper
         justification.CreatedAt,
         justification.CreatedByUserId);
 
+    /// <summary>Reglas de tardanzas de los docentes de las comisiones de esos registros.</summary>
+    public static async Task<IReadOnlyDictionary<long, (DateOnly EffectiveFrom, int LatesPerAbsence)[]>> LoadLatenessRulesAsync(
+        IAttendanceRepository repository,
+        IReadOnlyList<AttendanceRecord> records,
+        CancellationToken ct)
+    {
+        var teacherIds = records.Select(record => record.AttendanceSession.CourseSection.TeacherId)
+            .OfType<long>().Distinct().ToArray();
+        var rules = await repository.GetLatenessRulesAsync(teacherIds, ct);
+        return rules.GroupBy(rule => rule.TeacherId)
+            .ToDictionary(group => group.Key, group => group.Select(rule => (rule.EffectiveFrom, rule.LatesPerAbsence)).ToArray());
+    }
+
     public static StudentAttendanceSummaryDto MapSummary(
         Student student,
         IReadOnlyList<AttendanceRecord> records,
-        AttendancePolicy policy)
+        AttendancePolicy policy,
+        IReadOnlyDictionary<long, (DateOnly EffectiveFrom, int LatesPerAbsence)[]> rulesByTeacher)
     {
         var items = records
             .GroupBy(record => record.AttendanceSession.CourseSectionId)
@@ -486,7 +502,11 @@ internal static class AttendanceMapper
                 var first = group.First();
                 var minimum = group.Select(record => record.Enrollment.StudyPlanCourse?.ApprovalRule?.MinimumAttendancePercentage)
                     .FirstOrDefault(value => value.HasValue);
-                var measure = policy.Calculate(group.Select(record => (record.Status, record.AttendanceSession.Units)), minimum);
+                var teacherId = first.AttendanceSession.CourseSection.TeacherId;
+                var rules = teacherId.HasValue && rulesByTeacher.TryGetValue(teacherId.Value, out var found) ? found : [];
+                var measure = policy.Calculate(
+                    group.Select(record => (record.Status, record.AttendanceSession.Units, record.AttendanceSession.SessionDate)),
+                    rules, minimum);
                 return new AttendanceSummaryItemDto(
                     first.AttendanceSession.CourseSection.CourseId,
                     first.AttendanceSession.CourseSection.Course.Code,
@@ -531,5 +551,80 @@ internal static class AttendanceMapper
             record.Notes,
             record.UpdatedAt,
             currentJustification is null ? null : MapJustification(currentJustification));
+    }
+}
+
+public sealed record LatenessRuleDto(DateOnly EffectiveFrom, int LatesPerAbsence);
+
+/// <summary>Regla de tardanzas del docente de una comisión: la vigente y su historial.</summary>
+public sealed record PositionLatenessRuleDto(
+    long? TeacherId,
+    int LatesPerAbsence,
+    bool IsDefault,
+    IReadOnlyList<LatenessRuleDto> History);
+
+public sealed record GetPositionLatenessRuleQuery(int TeachingPositionId, long ActorUserId, bool IsAdmin);
+
+public sealed record SetPositionLatenessRuleCommand(int TeachingPositionId, int LatesPerAbsence, long ActorUserId, bool IsAdmin);
+
+internal static class LatenessRuleAccess
+{
+    /// <summary>Administración, o el docente que tiene o tuvo la comisión.</summary>
+    public static async Task EnsureCanAccessAsync(IAttendanceRepository repository, int positionId, long actorUserId, bool isAdmin, CancellationToken ct)
+    {
+        if (isAdmin) return;
+        if (await repository.GetTeacherAssignmentStartAsync(actorUserId, positionId, ct) is null)
+            throw new ForbiddenException("El docente no está asignado a esta materia y comisión.");
+    }
+
+    public static async Task<PositionLatenessRuleDto> LoadAsync(IAttendanceRepository repository, int positionId, DateOnly today, CancellationToken ct)
+    {
+        var teacherId = await repository.GetPositionTeacherIdAsync(positionId, ct);
+        var history = teacherId.HasValue
+            ? (await repository.GetLatenessRulesAsync([teacherId.Value], ct))
+                .Select(rule => new LatenessRuleDto(rule.EffectiveFrom, rule.LatesPerAbsence)).ToArray()
+            : [];
+        var current = history.LastOrDefault(rule => rule.EffectiveFrom <= today);
+        return new PositionLatenessRuleDto(
+            teacherId,
+            current?.LatesPerAbsence ?? AttendancePolicy.DefaultLatesPerAbsence,
+            current is null,
+            history);
+    }
+}
+
+public sealed class GetPositionLatenessRuleQueryHandler(IAttendanceRepository repository, TimeProvider timeProvider)
+{
+    public async Task<PositionLatenessRuleDto> Handle(GetPositionLatenessRuleQuery query, CancellationToken ct = default)
+    {
+        await LatenessRuleAccess.EnsureCanAccessAsync(repository, query.TeachingPositionId, query.ActorUserId, query.IsAdmin, ct);
+        return await LatenessRuleAccess.LoadAsync(repository, query.TeachingPositionId,
+            GradebookPolicy.InstitutionToday(timeProvider.GetUtcNow()), ct);
+    }
+}
+
+/// <summary>
+/// Cambia la regla de tardanzas del docente de la comisión desde hoy (vale para todas sus comisiones).
+/// Las clases anteriores conservan la regla que tenían.
+/// </summary>
+public sealed class SetPositionLatenessRuleCommandHandler(IAttendanceRepository repository, TimeProvider timeProvider)
+{
+    public async Task<PositionLatenessRuleDto> Handle(SetPositionLatenessRuleCommand command, CancellationToken ct = default)
+    {
+        AttendancePolicy.EnsureValidLatesPerAbsence(command.LatesPerAbsence);
+        await LatenessRuleAccess.EnsureCanAccessAsync(repository, command.TeachingPositionId, command.ActorUserId, command.IsAdmin, ct);
+        var teacherId = await repository.GetPositionTeacherIdAsync(command.TeachingPositionId, ct)
+            ?? throw new InvalidOperationException("La comisión no tiene docente: no hay a quién configurarle la regla de tardanzas.");
+        var now = timeProvider.GetUtcNow();
+        var today = GradebookPolicy.InstitutionToday(now);
+        await repository.SaveLatenessRuleAsync(new TeacherLatenessRule
+        {
+            TeacherId = teacherId,
+            LatesPerAbsence = command.LatesPerAbsence,
+            EffectiveFrom = today,
+            CreatedAt = now.UtcDateTime,
+            CreatedByUserId = command.ActorUserId
+        }, ct);
+        return await LatenessRuleAccess.LoadAsync(repository, command.TeachingPositionId, today, ct);
     }
 }

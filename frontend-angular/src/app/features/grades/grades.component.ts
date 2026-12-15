@@ -12,8 +12,8 @@ import { TeachingPosition, TeachingPositionService } from '../../core/services/t
 import { Student, StudentAcademicProgress, StudentExamTable, StudentService } from '../../core/services/student.service';
 import { ProfileData, UserService } from '../../core/services/user.service';
 import { GradebookExam, Gradebook, GradebookService, GradebookDetail, GradebookEvaluation, GradebookStudent, SaveGradeEntryInput, StudentGradebook } from '../../core/services/gradebook.service';
-import { EvaluationSetupDialogComponent, EvaluationSetupDialogData } from './evaluation-setup-dialog/evaluation-setup-dialog.component';
-import { GradebookEvaluationLayoutInput } from '../../core/services/gradebook.service';
+import { EvaluationSetupDialogComponent, EvaluationSetupDialogData, defaultGradebookEvaluations } from './evaluation-setup-dialog/evaluation-setup-dialog.component';
+import { CreateGradebookEvaluationInput, GradebookEvaluationLayoutInput } from '../../core/services/gradebook.service';
 import { courseDisplayName, mostFrequentId, periodLabel } from '../../core/utils/academic-labels';
 import { downloadExcel, normalizeHeader } from '../../core/utils/excel';
 import { GradeImportError, mapGradeImport, readSpreadsheet } from '../../core/utils/grades-import';
@@ -731,6 +731,12 @@ export class GradesComponent implements OnInit {
           if (!Array.isArray(gradebooks)) throw new Error('La respuesta de planillas no tiene el formato esperado.');
           const gradebook = gradebooks.find(item => item.courseSectionId === assignment.courseSectionId);
           if (!gradebook) {
+            // El profesor encuentra la planilla ya armada con la plantilla estándar, y la edita si quiere.
+            // Administración no la crea al solo mirar: usa el botón «Crear planilla».
+            if (this.userRole === UserRole.Profesor) {
+              this.createGradebook(assignment, defaultGradebookEvaluations(assignment.isAnnual ?? true), true);
+              return;
+            }
             this.noGradebookYet = true;
             this.isLoading = false;
             this.cdr.detectChanges();
@@ -809,50 +815,65 @@ export class GradesComponent implements OnInit {
 
     dialogRef.afterClosed().pipe(observeOn(asyncScheduler)).subscribe((evaluations) => {
       if (!evaluations) return;
-      this.isCreating = true;
-      this.gradebookService.createGradebook(assignment.courseSectionId, evaluations).subscribe({
-        next: (gradebook) => {
-          this.isCreating = false;
+      this.createGradebook(assignment, evaluations, false);
+    });
+  }
+
+  /**
+   * Crea la planilla de la comisión. Si otra persona la creó recién (409), carga la existente.
+   * Automática: la crea el sistema con la plantilla estándar al entrar el profesor.
+   */
+  private createGradebook(assignment: GradeTeachingSection, evaluations: CreateGradebookEvaluationInput[], automatic: boolean): void {
+    this.isCreating = true;
+    this.gradebookService.createGradebook(assignment.courseSectionId, evaluations).subscribe({
+      next: (gradebook) => {
+        this.isCreating = false;
+        this.noGradebookYet = false;
+        this.successMsg = automatic
+          ? 'Se armó la planilla con la plantilla estándar. Puede cambiar instancias y fechas con el lápiz.'
+          : 'Planilla creada correctamente.';
+        this.loadDetail(gradebook.id);
+        setTimeout(() => { this.successMsg = ''; this.cdr.detectChanges(); }, 4000);
+      },
+      error: (err) => {
+        this.isCreating = false;
+        if (err.status === 409) {
           this.noGradebookYet = false;
-          this.successMsg = 'Planilla creada correctamente.';
-          this.loadDetail(gradebook.id);
-          setTimeout(() => { this.successMsg = ''; this.cdr.detectChanges(); }, 4000);
-        },
-        error: (err) => {
-          this.isCreating = false;
-          if (err.status === 409) {
-            this.noGradebookYet = false;
-            this.isLoading = true;
-            this.gradebookService.getGradebooks({
-              courseId: assignment.courseId,
-              divisionId: assignment.divisionId ?? undefined,
-              academicYear: assignment.academicYear
-            }).subscribe({
-              next: gradebooks => {
-                const existingGradebook = gradebooks.find(item =>
-                  item.courseSectionId === assignment.courseSectionId
-                );
-                if (existingGradebook) {
-                  this.noGradebookYet = false;
-                  this.loadDetail(existingGradebook.id);
-                  return;
-                }
-                this.isLoading = false;
-                this.errorMsg = this.readErrorMessage(err, 'No se pudo crear la planilla.');
-                this.cdr.detectChanges();
-              },
-              error: () => {
-                this.isLoading = false;
-                this.errorMsg = this.readErrorMessage(err, 'No se pudo crear la planilla.');
-                this.cdr.detectChanges();
+          this.isLoading = true;
+          this.gradebookService.getGradebooks({
+            courseId: assignment.courseId,
+            divisionId: assignment.divisionId ?? undefined,
+            academicYear: assignment.academicYear
+          }).subscribe({
+            next: gradebooks => {
+              const existingGradebook = gradebooks.find(item =>
+                item.courseSectionId === assignment.courseSectionId
+              );
+              if (existingGradebook) {
+                this.noGradebookYet = false;
+                this.loadDetail(existingGradebook.id);
+                return;
               }
-            });
-            return;
-          }
-          this.errorMsg = this.readErrorMessage(err, 'Error al crear la planilla.');
-          this.cdr.detectChanges();
+              this.isLoading = false;
+              this.errorMsg = this.readErrorMessage(err, 'No se pudo crear la planilla.');
+              this.cdr.detectChanges();
+            },
+            error: () => {
+              this.isLoading = false;
+              this.errorMsg = this.readErrorMessage(err, 'No se pudo crear la planilla.');
+              this.cdr.detectChanges();
+            }
+          });
+          return;
         }
-      });
+        this.errorMsg = this.readErrorMessage(err, 'Error al crear la planilla.');
+        // Si falló la creación automática, queda el botón para crearla a mano.
+        if (automatic) {
+          this.isLoading = false;
+          this.noGradebookYet = true;
+        }
+        this.cdr.detectChanges();
+      }
     });
   }
 

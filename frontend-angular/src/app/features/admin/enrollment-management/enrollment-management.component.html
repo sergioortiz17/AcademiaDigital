@@ -83,9 +83,6 @@
             <span class="quota-chip manana" *ngIf="p.quotasMorning > 0">
               Mañana: {{ p.quotasMorning - p.enrolledMorning }}/{{ p.quotasMorning }} cupos
             </span>
-            <span class="quota-chip tarde" *ngIf="p.quotasAfternoon > 0">
-              Tarde: {{ p.quotasAfternoon - p.enrolledAfternoon }}/{{ p.quotasAfternoon }} cupos
-            </span>
             <span class="quota-chip noche" *ngIf="p.quotasEvening > 0">
               Noche: {{ p.quotasEvening - p.enrolledEvening }}/{{ p.quotasEvening }} cupos
             </span>
@@ -181,10 +178,6 @@
         <mat-form-field appearance="outline" class="quota-input">
           <mat-label>Cupos Mañana</mat-label>
           <input matInput type="number" [(ngModel)]="editQuotas.quotasMorning" min="0">
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="quota-input" *ngIf="(editingPeriod?.quotasAfternoon ?? 0) > 0">
-          <mat-label>Cupos Tarde</mat-label>
-          <input matInput type="number" [(ngModel)]="editQuotas.quotasAfternoon" min="0">
         </mat-form-field>
         <mat-form-field appearance="outline" class="quota-input">
           <mat-label>Cupos Noche</mat-label>

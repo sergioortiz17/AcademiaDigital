@@ -487,7 +487,7 @@ deletePeriod(period: EnrollmentPeriodDto): void {
     this.editingPeriod = period;
     this.editQuotas = {
       quotasMorning: period.quotasMorning,
-      quotasAfternoon: period.quotasAfternoon,
+      quotasAfternoon: 0, // el turno tarde ya no se ofrece: al guardar se pone en 0
       quotasEvening: period.quotasEvening
     };
   }

@@ -103,3 +103,22 @@ public sealed class AttendanceSessionReopeningConfiguration : IEntityTypeConfigu
         builder.HasOne(reopening => reopening.ReopenedByUser).WithMany().HasForeignKey(reopening => reopening.ReopenedByUserId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public sealed class TeacherLatenessRuleConfiguration : IEntityTypeConfiguration<TeacherLatenessRule>
+{
+    public void Configure(EntityTypeBuilder<TeacherLatenessRule> builder)
+    {
+        builder.ToTable("TeacherLatenessRules", table =>
+            table.HasCheckConstraint("CK_TeacherLatenessRules_LatesPerAbsence", "lates_per_absence IN (2, 3)"));
+        builder.HasKey(rule => rule.Id);
+        builder.Property(rule => rule.Id).HasColumnName("id").ValueGeneratedOnAdd();
+        builder.Property(rule => rule.TeacherId).HasColumnName("teacher_id");
+        builder.Property(rule => rule.LatesPerAbsence).HasColumnName("lates_per_absence");
+        builder.Property(rule => rule.EffectiveFrom).HasColumnName("effective_from");
+        builder.Property(rule => rule.CreatedAt).HasColumnName("created_at");
+        builder.Property(rule => rule.CreatedByUserId).HasColumnName("created_by_user_id");
+        builder.HasIndex(rule => new { rule.TeacherId, rule.EffectiveFrom }).IsUnique();
+        builder.HasOne(rule => rule.Teacher).WithMany().HasForeignKey(rule => rule.TeacherId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(rule => rule.CreatedByUser).WithMany().HasForeignKey(rule => rule.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

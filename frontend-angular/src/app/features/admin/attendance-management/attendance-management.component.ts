@@ -7,6 +7,7 @@ import { TeachingPositionService, TeachingPosition } from '../../../core/service
 import {
   AttendanceService,
   AttendanceSession,
+  PositionLatenessRule,
   AttendanceRecordStatus,
   AttendanceJustification,
   parseDateOnly,
@@ -14,7 +15,13 @@ import {
 } from '../../../core/services/attendance.service';
 import { ReopenSessionDialogComponent } from './reopen-session-dialog/reopen-session-dialog.component';
 import { JustifyAttendanceDialogComponent, JustifyAttendanceDialogResult } from './justify-attendance-dialog/justify-attendance-dialog.component';
-import { courseDisplayName } from '../../../core/utils/academic-labels';
+import { attendancePercentage } from '../../../core/utils/attendance-math';
+import { periodLabel } from '../../../core/utils/academic-labels';
+
+interface CourseGroup {
+  label: string;
+  courses: { id: number; name: string }[];
+}
 
 interface ReadonlyCell {
   recordId: number | null;
@@ -46,19 +53,17 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
   careers: Career[] = [];
   selectedCareerId: number | null = null;
-  // No hay sedes cargadas en el sistema: se filtra por turno, que sí tienen los cursos.
-  selectedShift: string | null = null;
-  planYears = [
-    { value: 1, label: 'Primero' },
-    { value: 2, label: 'Segundo' },
-    { value: 3, label: 'Tercero' }
-  ];
-  selectedPlanYear: number | null = null;
+  /** Primero se elige la materia y después el curso (año de la carrera, turno y ciclo). */
+  selectedCourseId: number | null = null;
+  courseGroups: CourseGroup[] = [];
+  courseSections: TeachingPosition[] = [];
 
   positions: TeachingPosition[] = [];
   selectedTeachingPositionId: number | null = null;
 
   allSessions: AttendanceSession[] = [];
+  latenessRule: PositionLatenessRule | null = null;
+  readonly latesPerAbsenceOptions = [2, 3];
   rows: StudentRow[] = [];
   currentMonth = new Date();
   searchTerm = '';
@@ -81,12 +86,14 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
     this.careerService.getCareers().pipe(takeUntil(this.destroy$)).subscribe(careers => {
       this.careers = careers;
       this.selectedCareerId = careers[0]?.id ?? null;
+      this.rebuildCourseGroups();
       this.cdr.detectChanges();
     });
 
     this.teachingPositionService.getTeachingPositions({ includeInactive: false }).pipe(takeUntil(this.destroy$)).subscribe({
       next: (positions) => {
         this.positions = positions;
+        this.rebuildCourseGroups();
         this.cdr.detectChanges();
       },
       error: (err) => {
@@ -106,34 +113,61 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
     setTimeout(() => { this.errorMsg = ''; this.cdr.detectChanges(); }, 6000);
   }
 
-  get shifts(): string[] {
-    return [...new Set(this.positions.map(p => p.shift).filter((s): s is string => !!s))].sort();
+  /** Comisiones de la carrera elegida (del ciclo más reciente que tenga cada materia). */
+  private careerPositions(): TeachingPosition[] {
+    return this.positions.filter(p => this.selectedCareerId == null || p.careerId == null || p.careerId === this.selectedCareerId);
   }
 
-  /** Comisiones que cumplen los filtros de carrera, año de la carrera y turno. */
-  get filteredPositions(): TeachingPosition[] {
-    return this.positions
-      .filter(p => this.selectedCareerId == null || p.careerId == null || p.careerId === this.selectedCareerId)
-      .filter(p => this.selectedPlanYear == null || p.yearNumber === this.selectedPlanYear)
-      .filter(p => this.selectedShift == null || p.shift === this.selectedShift)
-      .sort((a, b) => this.positionLabel(a).localeCompare(this.positionLabel(b), 'es'));
-  }
-
-  positionLabel(p: TeachingPosition): string {
-    const division = p.divisionName ? ` — ${p.divisionName}` : '';
-    return `${courseDisplayName(p.courseName, p.semester, p.isAnnual)}${division}`;
-  }
-
-  /** Si la materia elegida queda fuera de los filtros, se limpia la selección. */
-  onFiltersChange(): void {
-    if (this.selectedTeachingPositionId != null
-      && !this.filteredPositions.some(p => p.id === this.selectedTeachingPositionId)) {
-      this.selectedTeachingPositionId = null;
-      this.allSessions = [];
-      this.rows = [];
-      this.selectedEnrollmentId = null;
+  /** Materias de la carrera, agrupadas por año de la carrera y cuatrimestre; solo el nombre. */
+  private rebuildCourseGroups(): void {
+    const byCourse = new Map<number, TeachingPosition>();
+    for (const p of this.careerPositions()) if (!byCourse.has(p.courseId)) byCourse.set(p.courseId, p);
+    const groups = new Map<string, CourseGroup>();
+    for (const p of [...byCourse.values()].sort((a, b) =>
+      (a.yearNumber ?? 99) - (b.yearNumber ?? 99) || (a.isAnnual ? 0 : a.semester) - (b.isAnnual ? 0 : b.semester)
+      || a.courseName.localeCompare(b.courseName, 'es'))) {
+      const year = p.yearNumber ? `${p.yearNumber}.º año` : 'Sin año';
+      const label = `${year} · ${periodLabel(p.semester, p.isAnnual)}`;
+      if (!groups.has(label)) groups.set(label, { label, courses: [] });
+      groups.get(label)!.courses.push({ id: p.courseId, name: p.courseName });
     }
-    this.cdr.markForCheck();
+    this.courseGroups = [...groups.values()];
+  }
+
+  /** Cursos donde se dicta la materia elegida, del ciclo más nuevo al más viejo. */
+  private rebuildCourseSections(): void {
+    this.courseSections = this.careerPositions()
+      .filter(p => p.courseId === this.selectedCourseId)
+      .sort((a, b) => b.academicYear - a.academicYear || this.sectionLabel(a).localeCompare(this.sectionLabel(b), 'es'));
+  }
+
+  /** «1.º año · Mañana · 2026». */
+  sectionLabel(p: TeachingPosition): string {
+    return [p.yearNumber ? `${p.yearNumber}.º año` : null, p.shift, p.academicYear].filter(Boolean).join(' · ');
+  }
+
+  onCareerChange(): void {
+    this.selectedCourseId = null;
+    this.rebuildCourseGroups();
+    this.onCourseChange();
+  }
+
+  /** Al cambiar la materia se limpia el curso; si se dicta en uno solo, se elige solo. */
+  onCourseChange(): void {
+    this.rebuildCourseSections();
+    this.clearPosition();
+    if (this.courseSections.length === 1) {
+      this.selectedTeachingPositionId = this.courseSections[0].id;
+      this.onPositionChange();
+    }
+  }
+
+  private clearPosition(): void {
+    this.selectedTeachingPositionId = null;
+    this.latenessRule = null;
+    this.allSessions = [];
+    this.rows = [];
+    this.selectedEnrollmentId = null;
   }
 
   get monthValue(): string {
@@ -197,6 +231,7 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
     if (!position) return;
 
     this.currentMonth = new Date(position.academicYear, new Date().getFullYear() === position.academicYear ? new Date().getMonth() : 0, 1);
+    this.loadLatenessRule(position.id);
     this.loadSessions();
   }
 
@@ -276,18 +311,32 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
+  /** Porcentaje con la regla de tardanzas del docente (2 o 3 tardanzas = 1 falta), como el backend. */
   attendancePercentage(row: StudentRow): number | null {
-    let earned = 0;
-    let possible = 0;
-    for (const session of this.allSessions) {
-      const cell = row.cells[session.id];
-      if (!cell || cell.status == null || cell.status === 'Justified') continue;
-      possible += session.units;
-      if (cell.status === 'Present') earned += session.units;
-      else if (cell.status === 'Late') earned += session.units * 0.5;
-    }
-    if (possible === 0) return null;
-    return Math.round((earned / possible) * 100);
+    return attendancePercentage(
+      this.allSessions.map(session => ({ status: row.cells[session.id]?.status, units: session.units, date: session.sessionDate })),
+      this.latenessRule?.history ?? []);
+  }
+
+  private loadLatenessRule(courseSectionId: number): void {
+    this.latenessRule = null;
+    this.attendanceService.getLatenessRule(courseSectionId).pipe(takeUntil(this.destroy$)).subscribe({
+      next: rule => { this.latenessRule = rule; this.cdr.markForCheck(); },
+      error: () => { this.latenessRule = null; }
+    });
+  }
+
+  /** El docente (o Administración) cambia su regla desde hoy; las clases anteriores conservan la que tenían. */
+  onLatenessRuleChange(courseSectionId: number, latesPerAbsence: number): void {
+    this.attendanceService.setLatenessRule(courseSectionId, latesPerAbsence).pipe(takeUntil(this.destroy$)).subscribe({
+      next: rule => {
+        this.latenessRule = rule;
+        this.successMsg = `Desde hoy, ${latesPerAbsence} llegadas tarde suman una inasistencia en todas las materias del docente.`;
+        this.cdr.markForCheck();
+        setTimeout(() => { this.successMsg = ''; this.cdr.markForCheck(); }, 5000);
+      },
+      error: err => this.showError(err?.message || 'No se pudo guardar la regla de llegadas tarde.')
+    });
   }
 
   reopenSession(session: AttendanceSession, event: Event): void {

@@ -36,6 +36,12 @@ public interface IAttendanceRepository
     Task SaveSessionAsync(AttendanceSession session, CancellationToken ct = default);
     Task<AttendanceRecord?> FindRecordForUpdateAsync(long recordId, CancellationToken ct = default);
     Task SaveJustificationAsync(AttendanceRecord record, AttendanceJustification justification, CancellationToken ct = default);
+    /// <summary>Docente titular de la comisión, o null si está vacante.</summary>
+    Task<long?> GetPositionTeacherIdAsync(int teachingPositionId, CancellationToken ct = default);
+    /// <summary>Historial de reglas de tardanzas de esos docentes, ordenado por fecha de inicio.</summary>
+    Task<IReadOnlyList<TeacherLatenessRule>> GetLatenessRulesAsync(IReadOnlyCollection<long> teacherIds, CancellationToken ct = default);
+    /// <summary>Guarda la regla; si el docente ya tenía una que empieza ese mismo día, la reemplaza.</summary>
+    Task SaveLatenessRuleAsync(TeacherLatenessRule rule, CancellationToken ct = default);
     Task<IReadOnlyList<AttendanceRecord>> GetStudentRecordsAsync(
         long studentId,
         int? courseId,

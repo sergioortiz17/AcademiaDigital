@@ -4,6 +4,27 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+## [1.22.0] - 2026-12-15
+
+Incluye la migración `AddTeacherLatenessRules` (tabla nueva, se aplica sola al arrancar).
+
+### Agregado
+- Llegadas tarde configurables por docente: 2 o 3 llegadas tarde suman una inasistencia (por defecto, 2). Solo cuentan los grupos completos, y un cambio vale desde el día en que se hace: las clases anteriores conservan la regla que tenían. Se configura desde Asistencias, en la pantalla del docente y en la de Administración.
+- Calificaciones: cuando el docente entra a una materia sin planilla, la planilla se arma sola con la plantilla estándar y se puede editar. Administración la sigue creando con el botón.
+- Escuelas: al crear una escuela nueva se crean solos sus cursos de cada año, en Mañana y Noche, con todas las materias del plan listas para asignar docentes.
+- Plan de estudios: el personal elige carrera y plan arriba; por defecto se muestra el plan vigente.
+- Asignar materia: un docente se puede soltar sobre el título del año (todas las materias de ese año) o sobre una de varias materias tildadas (todas las tildadas). Los que quedan sin curso se completan de una vez con «Poner curso de Mañana/Noche».
+
+### Cambiado
+- Asistencia: con la nueva regla, una llegada tarde suelta ya no resta media clase. Los porcentajes de alumnos con tardanzas sueltas suben.
+- Asistencias (Administración): primero se elige la materia (solo el nombre, agrupado por año y cuatrimestre) y después el curso («1.º año · Mañana · 2026»). Se quitan los filtros de año de la carrera y turno.
+- El turno Tarde se quita del todo: no se ofrece al inscribirse, no se piden cursos de Tarde, no se muestran ni se editan sus cupos, y la API rechaza inscripciones y cupos de Tarde.
+- El Admin y el profesor ya no tienen el acceso «Inscripciones» en el inicio: solo los alumnos se inscriben (la ruta y la API lo controlan).
+- Formulario de inscripción a mesas: el botón «Guardar borrador» queda flotante al pie, como en la inscripción a materias.
+
+### Corregido
+- Certificado de examen: ya no pide el id de la inscripción; usa la próxima mesa abierta a la que está inscripto el alumno, o avisa si no tiene ninguna.
+
 ## [1.21.0] - 2026-12-15
 
 Sin migraciones. Une los cambios del rol profesor (preparados como 1.20.0, que no llegó a publicarse) con las correcciones de calificaciones del alumno.

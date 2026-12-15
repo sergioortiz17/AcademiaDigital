@@ -15,7 +15,7 @@ export interface CommissionFormDialogData {
 }
 
 /**
- * Turnos: el VALUE guardado ahora es en español (Mañana/Tarde/Noche), unificado con
+ * Turnos: el VALUE guardado ahora es en español (Mañana/Noche; Tarde ya no se ofrece), unificado con
  * Enrollment.Shift y con las constantes de dominio EnrollmentCapacityPolicy. Esto es lo que
  * permite el matching automático de comisión al inscribirse (Parte 6): antes Commission.Shift
  * se guardaba en inglés y nunca coincidía con el turno de la inscripción.
@@ -24,8 +24,6 @@ const SHIFTS = [
   { value: 'Mañana', label: 'Mañana' },
   { value: 'Noche', label: 'Noche' }
 ];
-/** El turno tarde ya no se ofrece; un curso que ya lo tiene lo conserva al editarse. */
-const LEGACY_AFTERNOON = { value: 'Tarde', label: 'Tarde (ya no se ofrece)' };
 
 // AcademicYear es AÑO CALENDARIO real (2024, 2025, ...), NO un número de ciclo (1,2,3).
 // Es la convención única del sistema: todos los DTOs del backend validan [Range(2000, 2100)] y el
@@ -68,7 +66,8 @@ export class CommissionFormDialogComponent {
       this.originalYear = data.commission.academicYear;
       this.yearNumber = data.commission.yearNumber;
       this.shift = data.commission.shift;
-      if (this.shift === LEGACY_AFTERNOON.value) this.shifts = [...SHIFTS, LEGACY_AFTERNOON];
+      // El turno tarde ya no se ofrece: un curso viejo en Tarde tiene que elegir Mañana o Noche al editarse.
+      if (this.shift === 'Tarde') this.shift = '';
       this.campusId = data.commission.campusId ?? null;
     } else if (data.presetAcademicYear) {
       this.academicYear = data.presetAcademicYear;

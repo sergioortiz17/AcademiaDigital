@@ -63,6 +63,8 @@ export class TeacherCourseAssignmentComponent implements OnInit {
   expanded = new Set<number>();
   /** Materia abierta para elegir cursos. */
   openCourse: StudyPlanCourse | null = null;
+  /** Materias tildadas: un docente soltado sobre una de ellas se asigna a todas. */
+  selected = new Set<number>();
 
   isLoading = false;
   isSaving = false;
@@ -227,8 +229,42 @@ export class TeacherCourseAssignmentComponent implements OnInit {
   /** Las píldoras se copian a la materia; la lista de docentes no recibe nada. */
   readonly noDropBack = () => false;
 
+  /**
+   * Soltar sobre una materia: se asigna a esa materia, o a todas las tildadas si la materia está
+   * entre ellas. Nada se guarda hasta «Guardar cambios».
+   */
   onDrop(event: CdkDragDrop<StudyPlanCourse>, course: StudyPlanCourse): void {
     const teacher = event.item.data as Teacher;
+    const targets = this.selected.has(course.courseId) && this.selected.size > 1
+      ? this.allCourses.filter(c => this.selected.has(c.courseId))
+      : [course];
+    targets.forEach(target => this.addPending(teacher, target));
+    if (targets.length > 1) {
+      this.selected.clear();
+      this.successMsg = `${this.teacherName(teacher)} quedó en ${targets.length} materias, sin guardar.`;
+    }
+    this.openCourse = course;
+    this.cdr.markForCheck();
+  }
+
+  /** Soltar sobre el título del año: el docente va a todas las materias de ese año. */
+  onDropYear(event: CdkDragDrop<YearGroup>, year: YearGroup): void {
+    const teacher = event.item.data as Teacher;
+    year.courses.forEach(course => this.addPending(teacher, course));
+    this.successMsg = `${this.teacherName(teacher)} quedó en las ${year.courses.length} materias de ${year.yearNumber}.° año, sin guardar.`;
+    this.cdr.markForCheck();
+  }
+
+  toggleSelected(course: StudyPlanCourse): void {
+    if (this.selected.has(course.courseId)) this.selected.delete(course.courseId);
+    else this.selected.add(course.courseId);
+  }
+
+  private get allCourses(): StudyPlanCourse[] {
+    return this.years.flatMap(y => y.courses);
+  }
+
+  private addPending(teacher: Teacher, course: StudyPlanCourse): void {
     const list = this.pending[course.courseId] ?? [];
     if (list.some(p => p.teacher.id === teacher.id)) return;
     // Si la materia tiene un solo curso ese año, ya queda elegida.
@@ -236,8 +272,23 @@ export class TeacherCourseAssignmentComponent implements OnInit {
     this.pending[course.courseId] = [...list, {
       teacher, divisionId: divisions.length === 1 ? divisions[0].id : null, positionType: 'Titular'
     }];
-    this.openCourse = course;
     this.clearMessages();
+  }
+
+  /** Turnos de los cursos de la escuela y el ciclo elegidos (para completar los que faltan de una vez). */
+  get shiftsForMissing(): string[] {
+    return [...new Set(this.campusDivisions.filter(d => d.academicYear === this.academicYear)
+      .map(d => d.shift).filter((s): s is string => !!s))].sort();
+  }
+
+  /** A los pendientes sin curso les pone el curso de su materia en ese turno. */
+  setShiftForMissing(shift: string): void {
+    for (const course of this.allCourses) {
+      for (const item of this.pendingFor(course)) {
+        if (item.divisionId != null) continue;
+        item.divisionId = this.divisionsFor(course).find(d => d.shift === shift)?.id ?? null;
+      }
+    }
     this.cdr.markForCheck();
   }
 
@@ -261,6 +312,7 @@ export class TeacherCourseAssignmentComponent implements OnInit {
 
   discardAll(): void {
     this.pending = {};
+    this.selected.clear();
     this.clearMessages();
   }
 

@@ -183,6 +183,8 @@ builder.Services.AddScoped<ReopenAttendanceSessionCommandHandler>();
 builder.Services.AddScoped<JustifyAttendanceRecordCommandHandler>();
 builder.Services.AddScoped<GetStudentAttendanceSummaryQueryHandler>();
 builder.Services.AddScoped<GetMyAttendanceSummaryQueryHandler>();
+builder.Services.AddScoped<GetPositionLatenessRuleQueryHandler>();
+builder.Services.AddScoped<SetPositionLatenessRuleCommandHandler>();
 builder.Services.AddScoped<ExportAttendanceSessionQueryHandler>();
 
 // Grades and exam tables

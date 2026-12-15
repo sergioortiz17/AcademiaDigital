@@ -12,6 +12,16 @@ public sealed class AttendancePolicy
 {
     public static readonly TimeSpan DefaultEditWindow = TimeSpan.FromHours(48);
 
+    /// <summary>Tardanzas que valen una inasistencia si el docente no configuró su regla.</summary>
+    public const int DefaultLatesPerAbsence = 2;
+    public static readonly IReadOnlyList<int> AllowedLatesPerAbsence = [2, 3];
+
+    public static void EnsureValidLatesPerAbsence(int latesPerAbsence)
+    {
+        if (!AllowedLatesPerAbsence.Contains(latesPerAbsence))
+            throw new ArgumentException("La regla de tardanzas admite 2 o 3 tardanzas por inasistencia.");
+    }
+
     public DateTime EnsureCanCreateSession(
         CourseSection position,
         DateOnly sessionDate,
@@ -91,23 +101,30 @@ public sealed class AttendancePolicy
             throw new ArgumentException("La URL de evidencia debe usar HTTPS o una clave de almacenamiento.");
     }
 
+    /// <summary>
+    /// Porcentaje de asistencia. Presente y tarde cuentan la clase; justificada no entra en la cuenta.
+    /// Cada grupo completo de N tardanzas resta una clase, donde N es la regla vigente en la fecha de
+    /// la clase (las tardanzas que no completan un grupo no restan). Si la regla cambia, las tardanzas
+    /// de cada tramo se agrupan por separado.
+    /// </summary>
     public AttendanceMeasure Calculate(
-        IEnumerable<(AttendanceRecordStatus Status, int Units)> records,
+        IEnumerable<(AttendanceRecordStatus Status, int Units, DateOnly Date)> records,
+        IReadOnlyCollection<(DateOnly EffectiveFrom, int LatesPerAbsence)> rules,
         decimal? minimumAttendancePercentage)
     {
         decimal earned = 0;
         decimal possible = 0;
-        foreach (var (status, units) in records)
+        var lateUnitsByRule = new Dictionary<(DateOnly? From, int N), int>();
+        foreach (var (status, units, date) in records)
         {
             if (status == AttendanceRecordStatus.Justified) continue;
             possible += units;
-            earned += status switch
-            {
-                AttendanceRecordStatus.Present => units,
-                AttendanceRecordStatus.Late => units * 0.5m,
-                _ => 0m
-            };
+            if (status is AttendanceRecordStatus.Present or AttendanceRecordStatus.Late) earned += units;
+            if (status != AttendanceRecordStatus.Late) continue;
+            var segment = RuleSegment(date, rules);
+            lateUnitsByRule[segment] = lateUnitsByRule.GetValueOrDefault(segment) + units;
         }
+        foreach (var ((_, n), lateUnits) in lateUnitsByRule) earned -= lateUnits / n;
 
         decimal? percentage = possible == 0 ? null : Math.Round(earned / possible * 100m, 2);
         return new AttendanceMeasure(
@@ -115,5 +132,11 @@ public sealed class AttendancePolicy
             possible,
             percentage,
             percentage < minimumAttendancePercentage);
+    }
+
+    private static (DateOnly? From, int N) RuleSegment(DateOnly date, IEnumerable<(DateOnly EffectiveFrom, int LatesPerAbsence)> rules)
+    {
+        var rule = rules.Where(item => item.EffectiveFrom <= date).OrderByDescending(item => item.EffectiveFrom).FirstOrDefault();
+        return rule == default ? (null, DefaultLatesPerAbsence) : (rule.EffectiveFrom, rule.LatesPerAbsence);
     }
 }

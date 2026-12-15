@@ -51,7 +51,7 @@ public sealed class RegisterThenEnrollTests
         // 2) Primera inscripción del mismo alumno, en el mismo flujo, sin tocar nada a mano.
         //    No debe tirar "El alumno no tiene un plan de estudios actual...".
         await enroll.Handle(
-            new CreateEnrollmentCommand(store.StudentId, PeriodId, "Tarde", [101], store.UserId),
+            new CreateEnrollmentCommand(store.StudentId, PeriodId, "Noche", [101], store.UserId),
             TestContext.Current.CancellationToken);
 
         Assert.Single(store.CreatedEnrollments);
