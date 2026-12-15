@@ -528,6 +528,6 @@ deletePeriod(period: EnrollmentPeriodDto): void {
   }
 
   semesterLabel(s: number): string {
-    return s === 1 ? '1° Semestre' : '2° Semestre';
+    return s === 1 ? '1.er cuatrimestre' : '2.º cuatrimestre';
   }
 }

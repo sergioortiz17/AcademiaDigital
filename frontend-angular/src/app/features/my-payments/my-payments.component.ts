@@ -3,16 +3,17 @@ import { CommonModule } from '@angular/common';
 import { forkJoin } from 'rxjs';
 import Swal from 'sweetalert2';
 import { MaterialModule } from '../../shared/material.module';
+import { StudentPaymentReportsComponent } from './payment-reports/payment-reports.component';
 import { toIsoDate } from '../../core/dates/ar-date-adapter';
 import {
   DEBT_STATUS_ES, PAYMENT_STATUS_ES, Payment, StudentDebt, TreasuryService, saveBlob, treasuryErrorMessage
 } from '../../core/services/treasury.service';
 
-/** Mis pagos (alumno): cuotas, saldo, pagos registrados y comprobantes para descargar. */
+/** Mis pagos (alumno): cuentas para transferir, pagos informados, cuotas, saldo y comprobantes de Tesorería. */
 @Component({
   selector: 'app-my-payments',
   standalone: true,
-  imports: [CommonModule, MaterialModule],
+  imports: [CommonModule, MaterialModule, StudentPaymentReportsComponent],
   templateUrl: './my-payments.component.html',
   styleUrls: ['./my-payments.component.scss']
 })

@@ -52,7 +52,8 @@ public sealed class GetStudyPlanDiffQueryHandler(
                 c.CourseType?.Code,
                 c.WorkloadHours,
                 c.IsMandatory,
-                prereqCodesByCourseId.TryGetValue(c.CourseId, out var codes) ? codes : []))
+                prereqCodesByCourseId.TryGetValue(c.CourseId, out var codes) ? codes : [],
+                c.IsAnnual))
             .ToList();
     }
 }

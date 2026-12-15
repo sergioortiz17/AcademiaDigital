@@ -99,7 +99,7 @@
       <ng-container *ngIf="!isLoading && detail as d">
 
         <div class="gradebook-caption">
-          {{ d.gradebook.courseName }} · {{ d.gradebook.divisionName }} · {{ periodOf(d.gradebook.semester) }} {{ d.gradebook.academicYear }}
+          {{ d.gradebook.courseName }} · {{ d.gradebook.divisionName }} · {{ periodOf(d.gradebook.semester, d.gradebook.isAnnual) }} {{ d.gradebook.academicYear }}
         </div>
 
         <div class="status-row">

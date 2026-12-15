@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, Inject, Input, OnInit, Optional } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Career, CareerService, StudyPlan, StudyPlanDiff } from '../../../core/services/career.service';
+import { periodLabel } from '../../../core/utils/academic-labels';
 
 export interface StudyPlanDiffDialogData {
   career: Career;
@@ -27,6 +28,8 @@ export interface StudyPlanDiffDialogData {
 })
 export class StudyPlanDiffComponent implements OnInit {
   @Input() diff: StudyPlanDiff | null = null;
+
+  readonly periodOf = periodLabel;
 
   studyPlans: StudyPlan[] = [];
   planAId: number | null = null;
@@ -101,6 +104,7 @@ export class StudyPlanDiffComponent implements OnInit {
     const labels: Record<string, string> = {
       year_number: 'Año',
       semester: 'Cuatrimestre',
+      is_annual: 'Anual',
       course_type_code: 'Tipo de materia',
       workload_hours: 'Carga horaria',
       is_mandatory: 'Obligatoria',

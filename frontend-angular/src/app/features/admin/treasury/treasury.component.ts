@@ -5,6 +5,8 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { Subject, debounceTime, distinctUntilChanged, forkJoin, switchMap, of, catchError } from 'rxjs';
 import Swal from 'sweetalert2';
 import { MaterialModule } from '../../../shared/material.module';
+import { PaymentHistoryComponent } from './payment-history/payment-history.component';
+import { PaymentAccountsComponent } from './payment-accounts/payment-accounts.component';
 import { Career, CareerService } from '../../../core/services/career.service';
 import { toIsoDate } from '../../../core/dates/ar-date-adapter';
 import {
@@ -21,7 +23,7 @@ interface PlanItemDraft { conceptId: number | null; installmentNumber: number; d
 @Component({
   selector: 'app-treasury',
   standalone: true,
-  imports: [CommonModule, FormsModule, MaterialModule, MatTabsModule],
+  imports: [CommonModule, FormsModule, MaterialModule, MatTabsModule, PaymentHistoryComponent, PaymentAccountsComponent],
   templateUrl: './treasury.component.html',
   styleUrls: ['./treasury.component.scss']
 })

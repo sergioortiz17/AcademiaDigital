@@ -33,7 +33,7 @@ public sealed class TeachingAssignmentHandlersTests
                 Arg.Any<int>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(new List<CourseSection>());
         var handler = new CreateCourseSectionCommandHandler(
-            positions, courses, commissions, enrollments, new TeachingAssignmentPolicy(),
+            positions, courses, commissions, enrollments, Substitute.For<IStudyPlanCourseRepository>(), new TeachingAssignmentPolicy(),
             SerializableUnitOfWork<CourseSection>(), new FixedTimeProvider(Now));
 
         var result = await handler.Handle(new CreateCourseSectionCommand(
@@ -43,6 +43,35 @@ public sealed class TeachingAssignmentHandlersTests
         Assert.True(result.IsVacant);
         Assert.True(result.IsActive);
         Assert.Equal(Now.UtcDateTime, result.CreatedAt);
+    }
+
+    [Theory]
+    [InlineData(true, 2, false, true, 1)]   // El plan dice anual: se ignora el cuatrimestre pedido.
+    [InlineData(false, 2, true, false, 2)]  // El plan dice cuatrimestral: se ignora la marca pedida.
+    [InlineData(null, 2, true, true, 1)]    // Fuera del plan: vale lo pedido.
+    public async Task CreatePosition_takes_annual_flag_from_active_plan(
+        bool? planIsAnnual, int semester, bool requestedAnnual, bool expectedAnnual, int expectedSemester)
+    {
+        var positions = Substitute.For<ICourseSectionRepository>();
+        var courses = Substitute.For<ICourseRepository>();
+        var divisions = Substitute.For<IDivisionRepository>();
+        var planCourses = Substitute.For<IStudyPlanCourseRepository>();
+        courses.FindByIdAsync(2, Arg.Any<CancellationToken>()).Returns(Course());
+        divisions.FindByIdAsync(3, Arg.Any<CancellationToken>()).Returns(Division());
+        planCourses.IsAnnualInActivePlanAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(planIsAnnual);
+        positions.CreateAsync(Arg.Any<CourseSection>(), Arg.Any<CancellationToken>()).Returns(call => call.Arg<CourseSection>());
+        positions.FindActiveByCourseTermAsync(
+                Arg.Any<int>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(new List<CourseSection>());
+        var handler = new CreateCourseSectionCommandHandler(
+            positions, courses, divisions, Substitute.For<IEnrollmentRepository>(), planCourses,
+            new TeachingAssignmentPolicy(), SerializableUnitOfWork<CourseSection>(), new FixedTimeProvider(Now));
+
+        var result = await handler.Handle(new CreateCourseSectionCommand(
+            2, 3, 2027, semester, PositionType.Titular, 40, requestedAnnual), TestContext.Current.CancellationToken);
+
+        Assert.Equal(expectedAnnual, result.IsAnnual);
+        Assert.Equal(expectedSemester, result.Semester);
     }
 
     [Fact]
@@ -174,7 +203,7 @@ public sealed class TeachingAssignmentHandlersTests
             var policy = new TeachingAssignmentPolicy();
             var time = new FixedTimeProvider(Now);
             var create = new CreateCourseSectionCommandHandler(Positions, courses, divisions,
-                Substitute.For<IEnrollmentRepository>(), policy, SerializableUnitOfWork<CourseSection>(), time);
+                Substitute.For<IEnrollmentRepository>(), PlanCourses, policy, SerializableUnitOfWork<CourseSection>(), time);
             var assign = new AssignTeacherCommandHandler(teachers, Positions, assignments,
                 Substitute.For<ITeacherCareerRepository>(), policy, SerializableUnitOfWork(), time);
             return new AssignCoursesToTeacherHandler(teachers, divisions, Plans, PlanCourses, Positions, create, assign);

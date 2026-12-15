@@ -46,6 +46,13 @@ public class CertificateRequestRepository(AppDbContext db) : ICertificateRequest
     public async Task<CertificateRequest?> FindByIdAsync(long id, CancellationToken ct = default)
         => await db.CertificateRequests.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct);
 
+    public async Task<List<CertificateRequest>> GetFeeRequestsAsync(CancellationToken ct = default)
+        => await db.CertificateRequests.AsNoTracking()
+            .Include(c => c.User)
+            .Include(c => c.PaymentVerifiedByUser)
+            .Where(c => c.Kind == CertificateKind.RegularStudent)
+            .ToListAsync(ct);
+
     public async Task<CertificateRequest?> FindForUpdateAsync(long id, CancellationToken ct = default)
         => await db.CertificateRequests
             .FromSqlInterpolated($"SELECT * FROM \"CertificateRequests\" WHERE id = {id} FOR UPDATE")
@@ -94,7 +101,8 @@ public class CertificateRequestRepository(AppDbContext db) : ICertificateRequest
             .OrderBy(item => item.AcademicYear).ThenBy(item => item.Semester).ThenBy(item => item.Course.Code)
             .Select(item => new CertificateCourseRecord(
                 item.CourseId, item.Course.Code, item.Course.Name, item.AcademicYear,
-                item.Semester, item.Status, item.FinalGrade))
+                item.Semester, item.Status, item.FinalGrade,
+                item.StudyPlanCourse != null && item.StudyPlanCourse.IsAnnual))
             .ToArrayAsync(ct);
 
         CertificateExamRecord? exam = null;

@@ -35,6 +35,7 @@ public static class StudyPlanDiffCalculator
             var fieldChanges = new List<FieldChangeDto>();
             AddIfChanged(fieldChanges, "year_number", a.YearNumber.ToString(), b.YearNumber.ToString());
             AddIfChanged(fieldChanges, "semester", a.Semester.ToString(), b.Semester.ToString());
+            AddIfChanged(fieldChanges, "is_annual", a.IsAnnual.ToString(), b.IsAnnual.ToString());
             AddIfChanged(fieldChanges, "course_type_code", a.CourseTypeCode, b.CourseTypeCode);
             AddIfChanged(fieldChanges, "workload_hours", a.WorkloadHours?.ToString(), b.WorkloadHours?.ToString());
             AddIfChanged(fieldChanges, "is_mandatory", a.IsMandatory.ToString(), b.IsMandatory.ToString());
@@ -82,6 +83,7 @@ public static class StudyPlanDiffCalculator
         Name = c.Name,
         YearNumber = c.YearNumber,
         Semester = c.Semester,
+        IsAnnual = c.IsAnnual,
         CourseTypeCode = c.CourseTypeCode,
         WorkloadHours = c.WorkloadHours,
         IsMandatory = c.IsMandatory,

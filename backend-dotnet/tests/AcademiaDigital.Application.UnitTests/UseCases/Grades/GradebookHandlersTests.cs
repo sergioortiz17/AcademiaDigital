@@ -392,6 +392,26 @@ public sealed class GradebookHandlersTests
         Assert.Equal("Regularized", mine.ResultStatus);
     }
 
+    [Fact]
+    public async Task Annual_course_section_is_reported_as_annual_to_staff_and_student()
+    {
+        var gradebook = Gradebook();
+        gradebook.CourseSection.IsAnnual = true;
+        var repository = Substitute.For<IGradebookRepository>();
+        repository.GetGradebooksAsync(null, null, null, null, Arg.Any<CancellationToken>()).Returns([gradebook]);
+
+        var summary = Assert.Single(await new GetGradebooksQueryHandler(repository).Handle(
+            new GetGradebooksQuery(null, null, null, 99, true), TestContext.Current.CancellationToken));
+        var mine = await LoadMyGrades(gradebook);
+
+        Assert.True(summary.IsAnnual);
+        Assert.True(mine.IsAnnual);
+    }
+
+    [Fact]
+    public async Task Semester_course_section_is_not_reported_as_annual()
+        => Assert.False((await LoadMyGrades(Gradebook())).IsAnnual);
+
     private static async Task<StudentGradebookDto> LoadMyGrades(Gradebook gradebook)
     {
         var students = Substitute.For<IStudentRepository>();

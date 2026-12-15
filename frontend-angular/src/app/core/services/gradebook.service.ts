@@ -91,6 +91,8 @@ export interface Gradebook {
   approvedAt: string | null;
   publishedAt: string | null;
   closedAt: string | null;
+  /** La comisión es anual: el período se muestra como «Anual» y no como cuatrimestre. */
+  isAnnual?: boolean;
 }
 
 export interface GradebookDetail {
@@ -114,6 +116,7 @@ export interface StudentGradebook {
   average: number | null;
   resultStatus: string | null;
   publishedAt: string | null;
+  isAnnual?: boolean;
 }
 
 export interface GradebookFilters {

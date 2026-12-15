@@ -1,0 +1,72 @@
+<div class="accounts">
+  <div class="head">
+    <p class="hint">Los alumnos ven las cuentas activas en <strong>Mis pagos</strong>, con un botón para copiar el alias o el CBU/CVU.</p>
+    <button mat-flat-button color="primary" (click)="startNew()" [disabled]="editingId() !== null"><mat-icon>add</mat-icon> Nueva cuenta</button>
+  </div>
+
+  @if (editingId() !== null) {
+    <mat-card class="form-card">
+      <h3>{{ editingId() ? 'Editar cuenta' : 'Nueva cuenta' }}</h3>
+      <div class="form">
+        <mat-form-field appearance="outline">
+          <mat-label>Para qué es</mat-label>
+          <input matInput [(ngModel)]="form.label" maxlength="100" placeholder="Cooperadora, Aranceles…">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Titular</mat-label>
+          <input matInput [(ngModel)]="form.holder" maxlength="150">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Banco o billetera (opcional)</mat-label>
+          <input matInput [(ngModel)]="form.bank" maxlength="100">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Alias</mat-label>
+          <input matInput [(ngModel)]="form.alias" maxlength="50">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>CBU / CVU</mat-label>
+          <input matInput [(ngModel)]="form.cbu" maxlength="30" inputmode="numeric">
+          <mat-hint>{{ cbuDigits }}/22 números</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="wide">
+          <mat-label>Aclaración para el alumno (opcional)</mat-label>
+          <input matInput [(ngModel)]="form.notes" maxlength="300" placeholder="Por ejemplo: indique su DNI en el concepto">
+        </mat-form-field>
+      </div>
+      <p class="hint">Cargue al menos el alias o el CBU/CVU.</p>
+      @if (error()) { <p class="error"><mat-icon>error_outline</mat-icon> {{ error() }}</p> }
+      <div class="actions">
+        <mat-checkbox color="primary" [(ngModel)]="form.isActive">Visible para los alumnos</mat-checkbox>
+        <span class="spacer"></span>
+        <button mat-button (click)="cancel()">Cancelar</button>
+        <button mat-flat-button color="primary" [disabled]="!valid || saving()" (click)="save()">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>
+      </div>
+    </mat-card>
+  } @else if (error()) {
+    <p class="error"><mat-icon>error_outline</mat-icon> {{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <div class="loading"><mat-spinner diameter="32"></mat-spinner></div>
+  } @else if (!accounts().length) {
+    <p class="hint">Todavía no hay cuentas cargadas.</p>
+  } @else {
+    <div class="cards">
+      @for (a of accounts(); track a.id) {
+        <mat-card class="account" [class.inactive]="!a.isActive">
+          <div class="title"><strong>{{ a.label }}</strong> @if (!a.isActive) { <span class="off">Oculta</span> }</div>
+          <div>Titular: {{ a.holder }}</div>
+          @if (a.bank) { <div>{{ a.bank }}</div> }
+          @if (a.alias) { <div>Alias: <code>{{ a.alias }}</code></div> }
+          @if (a.cbu) { <div>CBU/CVU: <code>{{ a.cbu }}</code></div> }
+          @if (a.notes) { <small>{{ a.notes }}</small> }
+          <div class="card-actions">
+            <button mat-button (click)="edit(a)" [disabled]="editingId() !== null"><mat-icon>edit</mat-icon> Editar</button>
+            <button mat-button (click)="toggleActive(a)">{{ a.isActive ? 'Ocultar' : 'Mostrar' }}</button>
+          </div>
+        </mat-card>
+      }
+    </div>
+  }
+</div>

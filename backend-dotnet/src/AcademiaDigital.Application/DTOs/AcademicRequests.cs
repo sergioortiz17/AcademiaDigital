@@ -46,6 +46,12 @@ public sealed class AddCourseToStudyPlanRequest
     [Range(1, 2)]
     public int Semester { get; set; }
 
+    /// <summary>
+    /// Materia anual (se cursa los dos cuatrimestres; Semester queda en 1). Opcional: al editar,
+    /// si no viene, se conserva el valor actual; al agregar, si no viene, es cuatrimestral.
+    /// </summary>
+    public bool? IsAnnual { get; set; }
+
     public int? CourseTypeId { get; set; }
     public bool IsMandatory { get; set; } = true;
     public int SortOrder { get; set; }

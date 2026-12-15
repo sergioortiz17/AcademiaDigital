@@ -14,4 +14,5 @@ public sealed record PlanCourseSnapshot(
     string? CourseTypeCode,
     int? WorkloadHours,
     bool IsMandatory,
-    IReadOnlyList<string> Prerequisites);
+    IReadOnlyList<string> Prerequisites,
+    bool IsAnnual = false);

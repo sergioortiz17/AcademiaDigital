@@ -166,6 +166,7 @@ export interface CourseDiffItem {
   name: string;
   yearNumber: number;
   semester: number;
+  isAnnual?: boolean;
   courseTypeCode: string | null;
   workloadHours: number | null;
   isMandatory: boolean;

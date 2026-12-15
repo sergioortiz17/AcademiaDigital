@@ -1,6 +1,8 @@
 <div class="payments-wrap">
   <h1>Mis pagos</h1>
-  <p class="intro">Sus cuotas, lo que lleva pagado y los comprobantes. Los pagos se registran en Tesorería / Cooperadora.</p>
+  <p class="intro">Datos para transferir, los pagos que informó, sus cuotas y los comprobantes de Tesorería / Cooperadora.</p>
+
+  <app-student-payment-reports></app-student-payment-reports>
 
   @if (loading()) {
     <div class="loading"><mat-spinner diameter="36"></mat-spinner></div>
@@ -40,7 +42,7 @@
       </div>
     }
 
-    <h2 class="section-title">Pagos y comprobantes</h2>
+    <h2 class="section-title">Pagos registrados en cuotas</h2>
     @if (!payments().length) {
       <p class="hint">Todavía no hay pagos registrados.</p>
     } @else {

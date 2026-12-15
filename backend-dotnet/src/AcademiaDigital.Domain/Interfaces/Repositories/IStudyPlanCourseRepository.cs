@@ -8,6 +8,8 @@ public interface IStudyPlanCourseRepository
     Task<IReadOnlyList<StudyPlanCourse>> GetByIdsAsync(IReadOnlyList<int> ids, CancellationToken ct = default);
     Task<IReadOnlyList<StudyPlanCourse>> GetByStudyPlanIdAsync(int studyPlanId, CancellationToken ct = default);
     Task<bool> ExistsAsync(int studyPlanId, int courseId, CancellationToken ct = default);
+    /// <summary>Si la materia es anual en el plan vigente de su carrera; null si no figura en ese plan.</summary>
+    Task<bool?> IsAnnualInActivePlanAsync(int courseId, CancellationToken ct = default);
     Task<StudyPlanCourse> CreateAsync(StudyPlanCourse studyPlanCourse, CancellationToken ct = default);
     Task<StudyPlanCourse> UpdateAsync(StudyPlanCourse studyPlanCourse, CancellationToken ct = default);
     Task DeleteAsync(StudyPlanCourse studyPlanCourse, CancellationToken ct = default);

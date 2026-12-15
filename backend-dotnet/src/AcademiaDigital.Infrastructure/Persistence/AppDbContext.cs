@@ -46,6 +46,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ContestApplication> ContestApplications => Set<ContestApplication>();
     public DbSet<CourseSection> CourseSections => Set<CourseSection>();
     public DbSet<CertificateRequest> CertificateRequests => Set<CertificateRequest>();
+    public DbSet<StudentPaymentReport> StudentPaymentReports => Set<StudentPaymentReport>();
+    public DbSet<InstitutionPaymentAccount> InstitutionPaymentAccounts => Set<InstitutionPaymentAccount>();
     public DbSet<CertificateIssuance> CertificateIssuances => Set<CertificateIssuance>();
     public DbSet<CertificateSequence> CertificateSequences => Set<CertificateSequence>();
     public DbSet<EnrollmentPeriod> EnrollmentPeriods => Set<EnrollmentPeriod>();
@@ -73,6 +75,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.ApplyConfiguration(new UserConfiguration());
         modelBuilder.ApplyConfiguration(new ActiveSessionConfiguration());
         modelBuilder.ApplyConfiguration(new CertificateRequestConfiguration());
+        modelBuilder.ApplyConfiguration(new StudentPaymentReportConfiguration());
+        modelBuilder.ApplyConfiguration(new InstitutionPaymentAccountConfiguration());
         modelBuilder.ApplyConfiguration(new CertificateIssuanceConfiguration());
         modelBuilder.ApplyConfiguration(new CertificateSequenceConfiguration());
         modelBuilder.ApplyConfiguration(new CareerConfiguration());

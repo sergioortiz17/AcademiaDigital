@@ -26,6 +26,11 @@ public class CertificateRequest
 
     public bool HasPaymentReceipt => PaymentReceiptStorageKey is not null;
 
+    /// <summary>Tesorería confirmó que el arancel se cobró (con quién y cuándo).</summary>
+    public DateTime? PaymentVerifiedAt { get; set; }
+    public long? PaymentVerifiedByUserId { get; set; }
+    public User? PaymentVerifiedByUser { get; set; }
+
     /// <summary>Tipos de certificado que cobran arancel y aceptan comprobante de pago.</summary>
     public static bool KindAcceptsPaymentReceipt(CertificateKind kind) => kind == CertificateKind.RegularStudent;
 
@@ -48,6 +53,17 @@ public class CertificateRequest
         PaymentReceiptContentType = contentType;
         PaymentReceiptFileName = fileName.Trim();
         PaymentReceiptUploadedAt = UpdatedAt = nowUtc;
+    }
+
+    /// <summary>Marca o desmarca que Tesorería verificó el cobro del arancel.</summary>
+    public void SetPaymentVerified(bool verified, long actorUserId, DateTime nowUtc)
+    {
+        if (!KindAcceptsPaymentReceipt(Kind))
+            throw new InvalidOperationException("Este certificado no cobra arancel.");
+        if (verified == (PaymentVerifiedAt is not null)) return;
+        PaymentVerifiedAt = verified ? nowUtc : null;
+        PaymentVerifiedByUserId = verified ? actorUserId : null;
+        UpdatedAt = nowUtc;
     }
 
     public void Approve(long actorUserId, DateTime nowUtc)

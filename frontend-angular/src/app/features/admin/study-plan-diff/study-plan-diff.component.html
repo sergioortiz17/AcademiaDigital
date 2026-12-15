@@ -52,7 +52,7 @@
         <span class="diff-marker">−</span>
         <span class="diff-code">{{ c.courseCode }}</span>
         <span class="diff-name">{{ c.name }}</span>
-        <span class="diff-meta">Año {{ c.yearNumber }} · Cuatrimestre {{ c.semester }}</span>
+        <span class="diff-meta">Año {{ c.yearNumber }} · {{ periodOf(c.semester, c.isAnnual) }}</span>
       </div>
     </div>
 
@@ -61,7 +61,7 @@
         <span class="diff-marker">+</span>
         <span class="diff-code">{{ c.courseCode }}</span>
         <span class="diff-name">{{ c.name }}</span>
-        <span class="diff-meta">Año {{ c.yearNumber }} · Cuatrimestre {{ c.semester }}</span>
+        <span class="diff-meta">Año {{ c.yearNumber }} · {{ periodOf(c.semester, c.isAnnual) }}</span>
       </div>
     </div>
 

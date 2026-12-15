@@ -1035,6 +1035,14 @@ namespace AcademiaDigital.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("payment_receipt_uploaded_at");
 
+                    b.Property<DateTime?>("PaymentVerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("payment_verified_at");
+
+                    b.Property<long?>("PaymentVerifiedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("payment_verified_by_user_id");
+
                     b.Property<string>("RejectionReason")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
@@ -1069,6 +1077,8 @@ namespace AcademiaDigital.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ExamRegistrationId");
+
+                    b.HasIndex("PaymentVerifiedByUserId");
 
                     b.HasIndex("ReviewedByUserId");
 
@@ -2534,6 +2544,67 @@ namespace AcademiaDigital.Infrastructure.Migrations
                     b.ToTable("GradebookReopenings", (string)null);
                 });
 
+            modelBuilder.Entity("AcademiaDigital.Domain.Entities.InstitutionPaymentAccount", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Alias")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("alias");
+
+                    b.Property<string>("Bank")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("bank");
+
+                    b.Property<string>("Cbu")
+                        .HasMaxLength(22)
+                        .HasColumnType("character varying(22)")
+                        .HasColumnName("cbu");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Holder")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("holder");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("label");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("notes");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("InstitutionPaymentAccounts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_institution_payment_accounts_alias_or_cbu", "alias IS NOT NULL OR cbu IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("AcademiaDigital.Domain.Entities.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2945,6 +3016,94 @@ namespace AcademiaDigital.Infrastructure.Migrations
                     b.HasIndex("StudentDocumentId");
 
                     b.ToTable("StudentDocumentStatusChanges", (string)null);
+                });
+
+            modelBuilder.Entity("AcademiaDigital.Domain.Entities.StudentPaymentReport", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<int>("Channel")
+                        .HasColumnType("integer")
+                        .HasColumnName("channel");
+
+                    b.Property<int>("ConceptType")
+                        .HasColumnType("integer")
+                        .HasColumnName("concept_type");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("detail");
+
+                    b.Property<DateOnly>("PaidOn")
+                        .HasColumnType("date")
+                        .HasColumnName("paid_on");
+
+                    b.Property<string>("ReceiptContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("receipt_content_type");
+
+                    b.Property<string>("ReceiptFileName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("receipt_file_name");
+
+                    b.Property<string>("ReceiptStorageKey")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("receipt_storage_key");
+
+                    b.Property<DateTime?>("ReceiptUploadedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("receipt_uploaded_at");
+
+                    b.Property<long>("StudentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verified_at");
+
+                    b.Property<long?>("VerifiedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("verified_by_user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("VerifiedByUserId");
+
+                    b.HasIndex("StudentId", "CreatedAt");
+
+                    b.ToTable("StudentPaymentReports", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_student_payment_reports_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_student_payment_reports_concept", "concept_type BETWEEN 1 AND 5");
+                        });
                 });
 
             modelBuilder.Entity("AcademiaDigital.Domain.Entities.StudentRematriculation", b =>
@@ -4122,6 +4281,11 @@ namespace AcademiaDigital.Infrastructure.Migrations
                         .HasForeignKey("ExamRegistrationId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("AcademiaDigital.Domain.Entities.User", "PaymentVerifiedByUser")
+                        .WithMany()
+                        .HasForeignKey("PaymentVerifiedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("AcademiaDigital.Domain.Entities.User", "ReviewedByUser")
                         .WithMany()
                         .HasForeignKey("ReviewedByUserId")
@@ -4139,6 +4303,8 @@ namespace AcademiaDigital.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("ExamRegistration");
+
+                    b.Navigation("PaymentVerifiedByUser");
 
                     b.Navigation("ReviewedByUser");
 
@@ -4802,6 +4968,31 @@ namespace AcademiaDigital.Infrastructure.Migrations
                     b.Navigation("ChangedByUser");
 
                     b.Navigation("StudentDocument");
+                });
+
+            modelBuilder.Entity("AcademiaDigital.Domain.Entities.StudentPaymentReport", b =>
+                {
+                    b.HasOne("AcademiaDigital.Domain.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AcademiaDigital.Domain.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AcademiaDigital.Domain.Entities.User", "VerifiedByUser")
+                        .WithMany()
+                        .HasForeignKey("VerifiedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Student");
+
+                    b.Navigation("VerifiedByUser");
                 });
 
             modelBuilder.Entity("AcademiaDigital.Domain.Entities.StudentRematriculation", b =>

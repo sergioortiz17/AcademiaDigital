@@ -45,7 +45,8 @@ public sealed class PreviewStudyPlanDiffCommandHandler(
                 r.CourseTypeCode,
                 r.WorkloadHours,
                 r.IsMandatory,
-                prereqsByCode[r.CourseCode]))
+                prereqsByCode[r.CourseCode],
+                r.IsAnnual))
             .ToList();
 
         var existingCourses = await studyPlanCourseRepository.GetByStudyPlanIdAsync(plan.Id, ct);
@@ -64,7 +65,8 @@ public sealed class PreviewStudyPlanDiffCommandHandler(
                 c.CourseType?.Code,
                 c.WorkloadHours,
                 c.IsMandatory,
-                prereqCodesByCourseId.TryGetValue(c.CourseId, out var codes) ? codes : []))
+                prereqCodesByCourseId.TryGetValue(c.CourseId, out var codes) ? codes : [],
+                c.IsAnnual))
             .ToList();
 
         var diff = StudyPlanDiffCalculator.Compute(snapshotsA, snapshotsB);

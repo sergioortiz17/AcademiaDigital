@@ -25,6 +25,7 @@ export interface CalendarSection {
   courseCode: string;
   academicYear: number;
   semester: number;
+  isAnnual?: boolean;
 }
 
 export interface CreateEventRequest {

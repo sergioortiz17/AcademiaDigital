@@ -5,7 +5,7 @@ import { TeacherService, Teacher, TeacherAssignment, SaveTeacherRequest } from '
 import { TeacherFormDialogComponent } from '../teacher-management/teacher-form-dialog/teacher-form-dialog.component';
 import { AssignPositionDialogComponent, AssignPositionDialogResult } from './assign-position-dialog/assign-position-dialog.component';
 import { EndAssignmentDialogComponent, EndAssignmentDialogResult } from './end-assignment-dialog/end-assignment-dialog.component';
-import { employeeNumberLabel } from '../../../core/utils/academic-labels';
+import { employeeNumberLabel, periodLabel } from '../../../core/utils/academic-labels';
 
 @Component({
   selector: 'app-teacher-detail',
@@ -16,6 +16,7 @@ import { employeeNumberLabel } from '../../../core/utils/academic-labels';
 export class TeacherDetailComponent implements OnInit {
   /** Legajo para mostrar ("Pendiente" si quedó un texto de plantilla). */
   readonly employeeNumberLabel = employeeNumberLabel;
+  readonly periodOf = periodLabel;
 
   teacherId!: number;
   teacher: Teacher | null = null;
