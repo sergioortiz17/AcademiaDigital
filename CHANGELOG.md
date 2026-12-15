@@ -6,6 +6,13 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [1.28.0] - 2026-12-15
 
+### Agregado
+- Mis pagos (alumno): «Informar pago». Se elige el concepto (Cooperadora, Cuota, Certificado, Inscripción u Otro), el importe, la fecha y si pagó por transferencia o en efectivo, y se adjunta el comprobante (PDF, JPG o PNG de hasta 5 MB). El comprobante se puede cargar después, mientras Tesorería no haya verificado el pago.
+- Mis pagos: «Cómo pagar por transferencia» muestra las cuentas de la institución con botones para copiar el alias y el CBU/CVU. La lista «Pagos informados» muestra cada pago con su estado: Verificado, Pendiente o Sin comprobante (en rojo).
+- Tesorería → «Pagos de alumnos»: histórico de todo lo que pagan los alumnos (pagos informados, aranceles de certificados y cobros en efectivo), ordenado por el último movimiento, con buscador por alumno, DNI o concepto (sin importar tildes). Cada fila muestra el comprobante, lo marca en rojo si falta, tiene la casilla «Verificado» (se puede deshacer) y despliega sus movimientos con fecha y hora.
+- Tesorería → «Registrar cobro en efectivo»: se busca al alumno y se carga el concepto, el importe y la fecha; queda verificado a nombre de quien lo registró y el alumno lo ve en Mis pagos.
+- Tesorería → «Cuentas para transferir»: alta, edición y ocultamiento de las cuentas de la institución (para qué es, titular, banco, alias y CBU/CVU de 22 números).
+
 ### Cambiado
 - Las materias se muestran como «Anual», «1.er cuatrimestre» o «2.º cuatrimestre» también en la planilla de Calificaciones, Comisiones, la ficha del docente, el alta de eventos del calendario, la comparación de planes y el certificado con detalle académico (los certificados ya emitidos no cambian).
 - Nueva comisión: al elegir la materia se propone el período del plan vigente; si la materia es anual, no se elige cuatrimestre.

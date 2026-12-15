@@ -1,0 +1,28 @@
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 8px;
+  .search { flex: 1 1 320px; max-width: 520px; } }
+.counts { display: flex; gap: 8px; flex-wrap: wrap; }
+.hint { color: #6b7a88; margin: 4px 0 12px; }
+.muted { color: #8a97a3; font-size: 0.85rem; }
+.loading { display: flex; justify-content: center; padding: 24px; }
+.msg--error, .error { display: flex; align-items: center; gap: 8px; color: #9d3222; }
+.msg--error { padding: 10px 12px; border-radius: 8px; background: #fff3f0; margin-bottom: 12px; }
+.cash-card { padding: 16px; margin-bottom: 12px; h3 { margin: 0; color: #20384e; } }
+.cash-form { display: flex; flex-wrap: wrap; gap: 12px; mat-form-field { flex: 1 1 180px; } .wide { flex: 2 1 300px; } }
+.picked { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; span { color: #536575; } }
+.results { max-width: 560px; background: #fff; border: 1px solid #e3e8ed; border-radius: 8px; margin-bottom: 8px; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; }
+.table-wrap { overflow-x: auto; }
+.grid { width: 100%; border-collapse: collapse; background: #fff;
+  th, td { padding: 6px 10px; border-bottom: 1px solid #e3e8ed; text-align: left; vertical-align: middle; }
+  th { background: #eef3f7; color: #31536e; white-space: nowrap; }
+  small { display: block; color: #6b7a88; }
+  .nowrap { white-space: nowrap; } }
+.row--MissingReceipt td { background: #fff5f4; }
+.missing { display: inline-flex; align-items: center; gap: 4px; color: #b3261e; font-weight: 500;
+  mat-icon { font-size: 18px; width: 18px; height: 18px; } }
+.chip { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.8rem; white-space: nowrap;
+  &.chip--Verified { background: #e5f4e7; color: #2e7d32; }
+  &.chip--Pending { background: #fff4dc; color: #8a5a00; }
+  &.chip--MissingReceipt { background: #fde7e4; color: #b3261e; } }
+.events-row td { background: #f7f9fb; }
+.events { margin: 4px 0; padding-left: 20px; li { margin: 2px 0; } span { color: #536575; margin-right: 8px; } }

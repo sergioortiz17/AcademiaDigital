@@ -9,6 +9,8 @@ public interface ICertificateRequestRepository
     Task<CertificateRequest> CreateAsync(CertificateRequest request, CancellationToken ct = default);
     Task<CertificateRequest?> FindByIdAsync(long id, CancellationToken ct = default);
     Task<CertificateRequest?> FindForUpdateAsync(long id, CancellationToken ct = default);
+    /// <summary>Solicitudes de certificados que cobran arancel, con alumno y quien verificó el cobro (histórico de Tesorería).</summary>
+    Task<List<CertificateRequest>> GetFeeRequestsAsync(CancellationToken ct = default);
     Task<bool> HasActiveRequestAsync(long userId, long studentCareerId, CertificateKind kind, long? examRegistrationId, CancellationToken ct = default);
     Task<CertificateAcademicRecord?> GetAcademicRecordAsync(long userId, long? studentCareerId, long? examRegistrationId, CancellationToken ct = default);
     /// <summary>Inscripción del alumno a la próxima mesa abierta (fecha más cercana desde ahora), o null si no tiene.</summary>

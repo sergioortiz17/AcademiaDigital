@@ -1,0 +1,121 @@
+<section class="reports">
+  @if (accounts().length) {
+    <h2 class="section-title">Cómo pagar por transferencia</h2>
+    <div class="accounts">
+      @for (a of accounts(); track a.id) {
+        <mat-card class="account">
+          <div class="title">{{ a.label }}</div>
+          <div class="muted">Titular: {{ a.holder }}@if (a.bank) { · {{ a.bank }} }</div>
+          @if (a.alias) {
+            <div class="copy-row"><span>Alias</span><code>{{ a.alias }}</code>
+              <button mat-icon-button (click)="copy(a.alias!, 'alias-' + a.id)" [matTooltip]="copied() === 'alias-' + a.id ? '¡Copiado!' : 'Copiar alias'">
+                <mat-icon>{{ copied() === 'alias-' + a.id ? 'check' : 'content_copy' }}</mat-icon></button></div>
+          }
+          @if (a.cbu) {
+            <div class="copy-row"><span>CBU/CVU</span><code>{{ a.cbu }}</code>
+              <button mat-icon-button (click)="copy(a.cbu!, 'cbu-' + a.id)" [matTooltip]="copied() === 'cbu-' + a.id ? '¡Copiado!' : 'Copiar CBU/CVU'">
+                <mat-icon>{{ copied() === 'cbu-' + a.id ? 'check' : 'content_copy' }}</mat-icon></button></div>
+          }
+          @if (a.notes) { <small>{{ a.notes }}</small> }
+        </mat-card>
+      }
+    </div>
+  }
+
+  <div class="head">
+    <h2 class="section-title">Pagos informados</h2>
+    <button mat-flat-button color="primary" (click)="openForm()" [disabled]="showForm()"><mat-icon>upload_file</mat-icon> Informar pago</button>
+  </div>
+  <p class="hint">Después de pagar, informe el pago y adjunte el comprobante. Tesorería lo verifica cuando recibe el dinero.</p>
+
+  @if (showForm()) {
+    <mat-card class="form-card">
+      <div class="form">
+        <mat-form-field appearance="outline">
+          <mat-label>Concepto</mat-label>
+          <mat-select [(ngModel)]="form.conceptType">
+            @for (c of concepts; track c.value) { <mat-option [value]="c.value">{{ c.label }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Importe</mat-label>
+          <span matTextPrefix>$&nbsp;</span>
+          <input matInput type="number" min="0.01" step="0.01" [(ngModel)]="form.amount">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Fecha del pago</mat-label>
+          <input matInput [matDatepicker]="dp" [(ngModel)]="form.paidOn" [max]="today" placeholder="DD/MM/AAAA">
+          <mat-datepicker-toggle matIconSuffix [for]="dp"></mat-datepicker-toggle>
+          <mat-datepicker #dp></mat-datepicker>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Cómo pagó</mat-label>
+          <mat-select [(ngModel)]="form.channel">
+            <mat-option value="Transfer">Transferencia</mat-option>
+            <mat-option value="Cash">Efectivo</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="wide">
+          <mat-label>{{ form.conceptType === 'Other' ? 'Qué pagó' : 'Aclaración (opcional)' }}</mat-label>
+          <input matInput [(ngModel)]="form.detail" maxlength="200" placeholder="Por ejemplo: cuota de marzo">
+        </mat-form-field>
+      </div>
+      <div class="file-row">
+        <input #fileInput type="file" hidden accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" (change)="pickFile(fileInput)">
+        <button mat-stroked-button type="button" (click)="fileInput.click()"><mat-icon>attach_file</mat-icon> {{ file ? 'Elegir otro archivo' : 'Adjuntar comprobante' }}</button>
+        <span class="muted">{{ file?.name || 'PDF, JPG o PNG de hasta 5 MB. Si no lo tiene ahora, puede cargarlo después.' }}</span>
+      </div>
+      @if (formError()) { <p class="error"><mat-icon>error_outline</mat-icon> {{ formError() }}</p> }
+      <div class="actions">
+        <button mat-button (click)="closeForm()">Cancelar</button>
+        <button mat-flat-button color="primary" [disabled]="!valid || saving()" (click)="submit()">{{ saving() ? 'Enviando…' : 'Informar pago' }}</button>
+      </div>
+    </mat-card>
+  }
+
+  @if (loading()) {
+    <div class="loading"><mat-spinner diameter="28"></mat-spinner></div>
+  } @else if (error()) {
+    <p class="error"><mat-icon>error_outline</mat-icon> {{ error() }} <button mat-button (click)="load()">Reintentar</button></p>
+  } @else if (!reports().length) {
+    <p class="hint">Todavía no informó pagos.</p>
+  } @else {
+    <div class="table-wrap">
+      <table class="grid">
+        <thead><tr><th>Fecha</th><th>Concepto</th><th>Importe</th><th>Medio</th><th>Comprobante</th><th>Estado</th></tr></thead>
+        <tbody>
+          @for (r of reports(); track r.id) {
+            <tr [class.missing-row]="stateOf(r) === 'MissingReceipt'">
+              <td>{{ shortDate(r.paidOn) }}</td>
+              <td>{{ r.conceptLabel }}@if (r.detail) { <small>{{ r.detail }}</small> }</td>
+              <td>{{ money(r.amount) }}</td>
+              <td>{{ r.channelLabel }}@if (r.recordedByTreasury) { <small>Registrado por Tesorería</small> }</td>
+              <td>
+                @if (r.hasReceipt) {
+                  <button mat-button color="primary" (click)="view(r)"><mat-icon>visibility</mat-icon> Ver</button>
+                } @else if (r.recordedByTreasury) {
+                  <span class="muted">—</span>
+                } @else {
+                  <span class="missing"><mat-icon>error</mat-icon> Falta</span>
+                }
+                @if (!r.isVerified && !r.recordedByTreasury) {
+                  <input #attachInput type="file" hidden accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" (change)="attach(r, attachInput)">
+                  <button mat-button (click)="attachInput.click()" [disabled]="uploadingId() === r.id">
+                    <mat-icon>upload</mat-icon> {{ uploadingId() === r.id ? 'Subiendo…' : (r.hasReceipt ? 'Reemplazar' : 'Cargar') }}
+                  </button>
+                }
+              </td>
+              <td>
+                @switch (stateOf(r)) {
+                  @case ('Verified') { <span class="chip chip--Verified">Verificado</span> }
+                  @case ('Pending') { <span class="chip chip--Pending">Pendiente</span> }
+                  @default { <span class="chip chip--MissingReceipt">Sin comprobante</span> }
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

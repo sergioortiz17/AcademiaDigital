@@ -7,6 +7,7 @@ using AcademiaDigital.Application.UseCases.Enrollments;
 using AcademiaDigital.Application.UseCases.Grades;
 using AcademiaDigital.Application.UseCases.Authentication;
 using AcademiaDigital.Application.UseCases.Certificates;
+using AcademiaDigital.Application.UseCases.PaymentReports;
 using AcademiaDigital.Application.UseCases.Careers;
 using AcademiaDigital.Application.UseCases.Courses;
 using AcademiaDigital.Application.UseCases.Prerequisites;
@@ -107,6 +108,15 @@ builder.Services.AddScoped<GetCertificateHistoryQueryHandler>();
 builder.Services.AddScoped<DownloadCertificateQueryHandler>();
 builder.Services.AddScoped<AttachCertificatePaymentReceiptCommandHandler>();
 builder.Services.AddScoped<GetCertificatePaymentReceiptQueryHandler>();
+builder.Services.AddScoped<ReportStudentPaymentCommandHandler>();
+builder.Services.AddScoped<AttachPaymentReportReceiptCommandHandler>();
+builder.Services.AddScoped<GetMyPaymentReportsQueryHandler>();
+builder.Services.AddScoped<GetPaymentReportReceiptQueryHandler>();
+builder.Services.AddScoped<GetPaymentHistoryQueryHandler>();
+builder.Services.AddScoped<SetPaymentVerificationCommandHandler>();
+builder.Services.AddScoped<RecordTreasuryPaymentCommandHandler>();
+builder.Services.AddScoped<GetInstitutionPaymentAccountsQueryHandler>();
+builder.Services.AddScoped<SaveInstitutionPaymentAccountCommandHandler>();
 
 // Finance module extracted to microservice (services/AcademiaDigital.Finance).
 // CareerService is NOT part of Finance; it stays in the monolith.

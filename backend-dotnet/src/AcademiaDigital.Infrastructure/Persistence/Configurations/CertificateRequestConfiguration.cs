@@ -27,6 +27,8 @@ public class CertificateRequestConfiguration : IEntityTypeConfiguration<Certific
         builder.Property(c => c.PaymentReceiptContentType).HasColumnName("payment_receipt_content_type").HasMaxLength(100);
         builder.Property(c => c.PaymentReceiptFileName).HasColumnName("payment_receipt_file_name").HasMaxLength(200);
         builder.Property(c => c.PaymentReceiptUploadedAt).HasColumnName("payment_receipt_uploaded_at");
+        builder.Property(c => c.PaymentVerifiedAt).HasColumnName("payment_verified_at");
+        builder.Property(c => c.PaymentVerifiedByUserId).HasColumnName("payment_verified_by_user_id");
         builder.Ignore(c => c.HasPaymentReceipt);
 
         builder.HasIndex(c => new { c.UserId, c.StudentCareerId, c.Kind, c.ExamRegistrationId })
@@ -49,6 +51,10 @@ public class CertificateRequestConfiguration : IEntityTypeConfiguration<Certific
         builder.HasOne(c => c.ReviewedByUser)
                .WithMany()
                .HasForeignKey(c => c.ReviewedByUserId)
+               .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(c => c.PaymentVerifiedByUser)
+               .WithMany()
+               .HasForeignKey(c => c.PaymentVerifiedByUserId)
                .OnDelete(DeleteBehavior.Restrict);
     }
 }

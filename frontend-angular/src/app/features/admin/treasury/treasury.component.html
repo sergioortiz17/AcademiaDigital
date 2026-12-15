@@ -1,6 +1,6 @@
 <div class="treasury-wrap">
   <h1>Tesorería</h1>
-  <p class="intro">Cuotas, pagos y comprobantes de los alumnos. Primero cargue los conceptos, sus aranceles y un plan de cobro; después genere las cuotas de cada alumno y registre sus pagos.</p>
+  <p class="intro">Pagos de los alumnos con sus comprobantes, cobros en efectivo, cuentas para transferir, cuotas y planes de cobro.</p>
 
   @if (loadError()) {
     <div class="msg--error"><mat-icon>error_outline</mat-icon> {{ loadError() }}
@@ -8,6 +8,18 @@
   }
 
   <mat-tab-group animationDuration="0ms">
+
+    <mat-tab label="Pagos de alumnos">
+      <ng-template matTabContent>
+        <div class="tab-body"><app-payment-history></app-payment-history></div>
+      </ng-template>
+    </mat-tab>
+
+    <mat-tab label="Cuentas para transferir">
+      <ng-template matTabContent>
+        <div class="tab-body"><app-payment-accounts></app-payment-accounts></div>
+      </ng-template>
+    </mat-tab>
     <!-- ── Cuenta del alumno ───────────────────────────────────── -->
     <mat-tab label="Cuenta del alumno">
       <div class="tab-body">

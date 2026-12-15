@@ -1,0 +1,15 @@
+.head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.hint { color: #6b7a88; margin: 4px 0 12px; }
+.error { display: flex; align-items: center; gap: 8px; color: #9d3222; }
+.loading { display: flex; justify-content: center; padding: 24px; }
+.form-card { padding: 16px; margin-bottom: 12px; h3 { margin: 0 0 8px; color: #20384e; } }
+.form { display: flex; flex-wrap: wrap; gap: 12px; mat-form-field { flex: 1 1 220px; } .wide { flex: 2 1 100%; } }
+.actions { display: flex; align-items: center; gap: 8px; .spacer { flex: 1; } }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.account { padding: 14px; display: flex; flex-direction: column; gap: 4px;
+  &.inactive { opacity: 0.6; }
+  .title { color: #0d4f86; font-size: 1.05rem; }
+  code { background: #eef3f7; padding: 1px 6px; border-radius: 4px; }
+  small { color: #6b7a88; } }
+.off { font-size: 0.75rem; background: #eee; color: #666; padding: 1px 8px; border-radius: 10px; margin-left: 6px; }
+.card-actions { display: flex; gap: 4px; margin-top: 4px; }

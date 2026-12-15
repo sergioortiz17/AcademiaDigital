@@ -1,0 +1,135 @@
+<div class="history">
+  <div class="toolbar">
+    <mat-form-field appearance="outline" class="search">
+      <mat-label>Buscar por alumno, DNI o concepto</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput [(ngModel)]="search" (ngModelChange)="onSearch($event)" placeholder="Por ejemplo: Pérez cooperadora">
+    </mat-form-field>
+    <div class="counts">
+      <span class="chip chip--Pending">{{ pendingCount() }} sin verificar</span>
+      <span class="chip chip--MissingReceipt">{{ missingCount() }} sin comprobante</span>
+    </div>
+    <button mat-flat-button color="primary" (click)="openCash()" [disabled]="showCash()">
+      <mat-icon>payments</mat-icon> Registrar cobro en efectivo
+    </button>
+  </div>
+
+  @if (showCash()) {
+    <mat-card class="cash-card">
+      <h3>Cobro en efectivo</h3>
+      <p class="hint">Queda verificado a su nombre y el alumno lo ve en Mis pagos.</p>
+      @if (cashStudent(); as s) {
+        <div class="picked">
+          <mat-icon>person</mat-icon> <strong>{{ s.fullName }}</strong> <span>DNI {{ s.dni || '—' }} · {{ s.careerName }}</span>
+          <button mat-button (click)="cashStudent.set(null)">Cambiar</button>
+        </div>
+      } @else {
+        <mat-form-field appearance="outline" class="search">
+          <mat-label>Alumno (nombre o DNI)</mat-label>
+          <input matInput [(ngModel)]="studentSearch" (ngModelChange)="onStudentSearch($event)">
+        </mat-form-field>
+        @if (studentResults().length) {
+          <mat-nav-list class="results">
+            @for (s of studentResults(); track s.id) {
+              <a mat-list-item (click)="pickStudent(s)">
+                <span matListItemTitle>{{ s.fullName }}</span>
+                <span matListItemLine>DNI {{ s.dni || '—' }} · {{ s.careerName }}</span>
+              </a>
+            }
+          </mat-nav-list>
+        }
+      }
+      <div class="cash-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Concepto</mat-label>
+          <mat-select [(ngModel)]="cash.conceptType">
+            @for (c of concepts; track c.value) { <mat-option [value]="c.value">{{ c.label }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Importe</mat-label>
+          <span matTextPrefix>$&nbsp;</span>
+          <input matInput type="number" min="0.01" step="0.01" [(ngModel)]="cash.amount">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Fecha del cobro</mat-label>
+          <input matInput [matDatepicker]="cashDp" [(ngModel)]="cash.paidOn" [max]="today" placeholder="DD/MM/AAAA">
+          <mat-datepicker-toggle matIconSuffix [for]="cashDp"></mat-datepicker-toggle>
+          <mat-datepicker #cashDp></mat-datepicker>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="wide">
+          <mat-label>{{ cash.conceptType === 'Other' ? 'Qué pagó' : 'Aclaración (opcional)' }}</mat-label>
+          <input matInput [(ngModel)]="cash.detail" maxlength="200">
+        </mat-form-field>
+      </div>
+      @if (cashError()) { <p class="error"><mat-icon>error_outline</mat-icon> {{ cashError() }}</p> }
+      <div class="actions">
+        <button mat-button (click)="closeCash()">Cancelar</button>
+        <button mat-flat-button color="primary" [disabled]="!cashValid || saving() === 'cash'" (click)="saveCash()">
+          {{ saving() === 'cash' ? 'Guardando…' : 'Registrar cobro' }}
+        </button>
+      </div>
+    </mat-card>
+  }
+
+  @if (error()) {
+    <div class="msg--error"><mat-icon>error_outline</mat-icon> {{ error() }} <button mat-button (click)="reload()">Reintentar</button></div>
+  }
+
+  @if (loading() && !items().length) {
+    <div class="loading"><mat-spinner diameter="32"></mat-spinner></div>
+  } @else if (!items().length) {
+    <p class="hint">{{ search.trim() ? 'No hay pagos que coincidan con la búsqueda.' : 'Todavía no hay pagos de alumnos.' }}</p>
+  } @else {
+    <div class="table-wrap">
+      <table class="grid">
+        <thead>
+          <tr><th>Último movimiento</th><th>Alumno</th><th>Concepto</th><th>Importe</th><th>Pagó</th><th>Comprobante</th><th>Estado</th><th>Verificado</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (item of items(); track key(item)) {
+            <tr [class]="'row row--' + item.state">
+              <td class="nowrap">{{ dateTime(item.lastEventAt) }}</td>
+              <td><strong>{{ item.studentName }}</strong>@if (item.dni) { <small>DNI {{ item.dni }}</small> }</td>
+              <td>{{ item.conceptLabel }}@if (item.detail) { <small>{{ item.detail }}</small> }</td>
+              <td class="nowrap">{{ money(item.amount) }}</td>
+              <td class="nowrap">{{ item.paidOn ? shortDate(item.paidOn) : '—' }}@if (item.channelLabel) { <small>{{ item.channelLabel }}</small> }</td>
+              <td>
+                @if (item.hasReceipt) {
+                  <button mat-stroked-button (click)="viewReceipt(item)" [matTooltip]="item.receiptFileName || ''">
+                    <mat-icon>visibility</mat-icon> Ver
+                  </button>
+                } @else if (item.channelLabel === 'Efectivo' && item.isVerified) {
+                  <span class="muted">No corresponde</span>
+                } @else {
+                  <span class="missing"><mat-icon>error</mat-icon> No cargó</span>
+                }
+              </td>
+              <td><span [class]="'chip chip--' + item.state">{{ stateLabel[item.state] }}</span></td>
+              <td>
+                <mat-checkbox color="primary" [checked]="item.isVerified" [disabled]="saving() === key(item)"
+                  (change)="setVerified(item, $event)"
+                  [matTooltip]="item.isVerified ? 'Verificado por ' + item.verifiedByName : 'Marcar cuando llegaron el dinero y el comprobante'">
+                </mat-checkbox>
+              </td>
+              <td>
+                <button mat-icon-button (click)="toggle(item)" [matTooltip]="expanded() === key(item) ? 'Ocultar movimientos' : 'Ver movimientos'">
+                  <mat-icon>{{ expanded() === key(item) ? 'expand_less' : 'history' }}</mat-icon>
+                </button>
+              </td>
+            </tr>
+            @if (expanded() === key(item)) {
+              <tr class="events-row">
+                <td colspan="9">
+                  <ol class="events">
+                    @for (e of item.events; track $index) { <li><span>{{ dateTime(e.at) }}</span> {{ e.label }}</li> }
+                  </ol>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
