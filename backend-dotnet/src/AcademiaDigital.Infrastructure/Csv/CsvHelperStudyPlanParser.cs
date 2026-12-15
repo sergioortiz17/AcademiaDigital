@@ -68,6 +68,8 @@ public sealed class CsvHelperStudyPlanParser : IStudyPlanCsvParser
             var workloadHoursRaw = Field("workload_hours");
             var isMandatoryRaw = Field("is_mandatory");
             var prerequisitesRaw = Field("prerequisites");
+            // Columna opcional: los CSV anteriores, sin ella, siguen importando igual (cuatrimestrales).
+            var isAnnualRaw = header.Contains("is_annual") ? Field("is_annual") : null;
 
             if (!int.TryParse(sortOrderRaw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var sortOrder))
                 errors.Add(new CsvRowError(rowNumber, $"sort_order '{sortOrderRaw}' no es un entero válido."));
@@ -85,8 +87,24 @@ public sealed class CsvHelperStudyPlanParser : IStudyPlanCsvParser
             if (!int.TryParse(yearNumberRaw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var yearNumber) || yearNumber <= 0)
                 errors.Add(new CsvRowError(rowNumber, $"year_number '{yearNumberRaw}' debe ser un entero mayor a 0."));
 
-            if (!int.TryParse(semesterRaw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var semester) || (semester != 1 && semester != 2))
-                errors.Add(new CsvRowError(rowNumber, $"semester '{semesterRaw}' debe ser 1 o 2."));
+            var isAnnual = false;
+            if (!string.IsNullOrWhiteSpace(isAnnualRaw) && !TryParseBool(isAnnualRaw, out isAnnual))
+            {
+                isAnnual = false;
+                errors.Add(new CsvRowError(rowNumber, $"is_annual '{isAnnualRaw}' debe ser true/false (o 1/0)."));
+            }
+
+            // Una materia anual se puede marcar también con semester = "A" o "anual"; se guarda en el 1.er cuatrimestre.
+            int semester;
+            if (IsAnnualSemesterToken(semesterRaw))
+            {
+                isAnnual = true;
+                semester = 1;
+            }
+            else if (!int.TryParse(semesterRaw, NumberStyles.Integer, CultureInfo.InvariantCulture, out semester) || (semester != 1 && semester != 2))
+                errors.Add(new CsvRowError(rowNumber, $"semester '{semesterRaw}' debe ser 1, 2 o A (anual)."));
+            else if (isAnnual)
+                semester = 1;
 
             if (!string.IsNullOrWhiteSpace(courseTypeCode) && courseTypeCode.Length > 20)
                 errors.Add(new CsvRowError(rowNumber, "course_type_code no puede superar los 20 caracteres."));
@@ -121,6 +139,7 @@ public sealed class CsvHelperStudyPlanParser : IStudyPlanCsvParser
                     Name = name!,
                     YearNumber = yearNumber,
                     Semester = semester,
+                    IsAnnual = isAnnual,
                     CourseTypeCode = string.IsNullOrWhiteSpace(courseTypeCode) ? null : courseTypeCode,
                     WorkloadHours = workloadHours,
                     IsMandatory = isMandatory,
@@ -134,6 +153,9 @@ public sealed class CsvHelperStudyPlanParser : IStudyPlanCsvParser
 
         return new StudyPlanCsvParseOutcome { Rows = rows, Errors = errors };
     }
+
+    private static bool IsAnnualSemesterToken(string? raw)
+        => raw is not null && raw.Trim().ToLowerInvariant() is "a" or "anual";
 
     private static bool TryParseBool(string raw, out bool value)
     {

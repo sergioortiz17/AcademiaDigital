@@ -66,7 +66,8 @@ public sealed class AddCourseToStudyPlanCommandHandler(
             StudyPlanId = studyPlan.Id,
             CourseId = command.Request.CourseId,
             YearNumber = command.Request.YearNumber,
-            Semester = command.Request.Semester,
+            Semester = command.Request.IsAnnual == true ? 1 : command.Request.Semester,
+            IsAnnual = command.Request.IsAnnual ?? false,
             CourseTypeId = command.Request.CourseTypeId,
             SortOrder = command.Request.SortOrder,
             IsMandatory = command.Request.IsMandatory,
@@ -126,7 +127,9 @@ public sealed class UpdateStudyPlanCourseCommandHandler(IStudyPlanCourseReposito
         if (studyPlanCourse.StudyPlanId != command.StudyPlanId) throw new KeyNotFoundException("Study plan course not found.");
 
         studyPlanCourse.YearNumber = command.Request.YearNumber;
-        studyPlanCourse.Semester = command.Request.Semester;
+        if (command.Request.IsAnnual is bool isAnnual) studyPlanCourse.IsAnnual = isAnnual;
+        // Una materia anual arranca en el primer cuatrimestre: así la ubican la grilla y las comisiones.
+        studyPlanCourse.Semester = studyPlanCourse.IsAnnual ? 1 : command.Request.Semester;
         studyPlanCourse.CourseTypeId = command.Request.CourseTypeId;
         studyPlanCourse.SortOrder = command.Request.SortOrder;
         studyPlanCourse.IsMandatory = command.Request.IsMandatory;

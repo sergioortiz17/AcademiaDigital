@@ -47,7 +47,8 @@ public sealed record CertificateCourseSnapshot(
     int AcademicYear,
     int Semester,
     string Status,
-    decimal? FinalGrade);
+    decimal? FinalGrade,
+    bool IsAnnual = false);
 
 public sealed record CertificateExamSnapshot(
     string CourseCode,
@@ -167,7 +168,7 @@ public sealed class IssueCertificateCommandHandler(
             academic.CareerName, issuedAt, issuerName,
             courses.Select(course => new CertificateCourseSnapshot(
                 course.Code, course.Name, course.AcademicYear, course.Semester,
-                course.Status.ToString(), course.FinalGrade)).ToArray(),
+                course.Status.ToString(), course.FinalGrade, course.IsAnnual)).ToArray(),
             academic.Exam is null ? null : new CertificateExamSnapshot(
                 academic.Exam.CourseCode, academic.Exam.CourseName, academic.Exam.ExamDateUtc,
                 academic.Exam.Location, academic.Exam.CallNumber));
@@ -189,7 +190,7 @@ public sealed class IssueCertificateCommandHandler(
             "Firma autorizada - Secretaría Académica", $"Sello institucional - {institution.Name}",
             snapshot.Courses.Select(course => new CertificatePdfCourse(
                 course.Code, course.Name, course.AcademicYear, course.Semester,
-                course.Status, course.FinalGrade)).ToArray(),
+                course.Status, course.FinalGrade, course.IsAnnual)).ToArray(),
             snapshot.Exam is null ? null : new CertificatePdfExam(
                 snapshot.Exam.CourseCode, snapshot.Exam.CourseName, snapshot.Exam.ExamDateUtc,
                 snapshot.Exam.Location, snapshot.Exam.CallNumber),

@@ -1,4 +1,5 @@
 using AcademiaDigital.Domain.Entities;
+using AcademiaDigital.Domain.Enums;
 using AcademiaDigital.Domain.Interfaces.Repositories;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,6 +35,14 @@ public class StudyPlanCourseRepository(AppDbContext db) : IStudyPlanCourseReposi
     public async Task<bool> ExistsAsync(int studyPlanId, int courseId, CancellationToken ct = default)
         => await db.StudyPlanCourses.AsNoTracking()
             .AnyAsync(spc => spc.StudyPlanId == studyPlanId && spc.CourseId == courseId, ct);
+
+    public async Task<bool?> IsAnnualInActivePlanAsync(int courseId, CancellationToken ct = default)
+        => await db.StudyPlanCourses.AsNoTracking()
+            .Where(spc => spc.CourseId == courseId && spc.IsActive
+                && spc.StudyPlan.IsActive && spc.StudyPlan.Status == StudyPlanStatus.Active)
+            .OrderByDescending(spc => spc.StudyPlan.VersionNumber)
+            .Select(spc => (bool?)spc.IsAnnual)
+            .FirstOrDefaultAsync(ct);
 
     public async Task<StudyPlanCourse> CreateAsync(StudyPlanCourse studyPlanCourse, CancellationToken ct = default)
     {

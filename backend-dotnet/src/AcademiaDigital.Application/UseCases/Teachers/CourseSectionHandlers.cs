@@ -94,6 +94,7 @@ public sealed class CreateCourseSectionCommandHandler(
     ICourseRepository courseRepository,
     IDivisionRepository commissionRepository,
     IEnrollmentRepository enrollmentRepository,
+    IStudyPlanCourseRepository studyPlanCourseRepository,
     TeachingAssignmentPolicy policy,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
@@ -110,6 +111,8 @@ public sealed class CreateCourseSectionCommandHandler(
             command.AcademicYear, command.Semester, command.MaxStudents, course, commission,
             DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime));
         var now = timeProvider.GetUtcNow().UtcDateTime;
+        // Manda el plan vigente: una materia anual no puede quedar con una comisión cuatrimestral.
+        var isAnnual = await studyPlanCourseRepository.IsAnnualInActivePlanAsync(course.Id, ct) ?? command.IsAnnual;
 
         var created = await unitOfWork.ExecuteInSerializableTransactionAsync(async transactionCt =>
         {
@@ -118,8 +121,8 @@ public sealed class CreateCourseSectionCommandHandler(
                 CourseId = command.CourseId,
                 DivisionId = command.DivisionId,
                 AcademicYear = command.AcademicYear,
-                Semester = command.Semester,
-                IsAnnual = command.IsAnnual,
+                Semester = isAnnual ? 1 : command.Semester,
+                IsAnnual = isAnnual,
                 PositionType = command.PositionType,
                 MaxStudents = command.MaxStudents,
                 IsVacant = true,
@@ -166,6 +169,7 @@ public sealed class UpdateCourseSectionCommandHandler(
     ITeacherAssignmentRepository assignmentRepository,
     ICourseRepository courseRepository,
     IDivisionRepository commissionRepository,
+    IStudyPlanCourseRepository studyPlanCourseRepository,
     TeachingAssignmentPolicy policy,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
@@ -193,7 +197,9 @@ public sealed class UpdateCourseSectionCommandHandler(
             position.DivisionId = command.DivisionId;
             position.Division = commission;
             position.AcademicYear = command.AcademicYear;
-            position.Semester = command.Semester;
+            position.IsAnnual = await studyPlanCourseRepository.IsAnnualInActivePlanAsync(course.Id, transactionCt)
+                ?? position.IsAnnual;
+            position.Semester = position.IsAnnual ? 1 : command.Semester;
             position.PositionType = command.PositionType;
             position.MaxStudents = command.MaxStudents;
             position.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;

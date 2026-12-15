@@ -4,6 +4,18 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+## [1.28.0] - 2026-12-15
+
+### Cambiado
+- Las materias se muestran como «Anual», «1.er cuatrimestre» o «2.º cuatrimestre» también en la planilla de Calificaciones, Comisiones, la ficha del docente, el alta de eventos del calendario, la comparación de planes y el certificado con detalle académico (los certificados ya emitidos no cambian).
+- Nueva comisión: al elegir la materia se propone el período del plan vigente; si la materia es anual, no se elige cuatrimestre.
+- Importación de planes por CSV: se puede marcar una materia anual con `A` en `semester` o con la columna opcional `is_annual`. Los archivos anteriores siguen funcionando.
+- Inscripciones: los períodos dicen «cuatrimestre» en lugar de «semestre».
+
+### Corregido
+- Calificaciones: el encabezado de la planilla de una materia anual decía «1.er cuatrimestre».
+- Comisiones: las creadas a mano para una materia anual quedaban como cuatrimestrales. Ahora el período lo define el plan vigente, al crear y al editar.
+
 ## [1.27.0] - 2026-12-15
 
 ### Cambiado

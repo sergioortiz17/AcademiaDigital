@@ -52,7 +52,7 @@
       <mat-label>Comision / Materia</mat-label>
       <mat-select [(ngModel)]="courseSectionId" required>
         <mat-option *ngFor="let s of sections" [value]="s.id">
-          {{ s.courseName }} ({{ s.courseCode }}) - {{ s.academicYear }}C{{ s.semester }}
+          {{ s.courseName }} ({{ s.courseCode }}) - {{ s.academicYear }} · {{ periodOf(s) }}
         </mat-option>
       </mat-select>
       <mat-hint *ngIf="sections.length === 0">No tiene comisiones asignadas.</mat-hint>

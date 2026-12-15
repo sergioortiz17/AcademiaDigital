@@ -42,6 +42,8 @@ public sealed class StudyPlanCsvRow
     public string Name { get; init; } = string.Empty;
     public int YearNumber { get; init; }
     public int Semester { get; init; }
+    /// <summary>Materia anual: columna opcional is_annual, o semester = "A"/"anual" (Semester queda en 1).</summary>
+    public bool IsAnnual { get; init; }
     public string? CourseTypeCode { get; init; }
     public int? WorkloadHours { get; init; }
     public bool IsMandatory { get; init; } = true;

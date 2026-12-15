@@ -88,6 +88,7 @@ public sealed class ImportStudyPlanFromCsvCommandHandler(
                     CourseId = courseIdByCode[row.CourseCode],
                     YearNumber = row.YearNumber,
                     Semester = row.Semester,
+                    IsAnnual = row.IsAnnual,
                     CourseTypeId = courseType?.Id,
                     SortOrder = row.SortOrder,
                     IsMandatory = row.IsMandatory,

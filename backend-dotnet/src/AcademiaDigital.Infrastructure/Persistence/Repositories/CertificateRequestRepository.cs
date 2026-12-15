@@ -94,7 +94,8 @@ public class CertificateRequestRepository(AppDbContext db) : ICertificateRequest
             .OrderBy(item => item.AcademicYear).ThenBy(item => item.Semester).ThenBy(item => item.Course.Code)
             .Select(item => new CertificateCourseRecord(
                 item.CourseId, item.Course.Code, item.Course.Name, item.AcademicYear,
-                item.Semester, item.Status, item.FinalGrade))
+                item.Semester, item.Status, item.FinalGrade,
+                item.StudyPlanCourse != null && item.StudyPlanCourse.IsAnnual))
             .ToArrayAsync(ct);
 
         CertificateExamRecord? exam = null;

@@ -6,7 +6,8 @@ public sealed record CertificatePdfCourse(
     int AcademicYear,
     int Semester,
     string Status,
-    decimal? FinalGrade);
+    decimal? FinalGrade,
+    bool IsAnnual = false);
 
 public sealed record CertificatePdfExam(
     string CourseCode,

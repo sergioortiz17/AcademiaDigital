@@ -91,7 +91,7 @@
                 <div class="commission-name">{{ a.divisionName }}</div>
               </td>
               <td>{{ a.positionType }}</td>
-              <td>{{ a.academicYear }} · {{ a.semester }}°</td>
+              <td>{{ a.academicYear }} · {{ periodOf(a.semester, a.isAnnual) }}</td>
               <td>{{ a.startedOn }}</td>
               <td>{{ a.endedOn || '—' }}</td>
               <td>

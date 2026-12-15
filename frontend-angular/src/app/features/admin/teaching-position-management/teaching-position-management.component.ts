@@ -3,6 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { TeachingPositionService, TeachingPosition, SaveTeachingPositionRequest } from '../../../core/services/teaching-position.service';
 import { GradebookService, SectionStudent } from '../../../core/services/gradebook.service';
 import { TeachingPositionFormDialogComponent } from './teaching-position-form-dialog/teaching-position-form-dialog.component';
+import { periodLabel } from '../../../core/utils/academic-labels';
 
 @Component({
   selector: 'app-teaching-position-management',
@@ -11,6 +12,8 @@ import { TeachingPositionFormDialogComponent } from './teaching-position-form-di
   standalone: false
 })
 export class TeachingPositionManagementComponent implements OnInit {
+  readonly periodOf = periodLabel;
+
   positions: TeachingPosition[] = [];
   onlyVacant = false;
   includeInactive = false;

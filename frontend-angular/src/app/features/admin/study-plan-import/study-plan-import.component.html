@@ -95,6 +95,10 @@
       <p class="hint">
         Columnas esperadas: <code>{{ csvTemplateColumns }}</code>
       </p>
+      <p class="hint">
+        Para una materia anual, use <code>A</code> en <code>semester</code> o agregue la columna opcional
+        <code>is_annual</code> con <code>true</code>. Sin esa marca, la materia se importa como cuatrimestral.
+      </p>
 
       <div class="preview-row" *ngIf="selectedCareerId">
         <button type="button" mat-stroked-button color="accent" (click)="previewChanges()" [disabled]="!canPreview || isPreviewLoading">

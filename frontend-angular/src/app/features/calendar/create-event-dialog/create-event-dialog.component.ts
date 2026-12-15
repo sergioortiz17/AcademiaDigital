@@ -3,6 +3,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { CalendarEvent, CalendarSection, CalendarService } from '../../../core/services/calendar.service';
 import { UserRole } from '../../../store/account/account.actions';
 import { hasPermission } from '../../../core/auth/permissions';
+import { periodLabel } from '../../../core/utils/academic-labels';
 
 export interface CreateEventDialogData {
   role: UserRole;
@@ -18,6 +19,10 @@ export interface CreateEventDialogData {
   standalone: false
 })
 export class CreateEventDialogComponent implements OnInit {
+  periodOf(section: CalendarSection): string {
+    return periodLabel(section.semester, section.isAnnual);
+  }
+
   title = '';
   description = '';
   eventDate: Date | null = null;

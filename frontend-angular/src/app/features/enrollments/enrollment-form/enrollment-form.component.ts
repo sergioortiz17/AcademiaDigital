@@ -9,6 +9,7 @@ import Swal from 'sweetalert2';
 import { forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { EligibleCourse, StudentService } from '../../../core/services/student.service';
+import { periodLabel } from '../../../core/utils/academic-labels';
 
 export interface Career {
   success: boolean;
@@ -214,8 +215,7 @@ export class EnrollmentFormComponent implements OnInit {
   }
 
   semesterLabel(subject: Subject): string {
-    if (subject.isAnnual) return 'ANUAL';
-    return subject.semester === 1 ? '1° Cuatrimestre' : '2° Cuatrimestre';
+    return periodLabel(subject.semester, subject.isAnnual);
   }
 
   addYear(): void {

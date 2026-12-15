@@ -77,7 +77,8 @@ public sealed record GradebookDto(
     DateTime? SubmittedAt,
     DateTime? ApprovedAt,
     DateTime? PublishedAt,
-    DateTime? ClosedAt);
+    DateTime? ClosedAt,
+    bool IsAnnual = false);
 public sealed record GradebookDetailDto(
     GradebookDto Gradebook,
     IReadOnlyList<GradebookEvaluationDto> Evaluations,
@@ -95,7 +96,8 @@ public sealed record StudentGradebookDto(
     IReadOnlyList<GradeEntryDto> Grades,
     decimal? Average,
     string? ResultStatus,
-    DateTime? PublishedAt);
+    DateTime? PublishedAt,
+    bool IsAnnual = false);
 
 public sealed class GetGradebooksQueryHandler(IGradebookRepository repository)
 {
@@ -612,7 +614,8 @@ internal static class GradebookMapper
         item.CourseSection.DivisionId!.Value, item.CourseSection.Division!.Code, item.CourseSection.Division.Name,
         item.CourseSection.AcademicYear, item.CourseSection.Semester, item.Status,
         item.Evaluations.Count, item.GradeRevisions.Count(revision => revision.IsCurrent), item.Reopenings.Count,
-        item.CreatedAt, item.SubmittedAt, item.ApprovedAt, item.PublishedAt, item.ClosedAt);
+        item.CreatedAt, item.SubmittedAt, item.ApprovedAt, item.PublishedAt, item.ClosedAt,
+        item.CourseSection.IsAnnual);
 
     public static async Task<GradebookDetailDto> LoadDetail(
         IGradebookRepository repository,
@@ -661,7 +664,8 @@ internal static class GradebookMapper
                 .ToArray(),
             result.Average,
             (assigned ?? result.Status)?.ToString(),
-            gradebook.PublishedAt);
+            gradebook.PublishedAt,
+            gradebook.CourseSection.IsAnnual);
     }
 
     private static GradebookStudentDto MapStudentRow(

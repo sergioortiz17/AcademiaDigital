@@ -28,6 +28,7 @@ public sealed class CourseDiffItemDto
     public string Name { get; set; } = null!;
     public int YearNumber { get; set; }
     public int Semester { get; set; }
+    public bool IsAnnual { get; set; }
     public string? CourseTypeCode { get; set; }
     public int? WorkloadHours { get; set; }
     public bool IsMandatory { get; set; }

@@ -99,7 +99,8 @@ public class CalendarController(AppDbContext db) : ApiControllerBase
                 CourseName = a.CourseSection.Course.Name,
                 CourseCode = a.CourseSection.Course.Code,
                 a.CourseSection.AcademicYear,
-                a.CourseSection.Semester
+                a.CourseSection.Semester,
+                a.CourseSection.IsAnnual
             })
             .ToListAsync(ct);
 

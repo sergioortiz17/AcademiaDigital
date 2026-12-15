@@ -1,10 +1,11 @@
 import { ChangeDetectorRef, Component, Inject, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { CareerService, Career } from '../../../../core/services/career.service';
+import { CareerService, Career, StudyPlanCourse } from '../../../../core/services/career.service';
 import { CourseService, Course } from '../../../../core/services/course.service';
 import { CommissionService, Commission } from '../../../../core/services/commission.service';
 import { SaveTeachingPositionRequest, TeachingPosition } from '../../../../core/services/teaching-position.service';
 import { Router } from '@angular/router';
+import { of, switchMap } from 'rxjs';
 import { allowedAcademicYears } from '../../../../core/utils/academic-cycle';
 
 export interface TeachingPositionFormDialogData {
@@ -31,6 +32,8 @@ export class TeachingPositionFormDialogComponent implements OnInit {
   careers: Career[] = [];
   courses: Course[] = [];
   commissions: Commission[] = [];
+  /** Materias del plan vigente: dicen si la materia elegida es anual. */
+  private planCourses: StudyPlanCourse[] = [];
 
   selectedCareerId: number | null = null;
   courseId: number | null = null;
@@ -78,16 +81,42 @@ export class TeachingPositionFormDialogComponent implements OnInit {
     this.commissionId = null;
     this.courses = [];
     this.commissions = [];
-    if (!this.selectedCareerId) return;
+    this.planCourses = [];
+    const careerId = this.selectedCareerId;
+    if (!careerId) return;
 
-    this.courseService.getCoursesByCareer(this.selectedCareerId).subscribe(courses => {
+    this.careerService.getStudyPlans(careerId).pipe(
+      switchMap(plans => {
+        const plan = plans.find(p => p.status === 'Active' && p.isActive);
+        return plan ? this.careerService.getStudyPlanCourses(plan.id) : of([] as StudyPlanCourse[]);
+      })
+    ).subscribe(courses => {
+      if (this.selectedCareerId !== careerId) return;
+      this.planCourses = courses;
+      this.onCourseChange();
+      this.cdr.detectChanges();
+    });
+
+    this.courseService.getCoursesByCareer(careerId).subscribe(courses => {
       this.courses = courses;
       this.cdr.detectChanges();
     });
-    this.commissionService.getCommissions(this.selectedCareerId).subscribe(commissions => {
+    this.commissionService.getCommissions(careerId).subscribe(commissions => {
       this.commissions = commissions;
       this.cdr.detectChanges();
     });
+  }
+
+  /** La materia es anual: no se elige cuatrimestre (el servidor también toma el régimen del plan). */
+  get isAnnual(): boolean {
+    if (this.isEdit) return !!this.data.position?.isAnnual;
+    return !!this.planCourses.find(c => c.courseId === this.courseId)?.isAnnual;
+  }
+
+  /** Al elegir la materia, propone el cuatrimestre que figura en el plan. */
+  onCourseChange(): void {
+    const planned = this.planCourses.find(c => c.courseId === this.courseId);
+    if (planned) this.semester = planned.isAnnual ? 1 : planned.semester;
   }
 
   get yearAllowed(): boolean {

@@ -15,7 +15,7 @@
 
     <mat-form-field appearance="outline" class="full-width">
       <mat-label>Materia</mat-label>
-      <mat-select [(ngModel)]="courseId" [disabled]="!selectedCareerId">
+      <mat-select [(ngModel)]="courseId" (selectionChange)="onCourseChange()" [disabled]="!selectedCareerId">
         <mat-option *ngFor="let c of courses" [value]="c.id">{{ c.name }}</mat-option>
       </mat-select>
     </mat-form-field>
@@ -48,11 +48,16 @@
       <mat-hint *ngIf="!yearAllowed" class="year-error">El año tiene que estar entre {{ years.min }} y {{ years.max }}.</mat-hint>
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
-      <mat-label>Semestre</mat-label>
+    <mat-form-field appearance="outline" *ngIf="isAnnual">
+      <mat-label>Período</mat-label>
+      <input matInput value="Anual" readonly>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" *ngIf="!isAnnual">
+      <mat-label>Cuatrimestre</mat-label>
       <mat-select [(ngModel)]="semester">
-        <mat-option [value]="1">1°</mat-option>
-        <mat-option [value]="2">2°</mat-option>
+        <mat-option [value]="1">1.er cuatrimestre</mat-option>
+        <mat-option [value]="2">2.º cuatrimestre</mat-option>
       </mat-select>
     </mat-form-field>
 

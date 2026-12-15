@@ -46,7 +46,8 @@ public sealed record CertificateCourseRecord(
     int AcademicYear,
     int Semester,
     EnrollmentStatus Status,
-    decimal? FinalGrade);
+    decimal? FinalGrade,
+    bool IsAnnual = false);
 
 public sealed record CertificateExamRecord(
     long RegistrationId,

@@ -372,8 +372,8 @@ export class GradesComponent implements OnInit {
   }
 
   /** Período de la planilla para el encabezado ("1.er cuatrimestre", "2.º cuatrimestre"). */
-  periodOf(semester: number | null | undefined): string {
-    return semester ? periodLabel(semester) : '';
+  periodOf(semester: number | null | undefined, isAnnual?: boolean | null): string {
+    return semester ? periodLabel(semester, isAnnual) : '';
   }
 
   professorCourseLabel(course: ProfessorCourseOption): string {
@@ -515,7 +515,8 @@ export class GradesComponent implements OnInit {
           yearNumber: course.yearNumber,
           // El cuatrimestre es el de la comisión: la misma materia puede dictarse en los dos.
           semester: section.semester ?? course.semester,
-          isAnnual: course.isAnnual,
+          // La comisión manda: si la sección trae la marca anual, se usa esa.
+          isAnnual: section.isAnnual ?? course.isAnnual,
           section
         });
       }

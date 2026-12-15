@@ -113,7 +113,7 @@ public sealed class SimpleCertificatePdfGenerator : ICertificatePdfGenerator
             {
                 LeftText(content, Trim(course.Code, 12), "F1", 8.5, xCode, cursorY);
                 LeftText(content, Trim(course.Name, 34), "F1", 8.5, xName, cursorY);
-                LeftText(content, $"{course.AcademicYear}/{course.Semester}", "F1", 8.5, xCycle, cursorY);
+                LeftText(content, $"{course.AcademicYear}/{(course.IsAnnual ? "Anual" : course.Semester)}", "F1", 8.5, xCycle, cursorY);
                 LeftText(content, Trim(TranslateStatus(course.Status), 12), "F1", 8.5, xStatus, cursorY);
                 LeftText(content, course.FinalGrade?.ToString("0.00", CultureInfo.InvariantCulture) ?? "-", "F1", 8.5, xGrade, cursorY);
                 cursorY -= 13;
