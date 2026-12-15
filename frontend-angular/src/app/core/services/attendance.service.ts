@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { LatenessRule } from '../utils/attendance-math';
 import { environment } from '../../../environments/environment';
 
 export function parseDateOnly(dateStr: string): Date {
@@ -51,6 +52,14 @@ export function translateAttendanceError(message: string | undefined | null, fal
 export type AttendanceScope = 'ClassHour' | 'FullDay';
 export type AttendanceSessionStatus = 'Open' | 'Closed';
 export type AttendanceRecordStatus = 'Present' | 'Late' | 'Absent' | 'Justified';
+
+/** Regla de tardanzas del docente de una comisión (GET/PUT .../positions/{id}/lateness-rule). */
+export interface PositionLatenessRule {
+  teacherId: number | null;
+  latesPerAbsence: number;
+  isDefault: boolean;
+  history: LatenessRule[];
+}
 
 export interface AttendanceSession {
   id: number;
@@ -211,6 +220,16 @@ export class AttendanceService {
       `${this.base}v1/attendance/records/${recordId}/justifications`,
       { category, reason, evidenceUrl: evidenceUrl || null }
     );
+  }
+
+  getLatenessRule(courseSectionId: number): Observable<PositionLatenessRule> {
+    return this.http.get<PositionLatenessRule>(`${this.base}v1/attendance/positions/${courseSectionId}/lateness-rule`);
+  }
+
+  /** Cambia la regla del docente de la comisión desde hoy (vale para todas sus comisiones). */
+  setLatenessRule(courseSectionId: number, latesPerAbsence: number): Observable<PositionLatenessRule> {
+    return this.http.put<PositionLatenessRule>(
+      `${this.base}v1/attendance/positions/${courseSectionId}/lateness-rule`, { latesPerAbsence });
   }
 
   getMySummary(): Observable<StudentAttendanceSummary> {

@@ -84,27 +84,71 @@ public sealed class AttendancePolicyTests
             policy.EnsureCanJustify(absent, "Medical", "Valid certificate", "file:///tmp/private.pdf"));
     }
 
+    private static readonly DateOnly Day = new(2026, 9, 1);
+    private static readonly (DateOnly, int)[] NoRules = [];
+
     [Fact]
-    public void Calculation_weights_present_late_absent_and_excludes_justified()
+    public void Calculation_counts_present_and_late_and_excludes_justified()
     {
         var result = policy.Calculate(new[]
         {
-            (AttendanceRecordStatus.Present, 2),
-            (AttendanceRecordStatus.Late, 2),
-            (AttendanceRecordStatus.Absent, 2),
-            (AttendanceRecordStatus.Justified, 4)
-        }, 75m);
+            (AttendanceRecordStatus.Present, 2, Day),
+            (AttendanceRecordStatus.Late, 1, Day),
+            (AttendanceRecordStatus.Absent, 2, Day),
+            (AttendanceRecordStatus.Justified, 4, Day)
+        }, NoRules, 75m);
 
+        // Una sola tardanza no completa el grupo de 2 (regla por defecto): no resta.
         Assert.Equal(3m, result.EarnedUnits);
-        Assert.Equal(6m, result.PossibleUnits);
-        Assert.Equal(50m, result.Percentage);
+        Assert.Equal(5m, result.PossibleUnits);
+        Assert.Equal(60m, result.Percentage);
         Assert.True(result.IsAtRisk);
     }
+
+    [Theory]
+    [InlineData(2, 5, 8)]  // 5 tardanzas con regla 2: 2 grupos completos, 10 - 2 = 8
+    [InlineData(3, 5, 9)]  // 5 tardanzas con regla 3: 1 grupo completo, 10 - 1 = 9
+    [InlineData(3, 6, 8)]  // 6 tardanzas con regla 3: 2 grupos completos
+    public void Each_complete_group_of_lates_counts_as_one_absence(int latesPerAbsence, int lates, int earned)
+    {
+        var records = Enumerable.Range(0, 10)
+            .Select(i => (i < lates ? AttendanceRecordStatus.Late : AttendanceRecordStatus.Present, 1, Day.AddDays(i)));
+
+        var result = policy.Calculate(records, [(new DateOnly(2026, 1, 1), latesPerAbsence)], 75m);
+
+        Assert.Equal((decimal)earned, result.EarnedUnits);
+        Assert.Equal(10m, result.PossibleUnits);
+    }
+
+    [Fact]
+    public void A_rule_change_only_applies_from_its_date()
+    {
+        // Regla 3 hasta el 10/09, regla 2 desde el 10/09. 2 tardanzas antes (no completan 3) y
+        // 2 después (completan 2): resta 1 sola clase.
+        var records = new[]
+        {
+            (AttendanceRecordStatus.Late, 1, new DateOnly(2026, 9, 1)),
+            (AttendanceRecordStatus.Late, 1, new DateOnly(2026, 9, 8)),
+            (AttendanceRecordStatus.Late, 1, new DateOnly(2026, 9, 15)),
+            (AttendanceRecordStatus.Late, 1, new DateOnly(2026, 9, 22))
+        };
+
+        var result = policy.Calculate(records,
+            [(new DateOnly(2026, 3, 1), 3), (new DateOnly(2026, 9, 10), 2)], null);
+
+        Assert.Equal(3m, result.EarnedUnits);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void Only_two_or_three_lates_per_absence_are_allowed(int value)
+        => Assert.Throws<ArgumentException>(() => AttendancePolicy.EnsureValidLatesPerAbsence(value));
 
     [Fact]
     public void Calculation_without_denominator_has_no_percentage_or_risk()
     {
-        var result = policy.Calculate(new[] { (AttendanceRecordStatus.Justified, 2) }, 75m);
+        var result = policy.Calculate(new[] { (AttendanceRecordStatus.Justified, 2, Day) }, NoRules, 75m);
         Assert.Null(result.Percentage);
         Assert.False(result.IsAtRisk);
     }

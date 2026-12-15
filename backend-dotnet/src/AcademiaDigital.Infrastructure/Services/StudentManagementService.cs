@@ -12,10 +12,10 @@ namespace AcademiaDigital.Infrastructure.Services;
 public sealed class StudentManagementService(Persistence.AppDbContext db) : IStudentManagementService
 {
     // Fuente única de verdad para los turnos: las constantes de dominio de EnrollmentCapacityPolicy
-    // (Mañana/Tarde/Noche). Antes acá había una lista propia en inglés (Morning/Afternoon/Evening),
-    // que nunca matcheaba con Enrollment.Shift (español) — se unifica a español.
+    // (Mañana/Noche; Tarde ya no se ofrece). Antes acá había una lista propia en inglés,
+    // que nunca coincidía con Enrollment.Shift (español): se unifica a español.
     private static readonly string[] Shifts =
-        [EnrollmentCapacityPolicy.MorningShift, EnrollmentCapacityPolicy.AfternoonShift, EnrollmentCapacityPolicy.EveningShift];
+        [EnrollmentCapacityPolicy.MorningShift, EnrollmentCapacityPolicy.EveningShift];
     private static readonly string[] ContentTypes = ["application/pdf", "image/jpeg", "image/png"];
 
     public async Task<PagedResult<StudentListItemDto>> SearchStudentsAsync(string? search, int? careerId,
@@ -554,8 +554,88 @@ public sealed class StudentManagementService(Persistence.AppDbContext db) : IStu
         item.Name = name;
         item.Address = string.IsNullOrWhiteSpace(r.Address) ? null : r.Address.Trim();
         item.IsActive = true;
+        // Una escuela nueva ya queda lista para asignar docentes: se crean sus cursos con todas las
+        // materias. Se guarda todo junto (una sola transacción de SaveChanges).
+        if (!id.HasValue) await AddDefaultCoursesAsync(item, ct);
         await db.SaveChangesAsync(ct);
         return new CampusDto(item.Id, item.Name, item.Address, item.IsActive);
+    }
+
+    /// <summary>Turnos con los que se arma una escuela nueva (Tarde ya no se ofrece).</summary>
+    private static readonly string[] DefaultCampusShifts = [EnrollmentCapacityPolicy.MorningShift, EnrollmentCapacityPolicy.EveningShift];
+
+    /// <summary>
+    /// Para cada carrera activa con plan vigente: un curso por año del plan y turno (Mañana y Noche)
+    /// del ciclo en curso, y en cada curso una comisión vacante por materia de ese año.
+    /// </summary>
+    private async Task AddDefaultCoursesAsync(Campus campus, CancellationToken ct)
+    {
+        // Ciclo en curso según la hora de Argentina (UTC-3), como el resto del sistema.
+        var academicYear = DateTime.UtcNow.AddHours(-3).Year;
+        var plans = await db.StudyPlans.AsNoTracking()
+            .Where(plan => plan.IsActive && plan.Status == AcademiaDigital.Domain.Enums.StudyPlanStatus.Active && plan.Career.IsActive)
+            .Select(plan => new { plan.Id, plan.CareerId, plan.VersionNumber, CareerCode = plan.Career.Code, CareerName = plan.Career.Name })
+            .ToListAsync(ct);
+        foreach (var plan in plans.GroupBy(x => x.CareerId).Select(group => group.OrderByDescending(x => x.VersionNumber).First()))
+        {
+            var courses = await db.StudyPlanCourses.AsNoTracking()
+                .Where(course => course.StudyPlanId == plan.Id && course.IsActive)
+                .ToListAsync(ct);
+            var takenCodes = (await db.Divisions.AsNoTracking()
+                    .Where(d => d.CareerId == plan.CareerId && d.AcademicYear == academicYear)
+                    .Select(d => d.Code).ToListAsync(ct))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var year in courses.Select(course => course.YearNumber).Distinct().Order())
+            foreach (var shift in DefaultCampusShifts)
+            {
+                var code = $"{plan.CareerCode}-{year}{shift[0]}-{academicYear}";
+                // Si otra escuela ya usa el código del curso, se le agrega la escuela para no repetirlo.
+                if (!takenCodes.Add(code)) code = UniqueCode($"{code}-{CampusTag(campus.Name)}", takenCodes);
+                var division = new Division
+                {
+                    CareerId = plan.CareerId,
+                    Code = code,
+                    Name = $"{plan.CareerName} · {year}.º año · {shift} · {academicYear} · {campus.Name}",
+                    AcademicYear = academicYear,
+                    YearNumber = year,
+                    Shift = shift,
+                    Campus = campus,
+                    IsActive = true,
+                    CreatedAt = DateTime.UtcNow
+                };
+                db.Divisions.Add(division);
+                foreach (var course in courses.Where(course => course.YearNumber == year))
+                    db.CourseSections.Add(new CourseSection
+                    {
+                        CourseId = course.CourseId,
+                        Division = division,
+                        AcademicYear = academicYear,
+                        Semester = course.IsAnnual ? 1 : course.Semester,
+                        IsAnnual = course.IsAnnual,
+                        PositionType = PositionType.Titular,
+                        MaxStudents = 30,
+                        IsVacant = true,
+                        IsActive = true,
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    });
+            }
+        }
+    }
+
+    /// <summary>Iniciales de la escuela para el código del curso: «Sede Norte» → «SN».</summary>
+    private static string CampusTag(string campusName)
+    {
+        var initials = string.Concat(campusName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(word => char.ToUpperInvariant(word[0])).Where(char.IsLetterOrDigit));
+        return initials.Length > 0 ? initials : "E";
+    }
+
+    private static string UniqueCode(string code, HashSet<string> taken)
+    {
+        var candidate = code;
+        for (var n = 2; !taken.Add(candidate); n++) candidate = $"{code}{n}";
+        return candidate;
     }
 
     public async Task DisableCampusAsync(int id, CancellationToken ct)

@@ -17,7 +17,9 @@ public sealed class AttendanceController(
     JustifyAttendanceRecordCommandHandler justifyHandler,
     GetStudentAttendanceSummaryQueryHandler studentSummaryHandler,
     GetMyAttendanceSummaryQueryHandler mySummaryHandler,
-    ExportAttendanceSessionQueryHandler exportHandler) : ApiControllerBase
+    ExportAttendanceSessionQueryHandler exportHandler,
+    GetPositionLatenessRuleQueryHandler getLatenessRuleHandler,
+    SetPositionLatenessRuleCommandHandler setLatenessRuleHandler) : ApiControllerBase
 {
     protected override Permission? Area => Permission.ManageAttendance;
 
@@ -159,6 +161,24 @@ public sealed class AttendanceController(
         return File(report.Content, report.ContentType, report.FileName);
     }
 
+    // GET /api/v1/attendance/positions/{id}/lateness-rule
+    // Regla de tardanzas del docente de la comisión (cuántas tardanzas valen una inasistencia).
+    [HttpGet("positions/{id:int}/lateness-rule")]
+    public async Task<IActionResult> GetLatenessRule(int id, CancellationToken ct)
+    {
+        if (RequireAdminOrProfessor() is { } denied) return denied;
+        return Ok(await getLatenessRuleHandler.Handle(new GetPositionLatenessRuleQuery(id, CurrentUserId!.Value, IsStaff), ct));
+    }
+
+    // PUT /api/v1/attendance/positions/{id}/lateness-rule  { "latesPerAbsence": 2 | 3 }
+    [HttpPut("positions/{id:int}/lateness-rule")]
+    public async Task<IActionResult> SetLatenessRule(int id, [FromBody] SetLatenessRuleRequest request, CancellationToken ct)
+    {
+        if (RequireAdminOrProfessor() is { } denied) return denied;
+        return Ok(await setLatenessRuleHandler.Handle(
+            new SetPositionLatenessRuleCommand(id, request.LatesPerAbsence, CurrentUserId!.Value, IsStaff), ct));
+    }
+
     private IActionResult? RequireAdminOrProfessor()
     {
         if (CurrentUserId is null) return Unauthorized();
@@ -199,3 +219,5 @@ public sealed record JustifyAttendanceRecordRequest(
     [Required, StringLength(100, MinimumLength = 1)] string Category,
     [Required, StringLength(1000, MinimumLength = 3)] string Reason,
     [StringLength(1000)] string? EvidenceUrl);
+
+public sealed record SetLatenessRuleRequest([Range(2, 3)] int LatesPerAbsence);

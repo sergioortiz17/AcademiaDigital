@@ -5,20 +5,25 @@ namespace AcademiaDigital.Domain.Services;
 public sealed class EnrollmentCapacityPolicy
 {
     public const string MorningShift = "Mañana";
+    /// <summary>Turno que ya no se ofrece: solo se conserva para leer datos viejos.</summary>
     public const string AfternoonShift = "Tarde";
     public const string EveningShift = "Noche";
 
     public void EnsureValidShift(string shift)
     {
-        if (shift is not MorningShift and not AfternoonShift and not EveningShift)
+        if (shift == AfternoonShift)
+            throw new ArgumentException($"El turno {AfternoonShift} ya no se ofrece. Valores válidos: {MorningShift}, {EveningShift}.");
+        if (shift is not MorningShift and not EveningShift)
             throw new ArgumentException(
-                $"Turno '{shift}' no válido. Valores válidos: {MorningShift}, {AfternoonShift}, {EveningShift}.");
+                $"Turno '{shift}' no válido. Valores válidos: {MorningShift}, {EveningShift}.");
     }
 
     public void EnsureValidQuotas(int morning, int afternoon, int evening)
     {
         if (morning < 0 || afternoon < 0 || evening < 0)
             throw new ArgumentOutOfRangeException(nameof(morning), "Los cupos de inscripción no pueden ser negativos.");
+        if (afternoon > 0)
+            throw new ArgumentException($"El turno {AfternoonShift} ya no se ofrece: sus cupos deben ser 0.");
     }
 
     public void EnsureVacancy(

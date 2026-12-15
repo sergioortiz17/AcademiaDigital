@@ -51,6 +51,22 @@ const DEFAULT_EVALUATIONS: EditableEvaluation[] = [
 ];
 
 /**
+ * Plantilla estándar lista para crear la planilla sin abrir el diálogo (la misma que propone el
+ * diálogo): pesos iguales entre las instancias regulares y sin fechas. Después se puede editar.
+ */
+export function defaultGradebookEvaluations(isAnnual: boolean): CreateGradebookEvaluationInput[] {
+  const template = isAnnual ? DEFAULT_EVALUATIONS : SEMESTER_EVALUATIONS;
+  const weights = distributeWeights(template.filter(e => !e.isRecovery).length);
+  let next = 0;
+  return template.map(e => ({
+    name: e.name,
+    weightPercentage: e.isRecovery ? 0 : weights[next++],
+    maximumScore: e.maximumScore,
+    isRecovery: e.isRecovery
+  }));
+}
+
+/**
  * Reparte el 100% en partes iguales entre las instancias regulares, con dos decimales.
  * Los centésimos que sobran van a las primeras instancias para que la suma dé 100 exacto.
  */

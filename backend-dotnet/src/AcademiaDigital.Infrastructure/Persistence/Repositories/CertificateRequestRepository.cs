@@ -117,6 +117,20 @@ public class CertificateRequestRepository(AppDbContext db) : ICertificateRequest
             student.User.Dni ?? string.Empty, name, career.Career.Name, courses, exam);
     }
 
+    public async Task<long?> FindNextOpenExamRegistrationIdAsync(
+        long userId, long? studentCareerId, DateTime nowUtc, CancellationToken ct = default)
+    {
+        var id = await db.ExamRegistrations.AsNoTracking()
+            .Where(item => item.Student.UserId == userId
+                && item.ExamTable.Status == ExamTableStatus.Open
+                && item.ExamTable.ExamDateUtc >= nowUtc
+                && (studentCareerId == null || item.Enrollment.StudentCareerId == studentCareerId))
+            .OrderBy(item => item.ExamTable.ExamDateUtc)
+            .Select(item => item.Id)
+            .FirstOrDefaultAsync(ct);
+        return id == 0 ? null : id;
+    }
+
     public Task<bool> HasActiveTeacherRequestAsync(long userId, CertificateKind kind, CancellationToken ct = default)
         => db.CertificateRequests.AsNoTracking().AnyAsync(item =>
             item.UserId == userId

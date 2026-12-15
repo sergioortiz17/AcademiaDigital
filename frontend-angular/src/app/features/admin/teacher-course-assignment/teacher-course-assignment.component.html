@@ -1,6 +1,6 @@
 <div class="page-header">
   <h1 tourAnchor="admin.teacher-courses">Asignar materia</h1>
-  <p>Elija la escuela y la carrera, y arrastre cada docente hasta el cuadro de la materia. Después toque la materia para elegir el curso y el cargo de cada docente, y al final use <strong>Guardar cambios</strong>.</p>
+  <p>Elija la escuela y la carrera, y arrastre cada docente hasta el cuadro de la materia. Para asignar varias de una vez, suéltelo sobre el título del año o tilde las materias y suéltelo sobre una de ellas. Después elija el curso (o use «Poner curso de Mañana/Noche») y al final use <strong>Guardar cambios</strong>.</p>
 </div>
 
 <div *ngIf="successMsg" class="msg msg--success"><mat-icon>check_circle</mat-icon> {{ successMsg }}</div>
@@ -30,6 +30,10 @@
   <span class="spacer"></span>
   <span class="pending-note" *ngIf="pendingCount > 0">
     {{ pendingCount }} cambio(s) sin guardar<ng-container *ngIf="missingDivisionCount > 0"> · {{ missingDivisionCount }} sin curso</ng-container>
+  </span>
+  <span class="bulk-shift" *ngIf="missingDivisionCount > 0 && shiftsForMissing.length > 0">
+    Poner curso de
+    <button mat-stroked-button type="button" *ngFor="let s of shiftsForMissing" (click)="setShiftForMissing(s)">{{ s }}</button>
   </span>
   <button mat-stroked-button [disabled]="pendingCount === 0 || isSaving" (click)="discardAll()">Descartar</button>
   <button mat-raised-button color="primary" [disabled]="!canSave" (click)="save()"
@@ -62,12 +66,18 @@
     <div class="loading" *ngIf="isLoading"><mat-spinner diameter="36"></mat-spinner></div>
 
     <div class="year-group" *ngFor="let year of years" [ngClass]="'year-group--' + ((year.yearNumber - 1) % 4 + 1)">
-      <h2>{{ year.yearNumber }}° año</h2>
+      <h2 class="year-drop" cdkDropList [cdkDropListData]="year" (cdkDropListDropped)="onDropYear($event, year)"
+        matTooltip="Suelte un docente aquí para asignarle todas las materias de este año">
+        {{ year.yearNumber }}° año
+        <small>Soltar aquí: todas las materias del año</small>
+      </h2>
       <div class="course-grid">
         <div class="course-box" *ngFor="let c of year.courses"
           cdkDropList [cdkDropListData]="c" (cdkDropListDropped)="onDrop($event, c)"
           [class.course-box--open]="openCourse?.courseId === c.courseId"
           [class.course-box--pending]="pendingFor(c).length > 0">
+          <mat-checkbox class="course-select" [checked]="selected.has(c.courseId)" (change)="toggleSelected(c)"
+            (click)="$event.stopPropagation()" aria-label="Tildar materia para asignar varias a la vez"></mat-checkbox>
           <button type="button" class="course-head" (click)="open(c)">
             <span class="course-name">{{ c.courseName }}</span>
             <span class="course-meta">{{ semesterLabel(c) }} · {{ sectionsFor(c).length }} comisión(es)</span>

@@ -38,7 +38,8 @@ public sealed class GetPeriodDivisionCoverageQueryHandlerTests
     [Fact]
     public async Task Reports_a_gap_for_a_shift_with_quota_that_has_no_commission()
     {
-        // Solo hay comisión para Mañana; Tarde y Noche (con cupo) faltan.
+        // Solo hay comisión para Mañana; Noche (con cupo) falta. Tarde ya no se ofrece: no se exige
+        // aunque el período viejo conserve cupos.
         var ctx = CreateContext(
             years: [1],
             quotas: (10, 10, 10),
@@ -47,9 +48,9 @@ public sealed class GetPeriodDivisionCoverageQueryHandlerTests
 
         var result = await ctx.Handler.Handle(new GetPeriodDivisionCoverageQuery(PeriodId), TestContext.Current.CancellationToken);
 
-        Assert.Equal(2, result.Gaps.Count);
-        Assert.Contains(result.Gaps, g => g.YearNumber == 1 && g.Shift == "Tarde");
-        Assert.Contains(result.Gaps, g => g.YearNumber == 1 && g.Shift == "Noche");
+        var gap = Assert.Single(result.Gaps);
+        Assert.Equal(1, gap.YearNumber);
+        Assert.Equal("Noche", gap.Shift);
         Assert.DoesNotContain(result.Gaps, g => g.Shift == "Mañana");
     }
 

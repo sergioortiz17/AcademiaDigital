@@ -34,3 +34,16 @@ select, input[type=text], input[type=number] { width: 100%; border: 1px solid #a
     font-weight: 600;
   }
 }
+
+/* Botón de guardar flotante, como en la inscripción a materias. */
+.submit-area {
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  pointer-events: none;
+  button { pointer-events: auto; }
+  .send-button { box-shadow: 0 6px 18px rgba(15, 79, 146, .3); }
+  // Deshabilitado: opaco, para que no se mezcle con la lista que pasa por debajo.
+  .send-button:disabled { opacity: 1; background: #e3e8ee; color: #7a8896; }
+  .cancel-edit { display: inline-block; margin-left: 12px; padding: 6px 12px; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); }
+}

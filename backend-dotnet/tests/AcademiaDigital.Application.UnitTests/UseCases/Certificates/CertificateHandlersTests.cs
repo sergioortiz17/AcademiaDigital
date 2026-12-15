@@ -45,6 +45,38 @@ public sealed class CertificateHandlersTests
     }
 
     [Fact]
+    public async Task Exam_permit_without_registration_uses_the_next_open_exam()
+    {
+        var repository = Substitute.For<ICertificateRequestRepository>();
+        repository.FindNextOpenExamRegistrationIdAsync(7, null, Now.UtcDateTime, Arg.Any<CancellationToken>()).Returns(55L);
+        var exam = new CertificateExamRecord(55, "PROG", "Programación I", Now.UtcDateTime.AddDays(5), "Aula 1", 1, ExamTableStatus.Open);
+        repository.GetAcademicRecordAsync(7, null, 55, Arg.Any<CancellationToken>()).Returns(Academic() with { Exam = exam });
+        repository.CreateAsync(Arg.Any<CertificateRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call => { var request = call.Arg<CertificateRequest>(); request.Id = 13; return request; });
+        var handler = new CreateCertificateRequestUseCase(
+            repository, new CertificatePolicy(), new ImmediateUnitOfWork(), new FixedTimeProvider(Now));
+
+        var result = await handler.ExecuteAsync(7, "Permiso de examen", ct: TestContext.Current.CancellationToken);
+
+        Assert.Equal("ExamPermit", result.Kind);
+        await repository.Received(1).CreateAsync(
+            Arg.Is<CertificateRequest>(r => r.ExamRegistrationId == 55), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Exam_permit_without_open_exam_explains_what_to_do()
+    {
+        var repository = Substitute.For<ICertificateRequestRepository>();
+        repository.FindNextOpenExamRegistrationIdAsync(7, null, Now.UtcDateTime, Arg.Any<CancellationToken>()).Returns((long?)null);
+        var handler = new CreateCertificateRequestUseCase(
+            repository, new CertificatePolicy(), new ImmediateUnitOfWork(), new FixedTimeProvider(Now));
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.ExecuteAsync(
+            7, "Permiso de examen", ct: TestContext.Current.CancellationToken));
+        Assert.Contains("Inscríbase a una mesa", error.Message);
+    }
+
+    [Fact]
     public async Task Admin_can_approve_pending_request_with_audit()
     {
         var repository = Substitute.For<ICertificateRequestRepository>();

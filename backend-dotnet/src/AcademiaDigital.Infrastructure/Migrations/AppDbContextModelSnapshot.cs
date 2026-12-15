@@ -3644,6 +3644,48 @@ namespace AcademiaDigital.Infrastructure.Migrations
                     b.ToTable("TeacherDocuments", (string)null);
                 });
 
+            modelBuilder.Entity("AcademiaDigital.Domain.Entities.TeacherLatenessRule", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("effective_from");
+
+                    b.Property<int>("LatesPerAbsence")
+                        .HasColumnType("integer")
+                        .HasColumnName("lates_per_absence");
+
+                    b.Property<long>("TeacherId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("teacher_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("TeacherId", "EffectiveFrom")
+                        .IsUnique();
+
+                    b.ToTable("TeacherLatenessRules", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TeacherLatenessRules_LatesPerAbsence", "lates_per_absence IN (2, 3)");
+                        });
+                });
+
             modelBuilder.Entity("AcademiaDigital.Domain.Entities.User", b =>
                 {
                     b.Property<long>("Id")
@@ -5017,6 +5059,25 @@ namespace AcademiaDigital.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("ReviewedByUser");
+
+                    b.Navigation("Teacher");
+                });
+
+            modelBuilder.Entity("AcademiaDigital.Domain.Entities.TeacherLatenessRule", b =>
+                {
+                    b.HasOne("AcademiaDigital.Domain.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AcademiaDigital.Domain.Entities.Teacher", "Teacher")
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CreatedByUser");
 
                     b.Navigation("Teacher");
                 });

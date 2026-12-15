@@ -55,7 +55,7 @@
   .cdk-drag-placeholder { display: none; }
 }
 .course-head {
-  display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 0 28px 0 0;
+  display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 0 64px 0 0;
   border: 0; background: none; text-align: left; cursor: pointer; font: inherit;
 }
 .course-name { font-weight: 700; color: #20384e; }
@@ -82,3 +82,13 @@
   .teachers-panel { position: static; max-height: 240px; }
   .filters mat-form-field { min-width: 0; width: 100%; }
 }
+
+// Asignación masiva
+.course-select { position: absolute; top: 0; right: 30px; }
+.year-drop {
+  display: flex; align-items: baseline; gap: 10px; padding: 4px 8px; border: 2px dashed transparent; border-radius: 10px;
+  small { font-size: .75rem; font-weight: 400; color: #6b7a88; }
+  &.cdk-drop-list-receiving { border-color: #1e88e5; background: #f0f7ff; }
+  .cdk-drag-placeholder { display: none; }
+}
+.bulk-shift { display: inline-flex; align-items: center; gap: 6px; }

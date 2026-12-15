@@ -27,6 +27,15 @@
         <mat-hint *ngIf="assignments.length === 0">No tiene materias asignadas actualmente.</mat-hint>
         <mat-hint *ngIf="assignments.length > 0 && careerAssignments.length === 0">No tiene materias asignadas en esta carrera.</mat-hint>
       </mat-form-field>
+
+      <mat-form-field appearance="outline" class="filter-field filter-field--small" *ngIf="latenessRule && selectedAssignment?.courseSectionId">
+        <mat-label>Llegadas tarde = 1 falta</mat-label>
+        <mat-select [ngModel]="latenessRule.latesPerAbsence" (ngModelChange)="onLatenessRuleChange(selectedAssignment!.courseSectionId, $event)"
+                    [disabled]="latenessRule.teacherId == null">
+          <mat-option *ngFor="let n of latesPerAbsenceOptions" [value]="n">{{ n }} llegadas tarde</mat-option>
+        </mat-select>
+        <mat-hint>{{ latenessRule.isDefault ? 'Valor por defecto. ' : '' }}Vale para todas las materias del docente desde el día del cambio.</mat-hint>
+      </mat-form-field>
     </div>
 
     <div class="toolbar" tourAnchor="attendance.toolbar">

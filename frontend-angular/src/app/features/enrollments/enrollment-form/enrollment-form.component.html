@@ -40,9 +40,6 @@
         <span class="quota-chip manana" *ngIf="activePeriod.quotasMorning > 0">
           Mañana: {{ activePeriod.quotasMorning - activePeriod.enrolledMorning }} cupos disponibles
         </span>
-        <span class="quota-chip tarde" *ngIf="activePeriod.quotasAfternoon > 0">
-          Tarde: {{ activePeriod.quotasAfternoon - activePeriod.enrolledAfternoon }} cupos disponibles
-        </span>
         <span class="quota-chip noche" *ngIf="activePeriod.quotasEvening > 0">
           Noche: {{ activePeriod.quotasEvening - activePeriod.enrolledEvening }} cupos disponibles
         </span>

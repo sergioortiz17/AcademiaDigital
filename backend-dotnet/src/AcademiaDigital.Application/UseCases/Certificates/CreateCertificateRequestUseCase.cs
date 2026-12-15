@@ -40,6 +40,13 @@ public class CreateCertificateRequestUseCase(
                 return GetCertificateRequestsUseCase.Map(teacherRequest);
             }
 
+            // Permiso de examen sin mesa indicada: se usa la próxima mesa abierta a la que está inscripto.
+            if (kind == CertificateKind.ExamPermit && examRegistrationId is null)
+                examRegistrationId = await repository.FindNextOpenExamRegistrationIdAsync(
+                        userId, studentCareerId, timeProvider.GetUtcNow().UtcDateTime, transactionCt)
+                    ?? throw new InvalidOperationException(
+                        "No tiene inscripciones a mesas de examen abiertas. Inscríbase a una mesa antes de pedir el certificado de examen.");
+
             var academic = await repository.GetAcademicRecordAsync(
                 userId, studentCareerId, examRegistrationId, transactionCt)
                 ?? throw new KeyNotFoundException("Carrera del alumno no encontrada.");

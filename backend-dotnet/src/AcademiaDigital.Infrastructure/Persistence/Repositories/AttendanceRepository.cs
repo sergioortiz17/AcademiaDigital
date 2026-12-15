@@ -194,6 +194,35 @@ public sealed class AttendanceRepository(AppDbContext db) : IAttendanceRepositor
         await db.SaveChangesAsync(ct);
     }
 
+    public Task<long?> GetPositionTeacherIdAsync(int teachingPositionId, CancellationToken ct = default)
+        => db.CourseSections.AsNoTracking()
+            .Where(section => section.Id == teachingPositionId)
+            .Select(section => section.TeacherId)
+            .FirstOrDefaultAsync(ct);
+
+    public async Task<IReadOnlyList<TeacherLatenessRule>> GetLatenessRulesAsync(
+        IReadOnlyCollection<long> teacherIds, CancellationToken ct = default)
+        => teacherIds.Count == 0
+            ? []
+            : await db.TeacherLatenessRules.AsNoTracking()
+                .Where(rule => teacherIds.Contains(rule.TeacherId))
+                .OrderBy(rule => rule.EffectiveFrom)
+                .ToArrayAsync(ct);
+
+    public async Task SaveLatenessRuleAsync(TeacherLatenessRule rule, CancellationToken ct = default)
+    {
+        var sameDay = await db.TeacherLatenessRules
+            .FirstOrDefaultAsync(item => item.TeacherId == rule.TeacherId && item.EffectiveFrom == rule.EffectiveFrom, ct);
+        if (sameDay is null) db.TeacherLatenessRules.Add(rule);
+        else
+        {
+            sameDay.LatesPerAbsence = rule.LatesPerAbsence;
+            sameDay.CreatedAt = rule.CreatedAt;
+            sameDay.CreatedByUserId = rule.CreatedByUserId;
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task<IReadOnlyList<AttendanceRecord>> GetStudentRecordsAsync(
         long studentId,
         int? courseId,

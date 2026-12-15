@@ -338,9 +338,9 @@ public sealed class GetPeriodDivisionCoverageQueryHandler(
             .ToList();
 
         // Turnos con cupo abierto (> 0): un turno sin cupo no admite inscripciones, no exige comisión.
+        // Tarde ya no se ofrece: no se exige curso aunque un período viejo conserve cupos.
         var shiftsWithQuota = new List<string>();
         if (period.QuotasMorning > 0) shiftsWithQuota.Add(EnrollmentCapacityPolicy.MorningShift);
-        if (period.QuotasAfternoon > 0) shiftsWithQuota.Add(EnrollmentCapacityPolicy.AfternoonShift);
         if (period.QuotasEvening > 0) shiftsWithQuota.Add(EnrollmentCapacityPolicy.EveningShift);
 
         var gaps = new List<DivisionCoverageGap>();

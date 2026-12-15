@@ -9,17 +9,23 @@
       PARA CURSAR UNA MATERIA DEBE TENER APROBADA O REGULAR LA MATERIA PREVIA.
     </div>
 
-    <div class="career-picker" *ngIf="!isStudent() && careers().length > 1">
+    <div class="career-picker" *ngIf="!isStudent() && careers().length">
       <label for="plan-career">Carrera:</label>
       <select id="plan-career" [value]="careerId() ?? ''" (change)="onCareerChange($any($event.target).value)">
         <option *ngFor="let career of careers()" [value]="career.id" [selected]="career.id === careerId()">{{ career.name }}</option>
+      </select>
+      <label for="plan-version">Plan de estudio:</label>
+      <select id="plan-version" [value]="studyPlanId() ?? ''" [disabled]="!plans().length"
+              (change)="onPlanChange($any($event.target).value)">
+        <option *ngIf="!plans().length" value="">Sin planes</option>
+        <option *ngFor="let plan of plans()" [value]="plan.id" [selected]="plan.id === studyPlanId()">{{ planLabel(plan) }}</option>
       </select>
     </div>
 
     <p *ngIf="error()" class="plan-error" role="alert">{{ error() }}</p>
 
     <app-study-plan-diagram
-      *ngIf="careerId() != null"
+      *ngIf="careerId() != null && (isStudent() || studyPlanId() != null)"
       [careerId]="careerId()"
       [studyPlanId]="studyPlanId()"
       [editable]="!isStudent()">

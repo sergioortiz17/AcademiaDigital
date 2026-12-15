@@ -25,7 +25,11 @@ const routes: Routes = [
         loadChildren: () => import('./features/courses/courses.module').then(m => m.CoursesModule)
       },
       {
+        // Inscripción a materias y mesas: solo alumnos. El Admin, el profesor y los demás roles
+        // no se inscriben (el alta de inscripción también responde 403 para ellos).
         path: 'enrollments',
+        canActivate: [RoleGuard],
+        data: { roles: [UserRole.Alumno] },
         loadChildren: () => import('./features/enrollments/enrollments.module').then(m => m.EnrollmentsModule)
       },
       {
