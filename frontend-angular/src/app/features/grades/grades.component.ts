@@ -1,4 +1,6 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { pickStaffDefaults } from './staff-defaults';
+import { pickDefaultCareer } from '../../core/utils/default-career';
 import { MatDialog } from '@angular/material/dialog';
 import { Store } from '@ngrx/store';
 import * as ExcelJS from 'exceljs';
@@ -206,6 +208,7 @@ export class GradesComponent implements OnInit {
     this.careerService.getCareers().subscribe(careers => {
       this.careers = careers;
       this.preselectTeacherCareer();
+      this.preselectStaffCareer();
       this.cdr.detectChanges();
     }, error => {
       this.errorMsg = this.readErrorMessage(error, 'No se pudieron cargar las carreras.');
@@ -257,6 +260,8 @@ export class GradesComponent implements OnInit {
     this.teachingPositionService.getTeachingPositions().subscribe({
       next: positions => {
         this.assignments = positions.map(position => this.toGradeTeachingSection(position));
+        this.staffSectionsLoaded = true;
+        this.preselectStaffCourse();
         this.cdr.detectChanges();
       },
       error: err => {
@@ -315,6 +320,36 @@ export class GradesComponent implements OnInit {
     if (careerId == null || !this.careers.some(c => c.id === careerId)) { this.autoSelectPending = false; return; }
     this.selectedCareerId = careerId;
     this.onCareerChange();
+  }
+
+  /**
+   * El personal entra directo a Desarrollo de Software, 1.º año, el curso del ciclo actual y su
+   * primera materia. Se hace una sola vez; después se puede cambiar todo a mano.
+   */
+  private staffAutoSelectPending = true;
+  private staffSectionsLoaded = false;
+  private staffDivisionsLoaded = false;
+
+  private preselectStaffCareer(): void {
+    if (!this.staffAutoSelectPending || !this.staffView || this.selectedCareerId != null) return;
+    const career = pickDefaultCareer(this.careers.filter(c => c.isActive !== false), c => c.name);
+    if (!career) { this.staffAutoSelectPending = false; return; }
+    this.selectedCareerId = career.id;
+    this.onCareerChange();
+  }
+
+  /** Espera el plan, los cursos y las comisiones; después elige año, curso y materia. */
+  private preselectStaffCourse(): void {
+    if (!this.staffAutoSelectPending || !this.staffView || this.selectedCareerId == null) return;
+    if (!this.staffSectionsLoaded || !this.staffDivisionsLoaded || this.studyPlanCourses.length === 0) return;
+    this.staffAutoSelectPending = false;
+    const currentYear = new Date(Date.now() - 3 * 3600 * 1000).getUTCFullYear(); // ciclo según UTC-3
+    const pick = pickStaffDefaults(this.careerDivisions, this.studyPlanCourses, this.assignments, currentYear);
+    if (!pick) return;
+    this.selectedCareerYear = pick.careerYear;
+    this.selectedDivisionId = pick.divisionId;
+    this.selectedCourseKey = pick.courseKey;
+    if (this.selectedProfessorCourse) this.onCourseChange();
   }
 
   /** Con el plan cargado, elige el año, el curso y la primera materia del docente. */
@@ -595,6 +630,8 @@ export class GradesComponent implements OnInit {
         next: divisions => {
           if (this.selectedCareerId !== careerId) return;
           this.careerDivisions = divisions;
+          this.staffDivisionsLoaded = true;
+          this.preselectStaffCourse();
           this.cdr.detectChanges();
         },
         error: err => {
@@ -625,6 +662,7 @@ export class GradesComponent implements OnInit {
             this.studyPlanCourses = courses;
             this.isLoading = false;
             this.preselectTeacherCourse();
+            this.preselectStaffCourse();
             this.cdr.detectChanges();
           },
           error: err => {

@@ -72,3 +72,12 @@
   color: #c62828;
   font-size: 0.85rem;
 }
+
+.hint { margin: 4px 0; color: #5b6b7d; font-size: 13px; }
+.multi-calendar { width: 300px; margin: 0 auto; }
+// Las fechas elegidas se ven marcadas (varias a la vez).
+::ng-deep .day--picked .mat-calendar-body-cell-content { background: #045797; color: #fff; }
+.picked { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; font-size: 13px; }
+.picked-count { font-weight: 600; color: #045797; }
+.picked-chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 8px; border-radius: 999px; background: #e3edf7; }
+.chip-remove { border: 0; background: none; cursor: pointer; font-size: 15px; line-height: 1; color: #045797; }

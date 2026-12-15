@@ -550,11 +550,17 @@ public sealed class StudentManagementService(Persistence.AppDbContext db) : IStu
             .Select(d => new { d.Id, d.CareerId, d.Code, d.Name, d.YearNumber, d.Shift, CampusName = d.Campus != null ? d.Campus.Name : null })
             .ToListAsync(ct);
         var divisionIds = divisions.Select(d => d.Id).ToArray();
-        var assignments = await db.StudentAcademicAssignments.AsNoTracking()
+        // Alumnos asignados hoy a cada curso: dan el conteo del curso y separan, en cada materia,
+        // a los del curso (actuales) de los que la cursan desde otro curso (histórico, recursantes).
+        var members = await db.StudentAcademicAssignments.AsNoTracking()
             .Where(a => a.IsCurrent && a.DivisionId != null && divisionIds.Contains(a.DivisionId.Value))
-            .GroupBy(a => new { DivisionId = a.DivisionId!.Value, a.StudyPlanId })
-            .Select(g => new { g.Key.DivisionId, g.Key.StudyPlanId, Count = g.Count() })
+            .Select(a => new { DivisionId = a.DivisionId!.Value, a.StudyPlanId, a.StudentId })
             .ToListAsync(ct);
+        var assignments = members.GroupBy(a => new { a.DivisionId, a.StudyPlanId })
+            .Select(g => new { g.Key.DivisionId, g.Key.StudyPlanId, Count = g.Select(a => a.StudentId).Distinct().Count() })
+            .ToList();
+        var studentsByDivision = members.GroupBy(a => a.DivisionId)
+            .ToDictionary(g => g.Key, g => g.Select(a => a.StudentId).Distinct().OrderBy(x => x).ToArray());
         var sections = await db.CourseSections.AsNoTracking()
             .Where(s => s.IsActive && s.DivisionId != null && divisionIds.Contains(s.DivisionId.Value))
             .Select(s => new
@@ -564,12 +570,13 @@ public sealed class StudentManagementService(Persistence.AppDbContext db) : IStu
             })
             .ToListAsync(ct);
         var sectionIds = sections.Select(s => s.Id).ToArray();
-        var enrolled = await db.Enrollments.AsNoTracking()
+        var enrollments = await db.Enrollments.AsNoTracking()
             .Where(e => e.CourseSectionId != null && sectionIds.Contains(e.CourseSectionId.Value)
                 && e.Status != EnrollmentStatus.Withdrawn)
-            .GroupBy(e => e.CourseSectionId!.Value)
-            .Select(g => new { SectionId = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.SectionId, x => x.Count, ct);
+            .Select(e => new { SectionId = e.CourseSectionId!.Value, e.StudentId })
+            .ToListAsync(ct);
+        var enrolledBySection = enrollments.GroupBy(e => e.SectionId)
+            .ToDictionary(g => g.Key, g => g.Select(e => e.StudentId).ToArray());
 
         var result = new List<AcademicMapCareerDto>();
         foreach (var career in careers)
@@ -582,13 +589,19 @@ public sealed class StudentManagementService(Persistence.AppDbContext db) : IStu
                 {
                     var byPlan = assignments.Where(a => a.DivisionId == d.Id).ToList();
                     var planId = byPlan.Count == 0 ? currentPlanId : byPlan.OrderByDescending(a => a.Count).First().StudyPlanId;
+                    var courseStudents = studentsByDivision.GetValueOrDefault(d.Id) ?? [];
+                    var inCourse = courseStudents.ToHashSet();
                     var subjects = sections.Where(s => s.DivisionId == d.Id)
                         .OrderBy(s => s.IsAnnual ? 0 : s.Semester).ThenBy(s => s.CourseName)
-                        .Select(s => new AcademicMapSubjectDto(s.Id, s.CourseId, s.CourseName, s.Semester, s.IsAnnual,
-                            s.TeacherName, enrolled.GetValueOrDefault(s.Id)))
+                        .Select(s =>
+                        {
+                            var students = enrolledBySection.GetValueOrDefault(s.Id) ?? [];
+                            return new AcademicMapSubjectDto(s.Id, s.CourseId, s.CourseName, s.Semester, s.IsAnnual,
+                                s.TeacherName, students.Length, students.Count(inCourse.Contains));
+                        })
                         .ToArray();
                     return (planId, course: new AcademicMapCourseDto(d.Id, d.Code, d.Name, d.YearNumber, d.Shift, d.CampusName,
-                        byPlan.Sum(a => a.Count), subjects));
+                        byPlan.Sum(a => a.Count), subjects, courseStudents));
                 })
                 .ToLookup(x => x.planId, x => x.course);
             result.Add(new AcademicMapCareerDto(career.Id, career.Name, career.Code, careerPlans

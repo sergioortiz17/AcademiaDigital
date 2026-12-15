@@ -97,11 +97,17 @@ export interface CareerDivision {
 /** Mapa académico (GET /academic-map): carrera → plan → curso → materia, con conteos de alumnos. */
 export interface AcademicMapSubject {
   courseSectionId: number; courseId: number; courseName: string;
-  semester: number; isAnnual: boolean; teacherName: string | null; studentCount: number;
+  semester: number; isAnnual: boolean; teacherName: string | null;
+  /** Inscriptos en la comisión, vengan del curso que vengan (histórico, con recursantes). */
+  studentCount: number;
+  /** Inscriptos que están asignados hoy a este curso (actuales). */
+  currentStudentCount: number;
 }
 export interface AcademicMapCourse {
   divisionId: number; code: string; name: string; yearNumber: number; shift: string;
   campusName: string | null; studentCount: number; subjects: AcademicMapSubject[];
+  /** Alumnos asignados hoy al curso. */
+  studentIds: number[];
 }
 export interface AcademicMapPlan {
   planId: number; name: string; status: string; isActive: boolean; studentCount: number; courses: AcademicMapCourse[];

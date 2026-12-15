@@ -4,6 +4,23 @@ Cambios relevantes de AcademiaDigital por versión. El formato sigue [Keep a Cha
 
 ## [Sin publicar]
 
+## [1.25.0] - 2026-12-15
+
+### Cambiado
+- Alumnos (condición por materia): arriba hay un selector de carrera (por defecto, Desarrollo de Software) que filtra las materias. Solo se ofrecen carreras con materias para mostrar.
+- Alumnos: al lado de la carrera, selector de plan de estudio (por defecto, el más reciente). Las materias se ordenan y agrupan como en el plan: por año, primero las anuales y después cada cuatrimestre, con su número de orden. Las del plan sin cursos aparecen deshabilitadas.
+- Alumnos: el curso indica el período de la comisión («1.º año · Mañana · 2026 · 1C», «2C» o «Anual»).
+- Flujo de trabajo: opción «Actuales / Histórico». Actuales (por defecto) muestra en cada materia solo los alumnos asignados hoy a ese curso; Histórico, todos los inscriptos.
+- Calificaciones (personal): al entrar se precargan Desarrollo de Software, 1.er año, el curso del ciclo actual (Mañana antes que Noche) y la primera materia del plan que tiene comisión.
+- Asistencias (Administración): ya no es solo lectura. Edita P, A, T y J sin el límite de 48 horas; un día cerrado se reabre antes de editarlo.
+- Asistencias (docente): puede poner J con categoría y motivo, en días abiertos de sus comisiones.
+- Asistencias: «Nuevos días» permite elegir varias fechas en el calendario y crearlas juntas. Se quitó la opción «Día completo» del formulario (los días completos ya cargados se siguen viendo). «Hoy» abre el formulario con la fecha de hoy elegida.
+- Asistencias: menú en cada columna para marcar a todos presentes, ausentes o tarde, o completar los vacíos con presente; después se corrige alumno por alumno y se guarda todo junto.
+
+### Corregido
+- Asistencias (docente): la ayuda de «Llegadas tarde» tapaba el botón «Nuevo día». Ahora el campo se llama «Tardanzas por falta», con la explicación en un ícono de información.
+- Datos (local y producción): las materias anuales del Plan 2023 de Desarrollo de Software (órdenes 1-4, 10-14 y 17-20) y sus comisiones figuraban como cuatrimestrales; ahora figuran como anuales. Como materias anuales, sus planillas piden al menos 4 instancias de evaluación al editarlas. El script de carga del plan (`seeds/seed_desarrollo_software_2023.sql`) ahora guarda esa marca.
+
 ## [1.24.0] - 2026-12-15
 
 ### Cambiado

@@ -6,7 +6,9 @@
 <div class="dialog-body">
   <p>
     Alumno: <strong>{{ data.record.studentName }}</strong>
-    ({{ data.record.status === 'Absent' ? 'Ausente' : 'Tarde' }})
+    <span *ngIf="data.dayLabel"> · {{ data.dayLabel }}</span>
+    <span *ngIf="data.record.status === 'Absent' || data.record.status === 'Late'">
+      ({{ data.record.status === 'Absent' ? 'Ausente' : 'Tarde' }})</span>
   </p>
 
   <mat-form-field appearance="outline" class="full-width">

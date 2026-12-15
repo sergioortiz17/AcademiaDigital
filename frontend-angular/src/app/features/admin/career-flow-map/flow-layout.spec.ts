@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { AcademicMapCareer } from '../../../core/services/career.service';
-import { layoutFlow } from './flow-layout';
+import { scopeMap, layoutFlow } from './flow-layout';
 
 const subject = (id: number, students: number) => ({
-  courseSectionId: id, courseId: id, courseName: `Materia ${id}`, semester: 1, isAnnual: false, teacherName: null, studentCount: students
+  courseSectionId: id, courseId: id, courseName: `Materia ${id}`, semester: 1, isAnnual: false, teacherName: null, studentCount: students, currentStudentCount: Math.min(students, 1)
 });
 const map: AcademicMapCareer[] = [{
   careerId: 1, careerName: 'Desarrollo de Software', careerCode: 'DS', plans: [{
     planId: 1, name: 'Plan 2023', status: 'Active', isActive: true, studentCount: 5, courses: [
-      { divisionId: 10, code: 'DS-1M', name: '', yearNumber: 1, shift: 'Mañana', campusName: 'Sede central', studentCount: 3, subjects: [subject(1, 3), subject(2, 2)] },
-      { divisionId: 11, code: 'DS-1N', name: '', yearNumber: 1, shift: 'Noche', campusName: 'Sede central', studentCount: 2, subjects: [subject(3, 2)] }
+      { divisionId: 10, code: 'DS-1M', name: '', yearNumber: 1, shift: 'Mañana', campusName: 'Sede central', studentCount: 3, subjects: [subject(1, 3), subject(2, 2)], studentIds: [7] },
+      { divisionId: 11, code: 'DS-1N', name: '', yearNumber: 1, shift: 'Noche', campusName: 'Sede central', studentCount: 2, subjects: [subject(3, 2)], studentIds: [] }
     ]
   }]
 }];
@@ -38,3 +38,19 @@ describe('layoutFlow', () => {
     expect(plan.y).toBeCloseTo(middle);
   });
 });
+
+describe('scopeMap', () => {
+  it('Actuales cuenta en cada materia solo a los alumnos del curso; Histórico, a todos', () => {
+    const map: AcademicMapCareer[] = [{ careerId: 1, careerName: 'DS', careerCode: 'DS', plans: [{
+      planId: 1, name: 'Plan', status: 'Active', isActive: true, studentCount: 2, courses: [{
+        divisionId: 1, code: 'DS-1M', name: '', yearNumber: 1, shift: 'Mañana', campusName: null, studentCount: 2, studentIds: [1, 2],
+        subjects: [{ courseSectionId: 5, courseId: 5, courseName: 'Base de datos', semester: 1, isAnnual: false, teacherName: null, studentCount: 6, currentStudentCount: 2 }]
+      }]
+    }] }];
+    const count = (m: AcademicMapCareer[]) => m[0].plans[0].courses[0].subjects[0].studentCount;
+    expect(count(scopeMap(map, 'current'))).toBe(2);
+    expect(count(scopeMap(map, 'history'))).toBe(6);
+    expect(count(map)).toBe(6);
+  });
+});
+

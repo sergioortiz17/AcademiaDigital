@@ -58,12 +58,29 @@ public sealed class AttendancePolicyTests
     }
 
     [Fact]
+    public void Administration_edits_an_open_session_after_the_48_hour_window()
+    {
+        var session = Session();
+        session.EditDeadlineUtc = Now.AddDays(-30);
+        policy.EnsureEditable(session, Now, isAdministration: true);
+        Assert.Throws<InvalidOperationException>(() => policy.EnsureEditable(session, Now));
+    }
+
+    [Fact]
     public void Closed_session_is_never_editable()
     {
         var session = Session();
         session.Status = AttendanceSessionStatus.Closed;
         session.IsAdministrativelyReopened = true;
         Assert.Throws<InvalidOperationException>(() => policy.EnsureEditable(session, Now));
+    }
+
+    [Fact]
+    public void Administration_cannot_edit_a_closed_session_without_reopening_it()
+    {
+        var session = Session();
+        session.Status = AttendanceSessionStatus.Closed;
+        Assert.Throws<InvalidOperationException>(() => policy.EnsureEditable(session, Now, isAdministration: true));
     }
 
     [Fact]

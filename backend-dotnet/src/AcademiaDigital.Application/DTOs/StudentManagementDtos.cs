@@ -74,8 +74,9 @@ public sealed record AcademicMapPlanDto(int PlanId, string Name, string Status, 
 /// <summary>Curso (división): alumnos con asignación vigente y sus materias del ciclo.</summary>
 public sealed record AcademicMapCourseDto(
     int DivisionId, string Code, string Name, int YearNumber, string Shift, string? CampusName,
-    int StudentCount, IReadOnlyList<AcademicMapSubjectDto> Subjects);
+    int StudentCount, IReadOnlyList<AcademicMapSubjectDto> Subjects, IReadOnlyList<long> StudentIds);
 
 /// <summary>Materia dictada en el curso (comisión): docente y alumnos inscriptos (sin los que se dieron de baja).</summary>
 public sealed record AcademicMapSubjectDto(
-    int CourseSectionId, int CourseId, string CourseName, int Semester, bool IsAnnual, string? TeacherName, int StudentCount);
+    int CourseSectionId, int CourseId, string CourseName, int Semester, bool IsAnnual, string? TeacherName, int StudentCount,
+    int CurrentStudentCount);

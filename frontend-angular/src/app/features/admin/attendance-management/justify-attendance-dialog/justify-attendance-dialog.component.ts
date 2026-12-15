@@ -1,9 +1,14 @@
 import { Component, Inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MaterialModule } from '../../../../shared/material.module';
 import { AttendanceRecord } from '../../../../core/services/attendance.service';
 
 export interface JustifyAttendanceDialogData {
   record: AttendanceRecord;
+  /** Día de la clase («15/12»), cuando se justifica desde la planilla. */
+  dayLabel?: string;
 }
 
 export interface JustifyAttendanceDialogResult {
@@ -18,7 +23,9 @@ const CATEGORY_OPTIONS = ['Médica', 'Laboral', 'Familiar', 'Institucional', 'Ot
   selector: 'app-justify-attendance-dialog',
   templateUrl: './justify-attendance-dialog.component.html',
   styleUrls: ['./justify-attendance-dialog.component.scss'],
-  standalone: false
+  // Standalone: lo usan Administración y el docente (al marcar J en la planilla).
+  standalone: true,
+  imports: [CommonModule, FormsModule, MaterialModule]
 })
 export class JustifyAttendanceDialogComponent {
   categoryOptions = CATEGORY_OPTIONS;

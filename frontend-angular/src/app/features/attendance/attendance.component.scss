@@ -390,3 +390,7 @@
 }
 
 .session-time { display: block; font-size: .68rem; font-weight: 500; opacity: .8; white-space: nowrap; }
+
+.mat-mdc-menu-item .mark { width: 22px; height: 20px; margin-right: 8px; font-size: .75rem; }
+.filter-field--lateness { flex: 0 1 220px; min-width: 200px; }
+.lateness-info { font-size: 18px; color: #5b6b7d; cursor: help; }

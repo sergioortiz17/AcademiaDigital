@@ -21,7 +21,10 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
 import { MaterialModule } from '../../../shared/material.module';
-import { SubjectGroup, SubjectOption, courseLabel, coursesOf, groupSubjects } from './subject-picker';
+import { PlanSubject, SubjectGroup, SubjectOption, courseLabel, coursesOf, groupByPlan, groupSubjects, ofCareer, ofPlan } from './subject-picker';
+import { StudyPlan, SubjectService } from '../../../core/services/subject.service';
+import { CareerService } from '../../../core/services/career.service';
+import { latestPlan, pickDefaultCareer } from '../../../core/utils/default-career';
 
 const RESULT_LABELS: Record<string, string> = {
   Promoted: 'Promocionado',
@@ -41,6 +44,7 @@ interface SectionInfo {
   isAnnual: boolean;
   yearNumber: number | null;
   shift: string | null;
+  careerId: number | null;
 }
 
 @Component({
@@ -60,6 +64,13 @@ export class StudentsConditionComponent implements OnInit, OnDestroy {
   gradebooks: Gradebook[] = [];
   subjectOptions: SubjectOption[] = [];
   /** Primero la materia (solo el nombre), después el curso de esa materia. */
+  /** Carrera arriba de todo (por defecto, Desarrollo de Software); filtra las materias. */
+  careers: { id: number; name: string }[] = [];
+  selectedCareerId: number | null = null;
+  /** Plan de la carrera (por defecto, el más reciente): ordena y agrupa las materias como el plan. */
+  plans: StudyPlan[] = [];
+  selectedPlanId: number | null = null;
+  private planSubjects: PlanSubject[] = [];
   subjectGroups: SubjectGroup[] = [];
   selectedCourseId: number | null = null;
   courseOptions: SubjectOption[] = [];
@@ -84,6 +95,8 @@ export class StudentsConditionComponent implements OnInit, OnDestroy {
   constructor(
     private readonly gradebookService: GradebookService,
     private readonly teacherService: TeacherService,
+    private readonly careerService: CareerService,
+    private readonly subjectService: SubjectService,
     private readonly teachingPositionService: TeachingPositionService,
     private readonly dialog: MatDialog,
     private readonly store: Store,
@@ -105,21 +118,20 @@ export class StudentsConditionComponent implements OnInit, OnDestroy {
       switchMap(isAdmin => forkJoin({
         gradebooks: this.gradebookService.getGradebooks({}),
         // Si fallan las comisiones igual se muestran las planillas.
-        sections: this.loadSections(isAdmin).pipe(catchError(() => of([] as SectionInfo[])))
+        sections: this.loadSections(isAdmin).pipe(catchError(() => of([] as SectionInfo[]))),
+        careers: this.careerService.getCareers().pipe(catchError(() => of([])))
       })),
       takeUntil(this.destroy$)
     ).subscribe({
-      next: ({ gradebooks, sections }) => {
+      next: ({ gradebooks, sections, careers }) => {
         this.gradebooks = gradebooks;
         this.subjectOptions = this.buildOptions(gradebooks, sections);
-        this.subjectGroups = groupSubjects(this.subjectOptions);
-        if (this.subjectOptions.length === 1) {
-          this.selectedCourseId = this.subjectOptions[0].courseId;
-          this.onSubjectChange();
-          return;
-        }
-        this.isLoading = false;
-        this.cdr.detectChanges();
+        // Solo las carreras que tienen materias para mostrar.
+        const withSubjects = new Set(this.subjectOptions.map(o => o.careerId));
+        this.careers = careers.filter(c => withSubjects.has(c.id)).map(c => ({ id: c.id, name: c.name }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+        this.selectedCareerId = pickDefaultCareer(this.careers, c => c.name)?.id ?? null;
+        this.onCareerChange();
       },
       error: (err) => {
         this.errorMsg = err.message || 'No se pudieron cargar las materias.';
@@ -135,14 +147,14 @@ export class StudentsConditionComponent implements OnInit, OnDestroy {
         map(positions => positions.map(p => ({
           sectionId: p.id, courseId: p.courseId, courseName: p.courseName, divisionCode: p.divisionCode ?? null,
           academicYear: p.academicYear, semester: p.semester, isAnnual: !!p.isAnnual,
-          yearNumber: p.yearNumber ?? null, shift: p.shift ?? null
+          yearNumber: p.yearNumber ?? null, shift: p.shift ?? null, careerId: p.careerId ?? null
         }) as SectionInfo)));
     }
     return this.teacherService.getMyAssignments(false).pipe(
       map(assignments => assignments.filter(a => a.isCurrent).map(a => ({
         sectionId: a.courseSectionId, courseId: a.courseId, courseName: a.courseName, divisionCode: a.divisionCode,
         academicYear: a.academicYear, semester: a.semester, isAnnual: !!a.isAnnual,
-        yearNumber: null, shift: a.shift ?? null
+        yearNumber: null, shift: a.shift ?? null, careerId: a.careerId ?? null
       }) as SectionInfo)));
   }
 
@@ -154,7 +166,8 @@ export class StudentsConditionComponent implements OnInit, OnDestroy {
         key, sectionId, gradebookId,
         courseId: base.courseId, courseName: base.courseName, academicYear: base.academicYear, semester: base.semester,
         divisionCode: base.divisionCode ?? info?.divisionCode ?? null,
-        isAnnual: info?.isAnnual ?? false, yearNumber: info?.yearNumber ?? null, shift: info?.shift ?? null
+        isAnnual: info?.isAnnual ?? false, yearNumber: info?.yearNumber ?? null, shift: info?.shift ?? null,
+        careerId: info?.careerId ?? null
       };
     };
     const options = gradebooks.map(g => option(`g${g.id}`, g.courseSectionId, g.id, g));
@@ -165,9 +178,63 @@ export class StudentsConditionComponent implements OnInit, OnDestroy {
     return options;
   }
 
+  /** Al cambiar la carrera se cargan sus planes y se abre el más reciente. */
+  onCareerChange(): void {
+    this.plans = [];
+    this.selectedPlanId = null;
+    this.planSubjects = [];
+    this.refreshSubjects();
+    if (this.selectedCareerId == null) return;
+    const careerId = this.selectedCareerId;
+    this.subjectService.getStudyPlansByCareer(careerId).pipe(catchError(() => of([] as StudyPlan[])), takeUntil(this.destroy$))
+      .subscribe(plans => {
+        if (careerId !== this.selectedCareerId) return;
+        this.plans = plans;
+        this.selectedPlanId = latestPlan(plans)?.id ?? null;
+        this.onPlanChange();
+      });
+  }
+
+  /** Al cambiar el plan, las materias se ordenan y agrupan como en ese plan. */
+  onPlanChange(): void {
+    this.planSubjects = [];
+    if (this.selectedPlanId == null) { this.refreshSubjects(); return; }
+    const planId = this.selectedPlanId;
+    this.subjectService.getSubjectsByCareer(planId).pipe(catchError(() => of([])), takeUntil(this.destroy$))
+      .subscribe(subjects => {
+        if (planId !== this.selectedPlanId) return;
+        this.planSubjects = subjects;
+        this.refreshSubjects();
+      });
+  }
+
+  /** Comisiones de la carrera y, si hay plan cargado, solo de sus materias. */
+  private visibleOptions(): SubjectOption[] {
+    const options = ofCareer(this.subjectOptions, this.selectedCareerId);
+    return this.planSubjects.length ? ofPlan(options, this.planSubjects) : options;
+  }
+
+  /** Rearma el desplegable de materias; si hay una sola con cursos, se abre directo. */
+  private refreshSubjects(): void {
+    const options = this.visibleOptions();
+    this.subjectGroups = this.planSubjects.length ? groupByPlan(this.planSubjects, options) : groupSubjects(options);
+    this.selectedCourseId = null;
+    this.courseOptions = [];
+    this.selectedKey = null;
+    this.students = [];
+    this.selectedIds.clear();
+    if (new Set(options.map(o => o.courseId)).size === 1) {
+      this.selectedCourseId = options[0].courseId;
+      this.onSubjectChange();
+      return;
+    }
+    this.isLoading = false;
+    this.cdr.detectChanges();
+  }
+
   /** Al elegir la materia se listan sus cursos; si hay uno solo, se abre directo. */
   onSubjectChange(): void {
-    this.courseOptions = coursesOf(this.subjectOptions, this.selectedCourseId);
+    this.courseOptions = coursesOf(this.visibleOptions(), this.selectedCourseId);
     this.selectedKey = null;
     this.students = [];
     this.selectedIds.clear();

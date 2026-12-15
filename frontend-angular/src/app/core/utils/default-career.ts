@@ -7,3 +7,9 @@ const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, ''
 export function pickDefaultCareer<T>(careers: T[], nameOf: (career: T) => string): T | undefined {
   return careers.find(c => normalize(nameOf(c)).includes(DEFAULT_CAREER_NAME)) ?? careers[0];
 }
+
+/** Plan más reciente: el de vigencia más nueva y, si empatan, el de versión más alta. */
+export function latestPlan<T extends { effectiveFrom: string; versionNumber: number }>(plans: T[]): T | undefined {
+  const time = (plan: T) => Date.parse(plan.effectiveFrom) || 0;
+  return [...plans].sort((a, b) => time(b) - time(a) || b.versionNumber - a.versionNumber)[0];
+}

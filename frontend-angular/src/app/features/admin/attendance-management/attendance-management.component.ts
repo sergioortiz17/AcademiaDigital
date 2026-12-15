@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { forkJoin, of, Subject } from 'rxjs';
-import { catchError, takeUntil } from 'rxjs/operators';
+import { forkJoin, from, of, Subject } from 'rxjs';
+import { catchError, concatMap, takeUntil, toArray } from 'rxjs/operators';
 import { CareerService, Career } from '../../../core/services/career.service';
 import { TeachingPositionService, TeachingPosition } from '../../../core/services/teaching-position.service';
 import {
@@ -10,12 +10,19 @@ import {
   PositionLatenessRule,
   AttendanceRecordStatus,
   AttendanceJustification,
+  CreateAttendanceSessionRequest,
   parseDateOnly,
   translateAttendanceError
 } from '../../../core/services/attendance.service';
 import { ReopenSessionDialogComponent } from './reopen-session-dialog/reopen-session-dialog.component';
 import { JustifyAttendanceDialogComponent, JustifyAttendanceDialogResult } from './justify-attendance-dialog/justify-attendance-dialog.component';
 import { attendancePercentage } from '../../../core/utils/attendance-math';
+import { NewSessionDialogComponent } from '../../attendance/new-session-dialog/new-session-dialog.component';
+import { GradebookService, SectionStudent } from '../../../core/services/gradebook.service';
+import {
+  ColumnStatus, EditableCell, applyJustification, applyStatus, buildSaves, countPending, isChanged, isLocked,
+  isSessionEditable, nextStatus, runSaves, setColumn
+} from '../../../core/utils/attendance-editing';
 import { periodLabel } from '../../../core/utils/academic-labels';
 
 interface CourseGroup {
@@ -23,10 +30,9 @@ interface CourseGroup {
   courses: { id: number; name: string }[];
 }
 
-interface ReadonlyCell {
-  recordId: number | null;
-  status: AttendanceRecordStatus | null;
-  justification: AttendanceJustification | null;
+/** Celda editable; conserva la justificación guardada para el resumen y el certificado. */
+interface AdminCell extends EditableCell {
+  savedJustification?: AttendanceJustification | null;
 }
 
 interface StudentRow {
@@ -35,7 +41,7 @@ interface StudentRow {
   studentName: string;
   legajoNumber: string;
   dni: string;
-  cells: Record<number, ReadonlyCell>;
+  cells: Record<number, AdminCell>;
 }
 
 /** Estados de asistencia en español para el CSV. */
@@ -71,6 +77,10 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
 
   isLoading = false;
   isProcessing = false;
+  isSaving = false;
+  isCreating = false;
+  /** Nómina de la comisión: los alumnos aparecen aunque el día todavía no tenga registros. */
+  roster: SectionStudent[] = [];
   errorMsg = '';
   successMsg = '';
 
@@ -78,6 +88,7 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
     private readonly careerService: CareerService,
     private readonly teachingPositionService: TeachingPositionService,
     private readonly attendanceService: AttendanceService,
+    private readonly gradebookService: GradebookService,
     private readonly dialog: MatDialog,
     private readonly cdr: ChangeDetectorRef
   ) {}
@@ -204,13 +215,13 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
     return this.rows.find(r => r.enrollmentId === this.selectedEnrollmentId) ?? null;
   }
 
-  get justifiableRecordForSelected(): { sessionId: number; cell: ReadonlyCell } | null {
+  get justifiableRecordForSelected(): { sessionId: number; cell: AdminCell } | null {
     const row = this.selectedRow;
     if (!row) return null;
     const candidates = this.allSessions
       .filter(s => {
         const cell = row.cells[s.id];
-        return cell?.recordId != null && !cell.justification && (cell.status === 'Absent' || cell.status === 'Late');
+        return cell?.recordId != null && !cell.savedJustification && !isChanged(cell) && (cell.saved === 'Absent' || cell.saved === 'Late');
       })
       .sort((a, b) => b.sessionDate.localeCompare(a.sessionDate));
     if (candidates.length === 0) return null;
@@ -241,12 +252,13 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
 
     this.isLoading = true;
     this.errorMsg = '';
-    this.attendanceService.getSessions({
-      courseSectionId: position.id,
-      academicYear: position.academicYear
+    forkJoin({
+      sessions: this.attendanceService.getSessions({ courseSectionId: position.id, academicYear: position.academicYear }),
+      roster: this.gradebookService.getSectionStudents(position.id).pipe(catchError(() => of([] as SectionStudent[])))
     }).pipe(takeUntil(this.destroy$)).subscribe({
-      next: (sessions) => {
+      next: ({ sessions, roster }) => {
         this.allSessions = sessions;
+        this.roster = roster;
         this.loadAllDetails();
       },
       error: (err) => {
@@ -258,7 +270,8 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
 
   private loadAllDetails(): void {
     if (this.allSessions.length === 0) {
-      this.rows = [];
+      this.rows = this.rosterRows();
+      this.selectedEnrollmentId = this.rows[0]?.enrollmentId ?? null;
       this.isLoading = false;
       this.cdr.detectChanges();
       return;
@@ -269,7 +282,7 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
     );
 
     forkJoin(calls).pipe(takeUntil(this.destroy$)).subscribe(details => {
-      const rowsByEnrollment = new Map<number, StudentRow>();
+      const rowsByEnrollment = new Map<number, StudentRow>(this.rosterRows().map(row => [row.enrollmentId, row]));
 
       details.forEach((detail, index) => {
         if (!detail) return;
@@ -287,7 +300,7 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
             };
             rowsByEnrollment.set(record.enrollmentId, row);
           }
-          row.cells[sessionId] = { recordId: record.id, status: record.status, justification: record.justification };
+          row.cells[sessionId] = { recordId: record.id, status: record.status, saved: record.status, savedJustification: record.justification };
         }
       });
 
@@ -296,6 +309,126 @@ export class AttendanceManagementComponent implements OnInit, OnDestroy {
       this.isLoading = false;
       this.cdr.detectChanges();
     });
+  }
+
+  private rosterRows(): StudentRow[] {
+    return this.roster
+      .map(student => ({ ...student, cells: {} as Record<number, AdminCell> }))
+      .sort((a, b) => a.studentName.localeCompare(b.studentName));
+  }
+
+  // --- Edición (Administración corrige cualquier día abierto; uno cerrado se reabre primero) ---
+
+  isSessionEditable(session: AttendanceSession): boolean {
+    return isSessionEditable(session, true);
+  }
+
+  get pendingChanges(): number {
+    return countPending(this.rows);
+  }
+
+  changed(row: StudentRow, session: AttendanceSession): boolean {
+    return isChanged(row.cells[session.id]);
+  }
+
+  locked(row: StudentRow, session: AttendanceSession): boolean {
+    return isLocked(row.cells[session.id]);
+  }
+
+  statusLetter(status: AttendanceRecordStatus | null): string {
+    return status === 'Present' ? 'P' : status === 'Absent' ? 'A' : status === 'Late' ? 'T' : status === 'Justified' ? 'J' : '';
+  }
+
+  /** Un toque rota vacía → P → A → T → J; la J pide el motivo. Una J guardada no se cambia. */
+  cycle(row: StudentRow, session: AttendanceSession): void {
+    if (!this.isSessionEditable(session)) return;
+    const cell = row.cells[session.id] ??= { recordId: null, status: null, saved: null };
+    if (isLocked(cell)) return;
+    this.selectStudent(row);
+    const next = nextStatus(cell);
+    if (next !== 'Justified') { applyStatus(cell, next); return; }
+    this.dialog.open(JustifyAttendanceDialogComponent, {
+      width: '450px',
+      disableClose: true,
+      data: {
+        dayLabel: this.formatDay(session.sessionDate),
+        record: {
+          id: cell.recordId, enrollmentId: row.enrollmentId, studentId: row.studentId, studentName: row.studentName,
+          legajoNumber: row.legajoNumber, dni: row.dni, status: cell.status, notes: null, updatedAt: null, justification: null
+        }
+      }
+    }).afterClosed().subscribe((result: JustifyAttendanceDialogResult | null) => {
+      if (result) applyJustification(cell, result);
+      else applyStatus(cell, nextStatus(cell, true));
+      this.cdr.markForCheck();
+    });
+  }
+
+  markColumn(session: AttendanceSession, status: ColumnStatus, onlyEmpty = false): void {
+    if (!this.isSessionEditable(session)) return;
+    setColumn(this.rows, session.id, status, onlyEmpty);
+    this.cdr.markForCheck();
+  }
+
+  saveAll(): void {
+    if (this.isSaving) return;
+    const saves = buildSaves(this.rows, this.allSessions.filter(s => this.isSessionEditable(s)).map(s => s.id));
+    if (saves.length === 0) { this.showError('No hay cambios para guardar.'); return; }
+    this.isSaving = true;
+    runSaves(this.attendanceService, saves).pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.isSaving = false;
+        this.successMsg = 'Asistencia guardada correctamente.';
+        this.loadSessions();
+        setTimeout(() => { this.successMsg = ''; this.cdr.detectChanges(); }, 4000);
+      },
+      error: (err) => {
+        this.isSaving = false;
+        this.loadSessions();
+        this.showError(translateAttendanceError(err.message, 'Error al guardar la asistencia.'));
+      }
+    });
+  }
+
+  /** Uno o varios días a la vez, de cualquier fecha pasada del ciclo. */
+  openNewSessionDialog(): void {
+    const position = this.selectedPosition;
+    if (!position || this.isCreating) return;
+    this.dialog.open(NewSessionDialogComponent, {
+      width: '480px',
+      disableClose: true,
+      data: {
+        courseSectionId: position.id,
+        administration: true,
+        academicYear: position.academicYear,
+        defaultDate: this.defaultNewDate(position.academicYear),
+        existingFullDays: this.allSessions.filter(x => x.scope === 'FullDay').map(x => x.sessionDate.slice(0, 10))
+      }
+    }).afterClosed().subscribe((requests: CreateAttendanceSessionRequest[] | null) => {
+      if (!requests?.length) return;
+      this.isCreating = true;
+      from(requests).pipe(concatMap(request => this.attendanceService.createSession(request)), toArray(), takeUntil(this.destroy$)).subscribe({
+        next: created => {
+          this.isCreating = false;
+          this.successMsg = created.length > 1 ? `${created.length} días creados.` : 'Día creado correctamente.';
+          this.loadSessions();
+          setTimeout(() => { this.successMsg = ''; this.cdr.detectChanges(); }, 4000);
+        },
+        error: (err) => {
+          this.isCreating = false;
+          this.loadSessions();
+          this.showError(translateAttendanceError(err.message, 'Error al crear los días.'));
+        }
+      });
+    });
+  }
+
+  /** El calendario abre en el mes que se está mirando (sin pasar de hoy). */
+  private defaultNewDate(academicYear: number): Date {
+    const today = new Date();
+    const end = new Date(this.currentMonth.getFullYear(), this.currentMonth.getMonth() + 1, 0);
+    const day = end < today ? end : today;
+    return day.getFullYear() === academicYear ? day : new Date(academicYear, 11, 31);
   }
 
   prevMonth(): void {

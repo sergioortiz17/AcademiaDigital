@@ -1,46 +1,43 @@
 <div class="dialog-header">
   <mat-icon>event_available</mat-icon>
-  <span>Nuevo día de clase</span>
+  <span>Nuevos días de clase</span>
 </div>
 
 <div class="dialog-body">
+  <p class="hint">{{ rangeHint }}</p>
+  <mat-calendar class="multi-calendar" [startAt]="startAt" [minDate]="minDate" [maxDate]="maxDate"
+                [dateFilter]="dateFilter" [dateClass]="dateClass" [selected]="null"
+                (selectedChange)="toggleDate($event)"></mat-calendar>
 
-  <mat-form-field appearance="outline" class="full-width">
-    <mat-label>Fecha</mat-label>
-    <input matInput [matDatepicker]="picker" [(ngModel)]="sessionDate" [min]="minDate" [max]="maxDate">
-    <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
-    <mat-datepicker #picker></mat-datepicker>
-    <mat-hint *ngIf="!dateError">Solo se puede cargar asistencia hasta 48 horas después de la clase.</mat-hint>
-  </mat-form-field>
-  <p class="date-error" *ngIf="dateError" role="alert">{{ dateError }}</p>
-
-  <div class="scope-row">
-    <mat-radio-group [(ngModel)]="scope" (ngModelChange)="onScopeChange()">
-      <mat-radio-button value="ClassHour">Hora cátedra</mat-radio-button>
-      <mat-radio-button value="FullDay">Día completo</mat-radio-button>
-    </mat-radio-group>
+  <div class="picked" *ngIf="selectedDates.length; else none">
+    <span class="picked-count">{{ selectedDates.length }} día(s):</span>
+    <span class="picked-chip" *ngFor="let d of selectedDates">
+      {{ label(d) }}
+      <button type="button" class="chip-remove" [attr.aria-label]="'Quitar ' + label(d)" (click)="removeDate(d)">×</button>
+    </span>
   </div>
+  <ng-template #none><p class="date-error">Elija al menos una fecha.</p></ng-template>
 
-  <div class="time-row" *ngIf="scope === 'ClassHour'">
+  <!-- Las clases se cargan por hora cátedra (ya no se ofrece «Día completo»). -->
+  <div class="time-row">
     <mat-form-field appearance="outline">
       <mat-label>Hora inicio</mat-label>
       <input matInput type="time" [(ngModel)]="startTime">
     </mat-form-field>
-
     <mat-form-field appearance="outline">
       <mat-label>Hora fin</mat-label>
       <input matInput type="time" [(ngModel)]="endTime">
     </mat-form-field>
-
     <mat-form-field appearance="outline">
       <mat-label>Unidades</mat-label>
       <input matInput type="number" min="1" max="12" [(ngModel)]="units">
     </mat-form-field>
   </div>
-
 </div>
 
 <div class="dialog-actions">
   <button mat-flat-button class="cancel-btn" (click)="cancel()">Cancelar</button>
-  <button mat-stroked-button class="confirm-btn" [disabled]="!isValid" (click)="confirm()">Crear día</button>
+  <button mat-stroked-button class="confirm-btn" [disabled]="!isValid" (click)="confirm()">
+    Crear {{ selectedDates.length > 1 ? selectedDates.length + ' días' : 'día' }}
+  </button>
 </div>

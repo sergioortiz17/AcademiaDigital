@@ -28,13 +28,14 @@
         <mat-hint *ngIf="assignments.length > 0 && careerAssignments.length === 0">No tiene materias asignadas en esta carrera.</mat-hint>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" class="filter-field filter-field--small" *ngIf="latenessRule && selectedAssignment?.courseSectionId">
-        <mat-label>Llegadas tarde = 1 falta</mat-label>
+      <mat-form-field appearance="outline" class="filter-field filter-field--lateness" *ngIf="latenessRule && selectedAssignment?.courseSectionId">
+        <mat-label>Tardanzas por falta</mat-label>
         <mat-select [ngModel]="latenessRule.latesPerAbsence" (ngModelChange)="onLatenessRuleChange(selectedAssignment!.courseSectionId, $event)"
                     [disabled]="latenessRule.teacherId == null">
           <mat-option *ngFor="let n of latesPerAbsenceOptions" [value]="n">{{ n }} llegadas tarde</mat-option>
         </mat-select>
-        <mat-hint>{{ latenessRule.isDefault ? 'Valor por defecto. ' : '' }}Vale para todas las materias del docente desde el día del cambio.</mat-hint>
+        <mat-icon matSuffix class="lateness-info" matTooltip="Cuántas llegadas tarde suman una falta. Vale para todas sus materias desde el día del cambio.">info_outline</mat-icon>
+        <mat-hint>{{ latenessRule.isDefault ? 'Valor por defecto' : 'Su regla' }}</mat-hint>
       </mat-form-field>
     </div>
 
@@ -55,15 +56,15 @@
       </mat-form-field>
 
       <div class="toolbar-actions">
-        <button mat-stroked-button [disabled]="!selectedTeachingPositionId || isCreating || todayExists" (click)="addToday()"
-          [matTooltip]="todayExists ? 'El día de hoy ya está cargado' : 'Agregar la clase de hoy'">
+        <button mat-stroked-button [disabled]="!selectedTeachingPositionId || isCreating" (click)="openNewSessionDialog()"
+          matTooltip="Agregar la clase de hoy (con su horario)">
           <mat-icon>today</mat-icon>
           Hoy
         </button>
         <button mat-stroked-button [disabled]="!selectedTeachingPositionId || isCreating" (click)="openNewSessionDialog()"
-          matTooltip="Otra fecha o clase por horas">
+          matTooltip="Una o varias fechas a la vez, o clases por horas">
           <mat-icon>add</mat-icon>
-          Nuevo día
+          Nuevos días
         </button>
         <button mat-raised-button color="primary" [disabled]="isSaving || pendingChanges === 0" (click)="saveAll()">
           <mat-spinner diameter="18" *ngIf="isSaving"></mat-spinner>
@@ -80,9 +81,10 @@
 
       <p class="status-legend" *ngIf="rows.length > 0">
         Toque una celda para marcar: <span class="mark mark--present">P</span> Presente →
-        <span class="mark mark--absent">A</span> Ausente → <span class="mark mark--late">T</span> Tarde (media asistencia).
-        <mat-icon inline>done_all</mat-icon> marca presentes a todos los que faltan cargar ese día ·
-        <span class="mark mark--justified">J</span> Justificada · <mat-icon inline>lock</mat-icon> día cerrado
+        <span class="mark mark--absent">A</span> Ausente → <span class="mark mark--late">T</span> Tarde →
+        <span class="mark mark--justified">J</span> Justificada (pide el motivo).
+        <mat-icon inline>done_all</mat-icon> marca a todos el mismo estado ese día; después se corrige de a uno y se guarda ·
+        <mat-icon inline>lock</mat-icon> día cerrado
       </p>
 
       <div class="table-wrap" *ngIf="rows.length > 0">
@@ -95,10 +97,17 @@
                 {{ formatDay(s.sessionDate) }}
                 <!-- Franja horaria: distingue dos clases del mismo día. -->
                 <span class="session-time">{{ sessionTimeLabel(s) }}</span>
+                <!-- Toda la columna: después se corrige a cada alumno y se guarda. -->
                 <button *ngIf="isSessionEditable(s)" mat-icon-button class="all-present-btn"
-                  matTooltip="Todos presentes" (click)="markAllPresent(s, $event)">
+                  matTooltip="Marcar a todos este día" [matMenuTriggerFor]="columnMenu" (click)="$event.stopPropagation()">
                   <mat-icon>done_all</mat-icon>
                 </button>
+                <mat-menu #columnMenu="matMenu">
+                  <button mat-menu-item (click)="markColumn(s, 'Present')"><span class="mark mark--present">P</span> Todos presentes</button>
+                  <button mat-menu-item (click)="markColumn(s, 'Absent')"><span class="mark mark--absent">A</span> Todos ausentes</button>
+                  <button mat-menu-item (click)="markColumn(s, 'Late')"><span class="mark mark--late">T</span> Todos tarde</button>
+                  <button mat-menu-item (click)="markColumn(s, 'Present', true)"><mat-icon>playlist_add_check</mat-icon> Completar vacíos con presente</button>
+                </mat-menu>
                 <button
                   *ngIf="s.status === 'Open'"
                   mat-icon-button
@@ -121,8 +130,8 @@
               <td *ngFor="let s of visibleSessions" class="day-col status-cell" (click)="$event.stopPropagation()">
                 <button type="button" class="mark"
                   [ngClass]="'mark--' + (row.cells[s.id]?.status ?? 'empty').toLowerCase()"
-                  [class.mark--changed]="row.cells[s.id] && row.cells[s.id].status !== row.cells[s.id].saved"
-                  [disabled]="!isSessionEditable(s) || row.cells[s.id]?.status === 'Justified'"
+                  [class.mark--changed]="changed(row, s)"
+                  [disabled]="!isSessionEditable(s) || locked(row, s)"
                   [attr.aria-label]="row.studentName + ', ' + formatDay(s.sessionDate) + ': ' + statusTitle(row.cells[s.id]?.status ?? null)"
                   [title]="statusTitle(row.cells[s.id]?.status ?? null)"
                   (click)="cycle(row, s)">{{ statusLetter(row.cells[s.id]?.status ?? null) || '·' }}</button>
@@ -137,8 +146,8 @@
       </div>
 
       <p class="empty-days" *ngIf="rows.length > 0 && visibleSessions.length === 0">
-        No hay días cargados en {{ monthLabel() }}. Toque <strong>Hoy</strong> para tomar asistencia de la clase de hoy,
-        o <strong>Nuevo día</strong> para otra fecha.
+        No hay días cargados en {{ monthLabel() }}. Toque <strong>Hoy</strong> para la clase de hoy
+        o <strong>Nuevos días</strong> para cargar una o varias fechas.
       </p>
 
       <div class="empty-state" *ngIf="rows.length === 0">
