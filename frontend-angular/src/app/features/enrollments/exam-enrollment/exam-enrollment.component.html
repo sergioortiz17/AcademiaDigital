@@ -30,7 +30,7 @@
         <p *ngIf="!loading && !loadError && !tables.length">No hay mesas disponibles para tu situaci&#243;n acad&#233;mica.</p>
         <div *ngFor="let item of tables" class="schedule-row">
           <strong>{{ item.examTable.courseName }}</strong>
-          <span>Llamado {{ item.examTable.callNumber }} ? {{ item.examTable.examDateUtc | date:'dd/MM/yyyy HH:mm' }}</span>
+          <span>Llamado {{ item.examTable.callNumber }} &#183; {{ item.examTable.examDateUtc | date:'dd/MM/yyyy HH:mm' }}</span>
           <span>{{ item.examTable.location }}</span>
           <small>Inscripci&#243;n hasta {{ item.examTable.registrationDeadlineUtc | date:'dd/MM/yyyy HH:mm' }}</small>
         </div>
@@ -38,7 +38,7 @@
     </section>
 
     <form class="exam-panel exam-form" (submit)="$event.preventDefault(); submit()">
-      <p id="regular-only" class="preview-note">La inscripci&#243;n est&#225; habilitada para materias regularizadas. La condici&#243;n Libre a&#250;n no est&#225; disponible.</p>
+      <p class="preview-note">Marc&#225; la columna de tu condici&#243;n: REGULAR para las materias regularizadas y LIBRE para las que quedaste libre.</p>
       <fieldset *ngFor="let group of years" class="year-section" [disabled]="loading || submitting || !!loadError">
         <legend>{{ group.year ? group.year + '&#176; A&#209;O' : 'OTRAS MESAS' }}</legend>
         <p class="year-instruction">Eleg&#237; la materia y el llamado en el que te presentar&#225;s a rendir.</p>
@@ -48,14 +48,15 @@
             <tbody>
               <tr *ngFor="let item of group.subjects">
                 <th scope="row">{{ item.examTable.courseName }}
-                  <small class="exam-detail">Llamado {{ item.examTable.callNumber }} ? {{ item.examTable.examDateUtc | date:'dd/MM/yyyy HH:mm' }}</small>
+                  <small class="exam-detail">Llamado {{ item.examTable.callNumber }} &#183; {{ item.examTable.examDateUtc | date:'dd/MM/yyyy HH:mm' }}</small>
                   <small class="exam-detail" *ngIf="statusLabel(item)">{{ statusLabel(item) }}</small>
                 </th>
-                <td><input type="checkbox" [checked]="selections.has(item.examTable.id) || item.registrationId != null"
-                  [disabled]="!canSelect(item)" (change)="select(item)"
+                <td><input type="checkbox" [checked]="isChecked(item, 'Regular')"
+                  [disabled]="!canSelect(item) || item.condition !== 'Regular'" (change)="select(item)"
                   [attr.aria-label]="item.examTable.courseName + ', llamado ' + item.examTable.callNumber + ': Regular'"></td>
-                <td><input type="checkbox" disabled aria-describedby="regular-only"
-                  [attr.aria-label]="item.examTable.courseName + ': Libre no disponible'"></td>
+                <td><input type="checkbox" [checked]="isChecked(item, 'Libre')"
+                  [disabled]="!canSelect(item) || item.condition !== 'Libre'" (change)="select(item)"
+                  [attr.aria-label]="item.examTable.courseName + ', llamado ' + item.examTable.callNumber + ': Libre'"></td>
               </tr>
             </tbody>
           </table>
@@ -78,11 +79,11 @@
       <p *ngIf="!loading && !loadError && !registrations.length">Todav&#237;a no ten&#233;s inscripciones registradas.</p>
       <ul><li *ngFor="let item of registrations">
         <div><strong>{{ item.examTable.courseName }}</strong>
-          <span class="exam-detail">Llamado {{ item.examTable.callNumber }} ? {{ item.examTable.examDateUtc | date:'dd/MM/yyyy HH:mm' }}</span>
+          <span class="exam-detail">Llamado {{ item.examTable.callNumber }} &#183; {{ item.examTable.examDateUtc | date:'dd/MM/yyyy HH:mm' }}</span>
           <span class="exam-detail">{{ item.examTable.location }}</span>
-          <span class="exam-detail" *ngIf="item.result">Resultado: {{ item.result.outcome === 'Passed' ? 'Aprobado' : item.result.outcome === 'Failed' ? 'Desaprobado' : 'Ausente' }}<ng-container *ngIf="item.result.grade != null"> ? Nota: {{ item.result.grade }}</ng-container></span>
+          <span class="exam-detail" *ngIf="item.result">Resultado: {{ item.result.outcome === 'Passed' ? 'Aprobado' : item.result.outcome === 'Failed' ? 'Desaprobado' : 'Ausente' }}<ng-container *ngIf="item.result.grade != null"> &#183; Nota: {{ item.result.grade }}</ng-container></span>
         </div>
-        <span>Regular <small class="exam-detail">N.&#176; {{ item.registrationId }}</small></span>
+        <span>{{ conditionOf(item) }} <small class="exam-detail">N.&#176; {{ item.registrationId }}</small></span>
       </li></ul>
       <button type="button" class="text-link" [disabled]="loading || submitting" (click)="load()">Actualizar inscripciones</button>
     </section>

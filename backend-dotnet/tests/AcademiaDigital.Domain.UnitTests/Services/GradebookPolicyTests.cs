@@ -249,6 +249,120 @@ public sealed class GradebookPolicyTests
         policy.EnsureGradesComplete(gradebook, 1);
     }
 
+    // ── Libre e IEFI ────────────────────────────────────────────────────────────
+
+    private static EvaluationScore Final(decimal score) => new(false, true, score, 10m, 33m, IsFinal: true);
+    private static EvaluationScore FinalEmpty() => new(false, false, 0m, 10m, 33m, IsFinal: true);
+
+    [Fact]
+    public void Failing_every_partial_without_recoveries_makes_the_student_free_and_blocks_the_final()
+    {
+        EvaluationScore[] scores = [Reg(2m, 34m), Reg(4m, 33m), FinalEmpty()];
+
+        Assert.Equal(FinalBlock.AllPartialsFailed, GradebookPolicy.GetFinalBlock(scores, lowAttendance: false));
+        var result = policy.CalculateResult(scores, Rule());
+        Assert.False(result.Pending);
+        Assert.Equal(EnrollmentStatus.Failed, result.Status);
+        Assert.Null(result.Average);
+    }
+
+    [Theory]
+    [InlineData(2, 5)]
+    [InlineData(5, 2)]
+    public void One_passed_partial_is_enough_to_take_the_final(int first, int second)
+        => Assert.Null(GradebookPolicy.GetFinalBlock([Reg(first, 34m), Reg(second, 33m), FinalEmpty()], false));
+
+    [Fact]
+    public void A_partial_without_grade_does_not_count_as_failed()
+    {
+        EvaluationScore[] scores = [Reg(2m, 34m), RegEmpty(33m), FinalEmpty()];
+
+        Assert.Null(GradebookPolicy.GetFinalBlock(scores, false));
+        Assert.True(policy.CalculateResult(scores, Rule()).Pending);
+    }
+
+    [Fact]
+    public void A_pending_recovery_blocks_the_final_without_deciding_the_condition()
+    {
+        EvaluationScore[] scores = [Reg(2m, 34m), Reg(3m, 33m), RecEmpty(), FinalEmpty()];
+
+        Assert.Equal(FinalBlock.AwaitingRecovery, GradebookPolicy.GetFinalBlock(scores, false));
+        var result = policy.CalculateResult(scores, Rule());
+        Assert.True(result.Pending);
+        Assert.Null(result.Status);
+    }
+
+    [Fact]
+    public void A_passed_recovery_enables_the_final_and_never_covers_a_final_not_taken()
+    {
+        EvaluationScore[] scores = [Reg(2m, 34m), Reg(3m, 33m), Rec(9m), FinalEmpty()];
+
+        Assert.Null(GradebookPolicy.GetFinalBlock(scores, false));
+        Assert.True(policy.CalculateResult(scores, Rule()).Pending);
+    }
+
+    [Fact]
+    public void Annual_course_stays_recoverable_until_both_recoveries_are_failed()
+    {
+        EvaluationScore[] one = [Reg(2m, 25m), Reg(2m, 25m), Reg(2m, 25m), Rec(3m), RecEmpty(), FinalEmpty()];
+        EvaluationScore[] both = [Reg(2m, 25m), Reg(2m, 25m), Reg(2m, 25m), Rec(3m), Rec(4m), FinalEmpty()];
+
+        Assert.Equal(FinalBlock.AwaitingRecovery, GradebookPolicy.GetFinalBlock(one, false));
+        Assert.Equal(FinalBlock.AllPartialsFailed, GradebookPolicy.GetFinalBlock(both, false));
+    }
+
+    [Fact]
+    public void Low_attendance_makes_the_student_free_even_with_good_grades()
+    {
+        EvaluationScore[] scores = [Reg(9m, 34m), Reg(9m, 33m), Final(9m)];
+
+        Assert.Equal(FinalBlock.LowAttendance, GradebookPolicy.GetFinalBlock(scores, lowAttendance: true));
+        var result = policy.CalculateResult(scores, Rule(), lowAttendance: true);
+        Assert.Equal(EnrollmentStatus.Failed, result.Status);
+        Assert.Equal(9m, result.Average);
+    }
+
+    [Fact]
+    public void Condition_assigned_by_admin_decides_whether_the_final_can_be_taken()
+    {
+        EvaluationScore[] failed = [Reg(2m, 34m), Reg(2m, 33m), FinalEmpty()];
+        EvaluationScore[] passed = [Reg(8m, 34m), Reg(8m, 33m), FinalEmpty()];
+
+        Assert.Null(GradebookPolicy.GetFinalBlock(failed, true, EnrollmentStatus.Regularized));
+        Assert.Equal(FinalBlock.AssignedFree, GradebookPolicy.GetFinalBlock(passed, false, EnrollmentStatus.Failed));
+    }
+
+    [Fact]
+    public void Gradebooks_without_a_final_instance_keep_the_average_rule()
+    {
+        EvaluationScore[] scores = [Reg(3m, 50m), Reg(4m, 50m), RecEmpty()];
+
+        Assert.Null(GradebookPolicy.GetFinalBlock(scores, false));
+        var result = policy.CalculateResult(scores, Rule());
+        Assert.False(result.Pending);
+        Assert.Equal(EnrollmentStatus.Failed, result.Status);
+    }
+
+    [Fact]
+    public void Closing_does_not_require_the_final_of_students_who_cannot_take_it()
+    {
+        var gradebook = new Gradebook
+        {
+            Evaluations =
+            [
+                new GradebookEvaluation { Id = 1, Name = "1er Parcial", WeightPercentage = 50m, MaximumScore = 10m },
+                new GradebookEvaluation { Id = 2, Name = "IEFI", WeightPercentage = 50m, MaximumScore = 10m }
+            ],
+            GradeRevisions = [new GradeEntryRevision { EvaluationId = 1, EnrollmentId = 7, IsCurrent = true }]
+        };
+
+        Assert.Throws<InvalidOperationException>(() => policy.EnsureGradesComplete(gradebook, 1));
+        policy.EnsureGradesComplete(gradebook, 1, new HashSet<long> { 7 });
+        // Una IEFI cargada antes de quedar Libre no descuadra el control.
+        gradebook.GradeRevisions.Add(new GradeEntryRevision { EvaluationId = 2, EnrollmentId = 7, IsCurrent = true });
+        policy.EnsureGradesComplete(gradebook, 1, new HashSet<long> { 7 });
+    }
+
     private static GradebookEvaluation Evaluation(string name, decimal weight)
         => new() { Name = name, WeightPercentage = weight, MaximumScore = 10m };
     private static GradebookEvaluation Recovery(string name)

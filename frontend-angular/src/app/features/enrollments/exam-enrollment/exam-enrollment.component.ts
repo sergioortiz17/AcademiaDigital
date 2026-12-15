@@ -2,12 +2,14 @@ import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subject, catchError, concatMap, firstValueFrom, forkJoin, from, map, of, takeUntil, timeout, toArray } from 'rxjs';
 import Swal from 'sweetalert2';
-import { ExamTableService, StudentExamTable } from '../../../core/services/exam-table.service';
+import { ExamCondition, ExamTableService, StudentExamTable } from '../../../core/services/exam-table.service';
 import { StudentAcademicProgress, StudentService } from '../../../core/services/student.service';
 import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
 
 interface ExamOption extends StudentExamTable {
   enrollmentId: number | null;
+  /** Condición actual de la cursada: decide en qué columna puede inscribirse. */
+  condition: ExamCondition | null;
   year: number;
 }
 interface ExamYear { year: number; subjects: ExamOption[]; }
@@ -65,10 +67,12 @@ export class ExamEnrollmentComponent implements OnInit, OnDestroy {
       this.progress = data.progress;
       this.tables = data.tables.map(item => {
         const course = data.progress.courses.find(course => course.courseId === item.examTable.courseId);
-        const candidates = data.history.filter(entry => entry.courseId === item.examTable.courseId && entry.status === 'Regularized')
+        const condition: ExamCondition | null = course?.enrollmentStatus === 'Regularized' ? 'Regular'
+          : course?.enrollmentStatus === 'Failed' ? 'Libre' : null;
+        const candidates = data.history.filter(entry => entry.courseId === item.examTable.courseId && entry.status === course?.enrollmentStatus)
           .sort((a, b) => b.academicYear - a.academicYear || b.semester - a.semester || b.enrollmentId - a.enrollmentId);
-        return { ...item, year: course?.yearNumber ?? 0,
-          enrollmentId: course?.enrollmentStatus === 'Regularized' ? candidates[0]?.enrollmentId ?? null : null };
+        const enrollmentId = condition ? candidates[0]?.enrollmentId ?? null : null;
+        return { ...item, year: course?.yearNumber ?? 0, enrollmentId, condition: enrollmentId == null ? null : condition };
       });
       this.years = [...new Set(this.tables.map(item => item.year))].sort((a, b) => a - b)
         .map(year => ({ year, subjects: this.tables.filter(item => item.year === year)
@@ -90,8 +94,16 @@ export class ExamEnrollmentComponent implements OnInit, OnDestroy {
   statusLabel(item: ExamOption): string {
     if (item.registrationId != null) return 'Inscripción registrada';
     if (item.examTable.status !== 'Open' || Date.parse(item.examTable.registrationDeadlineUtc) < Date.now()) return 'Inscripción cerrada';
-    if (item.enrollmentId == null) return 'Requiere una cursada regularizada vigente';
+    if (item.enrollmentId == null) return 'Requiere una cursada Regular o Libre';
     return item.canRegister ? '' : 'No disponible para inscripción';
+  }
+
+  conditionOf(item: ExamOption): ExamCondition | null {
+    return item.registrationId != null ? item.registrationCondition ?? item.condition ?? 'Regular' : item.condition;
+  }
+
+  isChecked(item: ExamOption, condition: ExamCondition): boolean {
+    return (this.selections.has(item.examTable.id) || item.registrationId != null) && this.conditionOf(item) === condition;
   }
 
   select(item: ExamOption): void {
@@ -112,7 +124,7 @@ export class ExamEnrollmentComponent implements OnInit, OnDestroy {
     if (this.submitting || this.loading || this.loadError) return;
     const selection = this.selectedSubjects;
     if (!selection.length || selection.some(item => !this.canSelect(item))) {
-      this.validationMessage = 'Seleccioná al menos una mesa disponible en condición Regular.';
+      this.validationMessage = 'Seleccioná al menos una mesa disponible.';
       return;
     }
     this.submitting = true;
@@ -120,7 +132,7 @@ export class ExamEnrollmentComponent implements OnInit, OnDestroy {
     try {
       const confirmation = await Swal.fire({
         icon: 'question', titleText: 'Confirmar inscripción',
-        text: selection.map(item => `${item.examTable.courseName} (llamado ${item.examTable.callNumber})`).join('; '),
+        text: selection.map(item => `${item.examTable.courseName} (llamado ${item.examTable.callNumber}, ${item.condition})`).join('; '),
         confirmButtonText: 'Inscribirme', showCancelButton: true, cancelButtonText: 'Volver',
         confirmButtonColor: '#00579c', heightAuto: false
       });
@@ -138,6 +150,7 @@ export class ExamEnrollmentComponent implements OnInit, OnDestroy {
         if (!result.registration) continue;
         result.item.registrationId = result.registration.id;
         result.item.attemptNumber = result.registration.attemptNumber;
+        result.item.registrationCondition = result.registration.condition ?? result.item.condition;
         result.item.canRegister = false;
         this.selections.delete(result.item.examTable.id);
       }

@@ -576,7 +576,8 @@ export const gradebookDetailSchema = z.object({
     dni: z.string(),
     grades: z.array(gradeEntrySchema),
     average: z.number().nullable(),
-    resultStatus: z.enum(['Enrolled', 'Regularized', 'Approved', 'Promoted', 'Failed', 'Withdrawn']).nullable()
+    resultStatus: z.enum(['Enrolled', 'Regularized', 'Approved', 'Promoted', 'Failed', 'Withdrawn']).nullable(),
+    attendanceBlockReason: z.string().nullable()
   }))
 });
 
@@ -592,7 +593,8 @@ export const publishedGradebookSchema = z.object({
   grades: z.array(gradeEntrySchema),
   average: z.number().nullable(),
   resultStatus: z.enum(['Enrolled', 'Regularized', 'Approved', 'Promoted', 'Failed', 'Withdrawn']).nullable(),
-  publishedAt: z.string().datetime({ local: true }).nullable()
+  publishedAt: z.string().datetime({ local: true }).nullable(),
+  finalBlockReason: z.string().nullable()
 });
 
 export const examGradeSchema = z.object({
@@ -632,7 +634,8 @@ export const examRegistrationSchema = z.object({
   legajoNumber: z.string().min(1),
   attemptNumber: z.number().int().positive(),
   registeredAt: z.string().datetime({ local: true }),
-  result: examGradeSchema.nullable()
+  result: examGradeSchema.nullable(),
+  condition: z.enum(['Regular', 'Libre'])
 });
 
 export const examTableDetailSchema = z.object({
@@ -651,7 +654,8 @@ export const studentExamTableSchema = z.object({
   canRegister: z.boolean(),
   registrationId: z.number().int().positive().nullable(),
   attemptNumber: z.number().int().positive().nullable(),
-  result: examGradeSchema.nullable()
+  result: examGradeSchema.nullable(),
+  registrationCondition: z.enum(['Regular', 'Libre']).nullable()
 });
 
 export const certificateIssuanceSchema = z.object({

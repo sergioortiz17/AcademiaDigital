@@ -76,6 +76,30 @@ public sealed class ExamTableHandlersTests
         await repository.Received(1).PublishAsync(table, Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task Free_student_registers_for_the_exam_as_free()
+    {
+        var repository = Substitute.For<IExamTableRepository>();
+        var table = Table();
+        var enrollment = Enrollment();
+        enrollment.Status = EnrollmentStatus.Failed;
+        enrollment.Student.UserId = 77;
+        repository.FindForUpdateAsync(10, Arg.Any<CancellationToken>()).Returns(table);
+        repository.FindEnrollmentForUpdateAsync(30, Arg.Any<CancellationToken>()).Returns(enrollment);
+        var loaded = Table();
+        loaded.Registrations =
+        [
+            new ExamRegistration { Id = 20, EnrollmentId = 30, StudentId = 40, Student = enrollment.Student, Enrollment = enrollment, AttemptNumber = 1 }
+        ];
+        repository.FindAsync(10, Arg.Any<CancellationToken>()).Returns(loaded);
+        var handler = new RegisterForExamCommandHandler(
+            repository, new ExamTablePolicy(), new ImmediateUnitOfWork(), new FixedTimeProvider(Now));
+
+        var result = await handler.Handle(new RegisterForExamCommand(10, 30, 77, false), TestContext.Current.CancellationToken);
+
+        Assert.Equal("Libre", result.Condition);
+    }
+
     private static ExamTable Table() => new()
     {
         Id = 10,

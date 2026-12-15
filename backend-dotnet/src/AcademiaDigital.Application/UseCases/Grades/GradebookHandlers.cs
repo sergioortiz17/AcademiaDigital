@@ -48,7 +48,9 @@ public sealed record GradebookStudentDto(
     // Condición que sale del cálculo de las notas; ResultStatus es la vigente (la asignada si hay una).
     string? CalculatedStatus = null,
     GradebookConditionOverrideDto? ConditionOverride = null,
-    IReadOnlyList<GradebookConditionOverrideDto>? ConditionHistory = null);
+    IReadOnlyList<GradebookConditionOverrideDto>? ConditionHistory = null,
+    // Motivo por asistencia (null si llega al mínimo o la materia no lo exige).
+    string? AttendanceBlockReason = null);
 /// <summary>Un cambio de condición hecho por Administración. Status null = se quitó la asignada.</summary>
 public sealed record GradebookConditionOverrideDto(string? Status, string Reason, DateTime CreatedAt, string CreatedBy);
 public sealed record GradebookExamDto(
@@ -95,7 +97,9 @@ public sealed record StudentGradebookDto(
     IReadOnlyList<GradeEntryDto> Grades,
     decimal? Average,
     string? ResultStatus,
-    DateTime? PublishedAt);
+    DateTime? PublishedAt,
+    // Por qué no puede rendir la IEFI o quedó Libre (null si no hay impedimento).
+    string? FinalBlockReason = null);
 
 public sealed class GetGradebooksQueryHandler(IGradebookRepository repository)
 {
@@ -207,7 +211,9 @@ public sealed class SaveGradeEntriesCommandHandler(
             // Ausente se guarda como 0: así cuenta como instancia desaprobada al calcular la condición.
             foreach (var input in command.Grades.Where(item => !item.IsAbsent && !item.Clear))
                 policy.EnsureScoreIsValid(evaluations[input.EvaluationId], input.Score);
-            EnsureRecoveriesAllowed(gradebook, command.Grades, roster.ToDictionary(r => r.EnrollmentId, r => r.StudentName));
+            var names = roster.ToDictionary(r => r.EnrollmentId, r => r.StudentName);
+            EnsureRecoveriesAllowed(gradebook, command.Grades, names);
+            await EnsureFinalAllowed(gradebook, command.Grades, names, transactionCt);
             var cleared = command.Grades.Where(item => item.Clear)
                 .Select(item => (item.EvaluationId, item.EnrollmentId)).ToArray();
             if (cleared.Length > 0)
@@ -231,6 +237,43 @@ public sealed class SaveGradeEntriesCommandHandler(
             return true;
         }, ct);
         return await GradebookMapper.LoadDetail(repository, policy, command.GradebookId, ct);
+    }
+
+    /// <summary>
+    /// Rechaza cargar o cambiar la IEFI de quien no puede rendirla. Una nota de IEFI ya guardada puede
+    /// reenviarse igual (el navegador manda toda la fila): no computa mientras el alumno siga Libre.
+    /// </summary>
+    private async Task EnsureFinalAllowed(
+        Gradebook gradebook, IReadOnlyCollection<GradeEntryInput> grades, IReadOnlyDictionary<long, string> names, CancellationToken ct)
+    {
+        var finals = gradebook.Evaluations.Where(e => !e.IsRecovery && GradebookPolicy.IsFinalInstance(e.Name))
+            .ToDictionary(e => e.Id);
+        var changed = grades.Where(input => !input.Clear && finals.ContainsKey(input.EvaluationId)
+            && !gradebook.GradeRevisions.Any(saved => saved.IsCurrent && saved.EvaluationId == input.EvaluationId
+                && saved.EnrollmentId == input.EnrollmentId && saved.IsAbsent == input.IsAbsent
+                && (input.IsAbsent || saved.Score == input.Score))).ToArray();
+        if (changed.Length == 0) return;
+        var attendance = await GradebookAttendance.LoadAsync(
+            repository, changed.Select(input => input.EnrollmentId).Distinct().ToArray(), ct);
+        foreach (var input in changed)
+        {
+            var scores = gradebook.Evaluations.Select(evaluation =>
+            {
+                var incoming = grades.FirstOrDefault(g => g.EvaluationId == evaluation.Id && g.EnrollmentId == input.EnrollmentId);
+                if (incoming is not null)
+                    return GradebookMapper.Score(evaluation, incoming.Clear ? null : incoming.IsAbsent ? 0m : incoming.Score);
+                var saved = gradebook.GradeRevisions.FirstOrDefault(r =>
+                    r.IsCurrent && r.EvaluationId == evaluation.Id && r.EnrollmentId == input.EnrollmentId);
+                return GradebookMapper.Score(evaluation, saved?.Score);
+            }).ToArray();
+            var standing = attendance.GetValueOrDefault(input.EnrollmentId, AttendanceStanding.Unknown);
+            var block = GradebookPolicy.GetFinalBlock(
+                scores, standing.IsBelowMinimum, GradebookMapper.CurrentOverride(gradebook, input.EnrollmentId)?.Status);
+            if (block is null) continue;
+            var name = names.TryGetValue(input.EnrollmentId, out var n) ? n : "El alumno";
+            throw new InvalidOperationException(
+                $"{name}: «{finals[input.EvaluationId].Name}» no corresponde. {GradebookAttendance.Describe(block.Value, standing)} Quite esa nota para guardar.");
+        }
     }
 
     /// <summary>Rechaza notas de recuperatorio para alumnos que no desaprobaron ni faltaron lo suficiente.</summary>
@@ -403,27 +446,27 @@ public sealed class CloseGradebookCommandHandler(
                 ?? throw new KeyNotFoundException("Planilla no encontrada.");
             policy.EnsureCanClose(gradebook);
             var roster = await repository.GetRosterAsync(gradebook, transactionCt);
-            policy.EnsureGradesComplete(gradebook, roster.Count);
-            var currentByEnrollment = gradebook.GradeRevisions.Where(item => item.IsCurrent)
-                .GroupBy(item => item.EnrollmentId);
-            var results = currentByEnrollment
+            var attendance = await GradebookAttendance.LoadAsync(
+                repository, roster.Select(row => row.EnrollmentId).ToArray(), transactionCt);
+            var revisions = gradebook.GradeRevisions.Where(item => item.IsCurrent).ToLookup(item => item.EnrollmentId);
+            var withoutFinal = roster.Select(row => row.EnrollmentId).Where(id => GradebookPolicy.GetFinalBlock(
+                    GradebookMapper.BuildEvaluationScores(gradebook, revisions[id].ToDictionary(item => item.EvaluationId)),
+                    attendance.GetValueOrDefault(id, AttendanceStanding.Unknown).IsBelowMinimum,
+                    GradebookMapper.CurrentOverride(gradebook, id)?.Status) is not null)
+                .ToHashSet();
+            policy.EnsureGradesComplete(gradebook, roster.Count, withoutFinal);
+            var results = revisions
                 .Select(group =>
                 {
-                    var revisionsByEvaluation = group.ToDictionary(item => item.EvaluationId);
-                    var scores = gradebook.Evaluations.Select(evaluation =>
-                    {
-                        var has = revisionsByEvaluation.TryGetValue(evaluation.Id, out var revision);
-                        return new EvaluationScore(
-                            evaluation.IsRecovery, has, has ? revision!.Score : 0m,
-                            evaluation.MaximumScore, evaluation.WeightPercentage);
-                    }).ToArray();
-                    var result = policy.CalculateResult(scores, group.First().Enrollment.StudyPlanCourse?.ApprovalRule);
-                    // EnsureGradesComplete ya garantizó nota en todas las instancias regulares, así
-                    // que no debería haber pendientes; si lo hubiera, se cierra conservadoramente como Libre.
+                    var result = policy.CalculateResult(
+                        GradebookMapper.BuildEvaluationScores(gradebook, group.ToDictionary(item => item.EvaluationId)),
+                        group.First().Enrollment.StudyPlanCourse?.ApprovalRule,
+                        attendance.GetValueOrDefault(group.Key, AttendanceStanding.Unknown).IsBelowMinimum);
+                    // Quien todavía podía recuperar y no lo hizo queda Libre al cerrar.
                     // La condición asignada por Administración tiene prioridad sobre la calculada.
                     var assigned = GradebookMapper.CurrentOverride(gradebook, group.Key)?.Status;
                     return new EnrollmentGradebookResult(
-                        group.Key, result.Average ?? 0m, assigned ?? result.Status ?? EnrollmentStatus.Failed);
+                        group.Key, result.Average, assigned ?? result.Status ?? EnrollmentStatus.Failed);
                 }).ToArray();
             gradebook.Status = GradebookStatus.Closed;
             gradebook.ClosedAt = timeProvider.GetUtcNow().UtcDateTime;
@@ -493,15 +536,13 @@ public sealed class SetConditionOverrideCommandHandler(
                 var revisions = gradebook.GradeRevisions
                     .Where(item => item.IsCurrent && item.EnrollmentId == command.EnrollmentId)
                     .ToDictionary(item => item.EvaluationId);
-                var scores = gradebook.Evaluations.Select(evaluation =>
-                {
-                    var has = revisions.TryGetValue(evaluation.Id, out var revision);
-                    return new EvaluationScore(evaluation.IsRecovery, has, has ? revision!.Score : 0m,
-                        evaluation.MaximumScore, evaluation.WeightPercentage);
-                }).ToArray();
-                var result = policy.CalculateResult(scores, revisions.Values.FirstOrDefault()?.Enrollment.StudyPlanCourse?.ApprovalRule);
+                var attendance = await GradebookAttendance.LoadAsync(repository, [command.EnrollmentId], transactionCt);
+                var result = policy.CalculateResult(
+                    GradebookMapper.BuildEvaluationScores(gradebook, revisions),
+                    revisions.Values.FirstOrDefault()?.Enrollment.StudyPlanCourse?.ApprovalRule,
+                    attendance.GetValueOrDefault(command.EnrollmentId, AttendanceStanding.Unknown).IsBelowMinimum);
                 await repository.ApplyFinalResultsAsync(gradebook,
-                    [new EnrollmentGradebookResult(command.EnrollmentId, result.Average ?? 0m,
+                    [new EnrollmentGradebookResult(command.EnrollmentId, result.Average,
                         status ?? result.Status ?? EnrollmentStatus.Failed)], transactionCt);
             }
             return true;
@@ -557,8 +598,12 @@ public sealed class GetMyGradesQueryHandler(
     {
         var student = await studentRepository.FindByUserIdAsync(query.UserId, ct)
             ?? throw new KeyNotFoundException("Perfil de alumno no encontrado.");
-        return (await gradebookRepository.GetForStudentAsync(student.Id, query.CourseId, ct))
-            .Select(item => GradebookMapper.MapStudent(item, student.Id, policy))
+        var gradebooks = await gradebookRepository.GetForStudentAsync(student.Id, query.CourseId, ct);
+        var attendance = await GradebookAttendance.LoadAsync(gradebookRepository, gradebooks
+            .Select(item => GradebookMapper.StudentEnrollmentId(item, student.Id))
+            .OfType<long>().Distinct().ToArray(), ct);
+        return gradebooks
+            .Select(item => GradebookMapper.MapStudent(item, student.Id, policy, attendance))
             .ToArray();
     }
 }
@@ -624,6 +669,8 @@ internal static class GradebookMapper
             roster.Select(row => row.EnrollmentId).ToArray(),
             ct);
         var latestExamsByEnrollment = latestExamResults.ToDictionary(item => item.EnrollmentId);
+        var attendance = await GradebookAttendance.LoadAsync(
+            repository, roster.Select(row => row.EnrollmentId).ToArray(), ct);
         return new GradebookDetailDto(
             MapSummary(gradebook),
             gradebook.Evaluations.OrderBy(item => item.DisplayOrder).Select(MapEvaluation).ToArray(),
@@ -631,20 +678,31 @@ internal static class GradebookMapper
                 gradebook,
                 row,
                 policy,
-                latestExamsByEnrollment.GetValueOrDefault(row.EnrollmentId))).ToArray());
+                latestExamsByEnrollment.GetValueOrDefault(row.EnrollmentId),
+                attendance.GetValueOrDefault(row.EnrollmentId, AttendanceStanding.Unknown))).ToArray());
     }
 
-    public static StudentGradebookDto MapStudent(Gradebook gradebook, long studentId, GradebookPolicy policy)
+    // Puede haber una condición asignada por Administración sin ninguna nota cargada.
+    public static long? StudentEnrollmentId(Gradebook gradebook, long studentId)
+        => gradebook.GradeRevisions.FirstOrDefault(item => item.StudentId == studentId && item.IsCurrent)?.EnrollmentId
+            ?? gradebook.ConditionOverrides
+                .FirstOrDefault(item => item.IsCurrent && item.Enrollment?.StudentId == studentId)?.EnrollmentId;
+
+    public static StudentGradebookDto MapStudent(
+        Gradebook gradebook, long studentId, GradebookPolicy policy, IReadOnlyDictionary<long, AttendanceStanding> attendance)
     {
         var revisions = gradebook.GradeRevisions.Where(item => item.StudentId == studentId && item.IsCurrent)
             .ToDictionary(item => item.EvaluationId);
         var enrollment = revisions.Values.FirstOrDefault()?.Enrollment;
-        var result = policy.CalculateResult(
-            BuildEvaluationScores(gradebook, revisions), enrollment?.StudyPlanCourse?.ApprovalRule);
-        // Puede haber una condición asignada por Administración sin ninguna nota cargada.
-        var enrollmentId = enrollment?.Id ?? gradebook.ConditionOverrides
-            .FirstOrDefault(item => item.IsCurrent && item.Enrollment?.StudentId == studentId)?.EnrollmentId;
+        var enrollmentId = StudentEnrollmentId(gradebook, studentId);
+        var standing = enrollmentId is long key
+            ? attendance.GetValueOrDefault(key, AttendanceStanding.Unknown)
+            : AttendanceStanding.Unknown;
+        var scores = BuildEvaluationScores(gradebook, revisions);
+        var result = policy.CalculateResult(scores, enrollment?.StudyPlanCourse?.ApprovalRule, standing.IsBelowMinimum);
         var assigned = enrollmentId is long id ? CurrentOverride(gradebook, id)?.Status : null;
+        var applied = AppliedCondition(gradebook, enrollment);
+        var block = ClosedBlock(applied, GradebookPolicy.GetFinalBlock(scores, standing.IsBelowMinimum, assigned));
         return new StudentGradebookDto(
             gradebook.Id, gradebook.CourseSection.CourseId, gradebook.CourseSection.Course.Code, gradebook.CourseSection.Course.Name,
             gradebook.CourseSection.AcademicYear, gradebook.CourseSection.Semester, gradebook.Status,
@@ -655,15 +713,17 @@ internal static class GradebookMapper
                     : new GradeEntryDto(null, evaluation.Id, null, null, null, null))
                 .ToArray(),
             result.Average,
-            (assigned ?? result.Status)?.ToString(),
-            gradebook.PublishedAt);
+            (assigned ?? applied ?? result.Status)?.ToString(),
+            gradebook.PublishedAt,
+            block is null ? null : GradebookAttendance.Describe(block.Value, standing));
     }
 
     private static GradebookStudentDto MapStudentRow(
         Gradebook gradebook,
         GradebookRosterRow row,
         GradebookPolicy policy,
-        GradebookExamResultRow? latestExam)
+        GradebookExamResultRow? latestExam,
+        AttendanceStanding standing)
     {
         var revisions = gradebook.GradeRevisions.Where(item => item.EnrollmentId == row.EnrollmentId && item.IsCurrent)
             .ToDictionary(item => item.EvaluationId);
@@ -677,9 +737,10 @@ internal static class GradebookMapper
         // de recuperaciones y el "pendiente" (instancia regular sin nota) los resuelve el policy.
         var enrollment = revisions.Values.FirstOrDefault()?.Enrollment;
         var result = policy.CalculateResult(
-            BuildEvaluationScores(gradebook, revisions), enrollment?.StudyPlanCourse?.ApprovalRule);
+            BuildEvaluationScores(gradebook, revisions), enrollment?.StudyPlanCourse?.ApprovalRule, standing.IsBelowMinimum);
 
         var assigned = CurrentOverride(gradebook, row.EnrollmentId);
+        var applied = AppliedCondition(gradebook, enrollment);
         var history = gradebook.ConditionOverrides
             .Where(item => item.EnrollmentId == row.EnrollmentId)
             .OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id)
@@ -689,7 +750,7 @@ internal static class GradebookMapper
             row.EnrollmentId, row.StudentId, row.StudentName, row.LegajoNumber, row.Dni,
             grades,
             result.Average,
-            (assigned?.Status ?? result.Status)?.ToString(),
+            (assigned?.Status ?? applied ?? result.Status)?.ToString(),
             latestExam is null
                 ? null
                 : new GradebookExamDto(
@@ -698,10 +759,28 @@ internal static class GradebookMapper
                     latestExam.Status,
                     latestExam.Status == ExamTableStatus.Published ? latestExam.Grade : null,
                     latestExam.Status == ExamTableStatus.Published ? latestExam.Outcome : null),
-            result.Status?.ToString(),
+            (assigned is null ? applied ?? result.Status : result.Status)?.ToString(),
             assigned is null ? null : MapOverride(assigned),
-            history);
+            history,
+            standing.IsBelowMinimum && applied is not (EnrollmentStatus.Regularized or EnrollmentStatus.Promoted)
+                ? GradebookAttendance.Describe(FinalBlock.LowAttendance, standing)
+                : null);
     }
+
+    // Con la planilla cerrada vale la condición que se aplicó a la inscripción: la asistencia se sigue
+    // pudiendo cargar y quien no recuperó quedó Libre.
+    private static EnrollmentStatus? AppliedCondition(Gradebook gradebook, Enrollment? enrollment)
+        => gradebook.Status == GradebookStatus.Closed
+            && enrollment?.Status is EnrollmentStatus.Failed or EnrollmentStatus.Regularized or EnrollmentStatus.Promoted
+                ? enrollment.Status
+                : null;
+
+    private static FinalBlock? ClosedBlock(EnrollmentStatus? applied, FinalBlock? block) => applied switch
+    {
+        EnrollmentStatus.Regularized or EnrollmentStatus.Promoted => null,
+        EnrollmentStatus.Failed when block == FinalBlock.AwaitingRecovery => FinalBlock.AllPartialsFailed,
+        _ => block
+    };
 
     /// <summary>Condición asignada vigente del alumno en la planilla (null si rige la calculada).</summary>
     public static GradebookConditionOverride? CurrentOverride(Gradebook gradebook, long enrollmentId)
@@ -714,18 +793,19 @@ internal static class GradebookMapper
 
     // Arma una EvaluationScore por CADA evaluación de la planilla (no solo las que tienen nota),
     // marcando IsRecovery y HasScore, para que el policy pueda aplicar recuperaciones dinámicas.
-    private static IReadOnlyCollection<EvaluationScore> BuildEvaluationScores(
+    public static IReadOnlyCollection<EvaluationScore> BuildEvaluationScores(
         Gradebook gradebook, IReadOnlyDictionary<long, GradeEntryRevision> revisionsByEvaluation)
-        => gradebook.Evaluations.Select(evaluation =>
-        {
-            var hasScore = revisionsByEvaluation.TryGetValue(evaluation.Id, out var revision);
-            return new EvaluationScore(
-                IsRecovery: evaluation.IsRecovery,
-                HasScore: hasScore,
-                Score: hasScore ? revision!.Score : 0m,
-                MaximumScore: evaluation.MaximumScore,
-                WeightPercentage: evaluation.WeightPercentage);
-        }).ToArray();
+        => gradebook.Evaluations.Select(evaluation => Score(
+            evaluation,
+            revisionsByEvaluation.TryGetValue(evaluation.Id, out var revision) ? revision.Score : null)).ToArray();
+
+    public static EvaluationScore Score(GradebookEvaluation evaluation, decimal? score) => new(
+        IsRecovery: evaluation.IsRecovery,
+        HasScore: score.HasValue,
+        Score: score ?? 0m,
+        MaximumScore: evaluation.MaximumScore,
+        WeightPercentage: evaluation.WeightPercentage,
+        IsFinal: !evaluation.IsRecovery && GradebookPolicy.IsFinalInstance(evaluation.Name));
 
     private static GradebookEvaluationDto MapEvaluation(GradebookEvaluation item)
         => new(item.Id, item.Name, item.WeightPercentage, item.MaximumScore, item.DisplayOrder, item.IsRecovery, item.EvaluationDate);

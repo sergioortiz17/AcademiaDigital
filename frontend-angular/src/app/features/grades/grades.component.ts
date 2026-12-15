@@ -362,35 +362,98 @@ export class GradesComponent implements OnInit {
   }
 
   /**
-   * Nuevo esquema: el recuperatorio n.º k se habilita cuando el alumno desaprobó (4 o menos) o
-   * estuvo ausente en al menos k instancias. Si ya tiene nota cargada, se deja editar igual.
+   * El recuperatorio n.º k se habilita cuando el alumno desaprobó (4 o menos) o estuvo ausente en al
+   * menos k instancias; la IEFI, cuando no quedó Libre. Con algo cargado la celda queda editable, para
+   * poder corregirlo o quitarlo.
    */
-  isRecoveryEnabled(row: EditableRow, evaluation: GradebookEvaluation): boolean {
-    if (!evaluation.isRecovery) return true;
-    const grade = row.editableGrades[evaluation.id];
-    // Si ya tiene nota queda editable, para poder corregirla o quitarla (ver isRecoveryNotAllowed).
-    if (grade?.score != null || grade?.isAbsent || grade?.invalidText != null) return true;
-    return this.recoveryCorresponds(row, evaluation);
+  isGradeEnabled(row: EditableRow, evaluation: GradebookEvaluation): boolean {
+    return this.hasGrade(row, evaluation) || row.editableGrades[evaluation.id]?.invalidText != null
+      || this.corresponds(row, evaluation);
+  }
+
+  /** Recuperatorio o IEFI que no corresponden: se marcan en rojo y el servidor no los acepta. */
+  isGradeNotAllowed(row: EditableRow, evaluation: GradebookEvaluation): boolean {
+    return this.hasGrade(row, evaluation) && !this.corresponds(row, evaluation)
+      && !(this.isFinalInstance(evaluation) && this.isSavedGrade(row, evaluation));
+  }
+
+  /** IEFI guardada antes de que el alumno quedara Libre: se conserva, pero no computa. */
+  isGradeIgnored(row: EditableRow, evaluation: GradebookEvaluation): boolean {
+    return this.isFinalInstance(evaluation) && this.isSavedGrade(row, evaluation) && !this.corresponds(row, evaluation);
+  }
+
+  gradeTitle(row: EditableRow, evaluation: GradebookEvaluation): string {
+    if (this.corresponds(row, evaluation)) return this.gradeHint(row, evaluation);
+    const reason = evaluation.isRecovery ? null : this.finalBlockReason(row);
+    if (this.isGradeIgnored(row, evaluation)) return `No computa. ${reason}`;
+    if (this.isGradeNotAllowed(row, evaluation)) {
+      return reason ? `No corresponde. ${reason} Quite la nota.`
+        : 'Este recuperatorio no corresponde: el alumno no desaprobó ni faltó a suficientes instancias. Quite la nota.';
+    }
+    return reason ?? this.gradeHint(row, evaluation);
+  }
+
+  gradePlaceholder(row: EditableRow, evaluation: GradebookEvaluation): string {
+    return this.isFinalInstance(evaluation) && !this.isGradeEnabled(row, evaluation) ? 'No rinde' : '';
+  }
+
+  get hasFinalInstance(): boolean {
+    return this.evaluationGroups.some(group => this.isFinalInstance(group.evaluation));
   }
 
   /**
-   * Nota de recuperatorio cargada a un alumno al que no le corresponde (aprobó las instancias o no
-   * desaprobó suficientes): se marca en rojo y el servidor no la acepta al guardarla.
+   * Por qué el alumno no puede rendir la IEFI o quedó Libre (null = sin impedimento). Mismas reglas que
+   * el servidor, con las notas que están en pantalla; la asistencia llega calculada.
    */
-  isRecoveryNotAllowed(row: EditableRow, evaluation: GradebookEvaluation): boolean {
-    if (!evaluation.isRecovery) return false;
+  finalBlockReason(row: EditableRow): string | null {
+    const assigned = row.conditionOverride?.status;
+    if (assigned === 'Regularized' || assigned === 'Promoted') return null;
+    if (assigned === 'Failed') return 'Administración le asignó la condición Libre.';
+    // Con la planilla cerrada manda la condición aplicada y ya no se puede recuperar.
+    const closed = this.detail?.gradebook?.status === 'Closed';
+    if (closed && (row.resultStatus === 'Regularized' || row.resultStatus === 'Promoted')) return null;
+    if (row.attendanceBlockReason) return row.attendanceBlockReason;
+    if (!this.hasFinalInstance) return null;
+    const evaluations = this.evaluationGroups.map(group => group.evaluation);
+    const partials = evaluations.filter(e => !e.isRecovery && !this.isFinalInstance(e));
+    const recoveries = evaluations.filter(e => e.isRecovery);
+    if (!partials.length || !partials.every(e => this.isFailedGrade(row, e))) return null;
+    if (recoveries.some(e => this.hasGrade(row, e) && !this.isFailedGrade(row, e))) return null;
+    return !closed && recoveries.filter(e => this.hasGrade(row, e)).length < Math.min(partials.length, recoveries.length)
+      ? 'Desaprobó todos los parciales: primero tiene que aprobar un recuperatorio.'
+      : 'Libre: desaprobó todos los parciales.';
+  }
+
+  private isFinalInstance(evaluation: GradebookEvaluation): boolean {
+    return !evaluation.isRecovery && /iefi/i.test(evaluation.name);
+  }
+
+  private hasGrade(row: EditableRow, evaluation: GradebookEvaluation): boolean {
     const grade = row.editableGrades[evaluation.id];
-    const hasValue = grade?.score != null || !!grade?.isAbsent;
-    return hasValue && !this.recoveryCorresponds(row, evaluation);
+    return grade?.score != null || !!grade?.isAbsent;
+  }
+
+  private isFailedGrade(row: EditableRow, evaluation: GradebookEvaluation): boolean {
+    const grade = row.editableGrades[evaluation.id];
+    return !!grade?.isAbsent || (grade?.score != null && grade.score / evaluation.maximumScore * 10 <= 4);
+  }
+
+  private isSavedGrade(row: EditableRow, evaluation: GradebookEvaluation): boolean {
+    const current = row.editableGrades[evaluation.id];
+    const saved = row.grades?.find(grade => grade.evaluationId === evaluation.id);
+    return !!current && saved?.score != null && current.score === saved.score && !!current.isAbsent === !!saved.isAbsent;
+  }
+
+  private corresponds(row: EditableRow, evaluation: GradebookEvaluation): boolean {
+    if (evaluation.isRecovery) return this.recoveryCorresponds(row, evaluation);
+    return !this.isFinalInstance(evaluation) || this.finalBlockReason(row) == null;
   }
 
   private recoveryCorresponds(row: EditableRow, evaluation: GradebookEvaluation): boolean {
     const recoveries = this.evaluationGroups.map(g => g.evaluation).filter(e => e.isRecovery);
     const position = recoveries.findIndex(e => e.id === evaluation.id) + 1;
-    const failed = this.evaluationGroups.map(g => g.evaluation).filter(e => !e.isRecovery).filter(e => {
-      const g = row.editableGrades[e.id];
-      return g?.isAbsent || (g?.score != null && g.score / e.maximumScore * 10 <= 4);
-    }).length;
+    const failed = this.evaluationGroups.map(g => g.evaluation)
+      .filter(e => !e.isRecovery && this.isFailedGrade(row, e)).length;
     return failed >= position;
   }
 
@@ -976,15 +1039,15 @@ export class GradesComponent implements OnInit {
     try {
       const evaluations = this.evaluationGroups.map(group => group.evaluation);
       const result = mapGradeImport(await readSpreadsheet(file), evaluations, this.rows);
-      // Primero las instancias y después los recuperatorios, para saber a quién le corresponde recuperar.
-      const recoveryIds = new Set(evaluations.filter(e => e.isRecovery).map(e => e.id));
-      const ordered = [...result.grades].sort((a, b) => Number(recoveryIds.has(a.evaluationId)) - Number(recoveryIds.has(b.evaluationId)));
+      // Primero los parciales, después los recuperatorios y al final la IEFI, para saber a quién le corresponde cada uno.
+      const rank = new Map(evaluations.map(e => [e.id, e.isRecovery ? 1 : this.isFinalInstance(e) ? 2 : 0]));
+      const ordered = [...result.grades].sort((a, b) => (rank.get(a.evaluationId) ?? 0) - (rank.get(b.evaluationId) ?? 0));
       let skippedAbsences = 0;
       for (const { student, evaluationId, text } of ordered) {
         const evaluation = evaluations.find(e => e.id === evaluationId);
         if (!evaluation) continue;
-        // Un «AUS» en un recuperatorio que el alumno no necesitaba no es una nota: se omite.
-        if (evaluation.isRecovery && text === 'A' && !this.recoveryCorresponds(student, evaluation)) { skippedAbsences++; continue; }
+        // Un «AUS» en un recuperatorio o IEFI que el alumno no rendía no es una nota: se omite.
+        if (text === 'A' && !this.corresponds(student, evaluation)) { skippedAbsences++; continue; }
         this.updateGradeText(student, evaluation, text);
       }
       const loadedCount = result.grades.length - skippedAbsences;
@@ -992,7 +1055,7 @@ export class GradesComponent implements OnInit {
       const mapping = result.mapping.filter(m => normalizeHeader(m.column) !== normalizeHeader(m.evaluation))
         .map(m => `${m.column} → ${m.evaluation}`);
       this.importSummary = `Se cargaron ${loadedCount} nota(s) de ${students} alumno(s). Revíselas y toque Guardar.`
-        + (skippedAbsences ? ` Se omitieron ${skippedAbsences} ausente(s) en recuperatorios que no correspondían.` : '')
+        + (skippedAbsences ? ` Se omitieron ${skippedAbsences} ausente(s) en instancias que no correspondían.` : '')
         + (mapping.length ? ` Columnas: ${mapping.join(', ')}.` : '')
         + (result.unmatchedColumns.length ? ` No se cargaron ${result.unmatchedColumns.join(', ')}: la planilla no tiene esa instancia.` : '')
         + (result.unknownRows.length ? ` Sin alumno en esta planilla: ${result.unknownRows.slice(0, 8).map(r => r.label).join(', ')}${result.unknownRows.length > 8 ? ` y ${result.unknownRows.length - 8} más` : ''}.` : '')
@@ -1597,7 +1660,9 @@ export class GradesComponent implements OnInit {
     const evaluation = this.findEvaluation(gradebook, group.label);
     if (!evaluation) return null;
     const grade = gradebook.grades.find(item => item.evaluationId === evaluation.id);
-    const score = grade?.isAbsent ? 'Ausente' : grade?.score != null ? String(grade.score).replace('.', ',') : '—';
+    const score = grade?.isAbsent ? 'Ausente'
+      : grade?.score != null ? String(grade.score).replace('.', ',')
+      : gradebook.finalBlockReason && this.isFinalInstance(evaluation) ? 'No rinde' : '—';
     return { score, date: this.evaluationDateLabel(evaluation) };
   }
 
@@ -1620,7 +1685,8 @@ export class GradesComponent implements OnInit {
     if (!evaluation) return null;
     const grade = gradebook.grades.find(g => g.evaluationId === evaluation.id);
     return {
-      score: grade?.isAbsent ? 'Ausente' : grade?.score ?? null,
+      score: grade?.isAbsent ? 'Ausente'
+        : grade?.score ?? (gradebook.finalBlockReason && this.isFinalInstance(evaluation) ? 'No rinde' : null),
       date: evaluation.evaluationDate ? new Date(evaluation.evaluationDate) : null
     };
   }

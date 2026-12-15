@@ -361,6 +361,148 @@ public sealed class GradebookHandlersTests
         Assert.Equal("Regularized", mine.ResultStatus);
     }
 
+    // ── Libre e IEFI ────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Final_instance_is_rejected_after_failing_every_partial()
+    {
+        var (repository, gradebook) = FinalScenario();
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => SaveGrades(repository,
+            new GradeEntryInput(100, 30, 2m, null), new GradeEntryInput(101, 30, 3m, null), new GradeEntryInput(102, 30, 8m, null)));
+
+        Assert.Contains("IEFI", error.Message);
+        Assert.Contains("parciales", error.Message);
+        await repository.DidNotReceive().SaveGradeRevisionsAsync(Arg.Any<IReadOnlyList<GradeEntryRevision>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Final_instance_is_rejected_when_attendance_is_below_the_minimum()
+    {
+        var (repository, _) = FinalScenario();
+        LowAttendance(repository);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => SaveGrades(repository,
+            new GradeEntryInput(102, 30, 8m, null)));
+
+        Assert.Contains("asistencia", error.Message);
+        Assert.Contains("50 %", error.Message);
+    }
+
+    [Fact]
+    public async Task A_saved_final_grade_can_be_sent_again_but_not_changed()
+    {
+        var (repository, gradebook) = FinalScenario();
+        LowAttendance(repository);
+        gradebook.GradeRevisions = [Revision(gradebook.Evaluations.ElementAt(2), Enrollment(), 8m)];
+
+        await SaveGrades(repository, new GradeEntryInput(102, 30, 8m, null));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SaveGrades(repository, new GradeEntryInput(102, 30, 9m, null)));
+    }
+
+    [Fact]
+    public async Task Closing_frees_the_student_who_failed_every_partial_without_requiring_the_final()
+    {
+        var (repository, gradebook) = FinalScenario();
+        gradebook.Status = GradebookStatus.Published;
+        var enrollment = Enrollment();
+        gradebook.GradeRevisions =
+        [
+            Revision(gradebook.Evaluations.ElementAt(0), enrollment, 2m),
+            Revision(gradebook.Evaluations.ElementAt(1), enrollment, 3m)
+        ];
+        var handler = new CloseGradebookCommandHandler(
+            repository, new GradebookPolicy(), new ImmediateUnitOfWork(), new FixedTimeProvider(Now));
+
+        await handler.Handle(new CloseGradebookCommand(10, 99), TestContext.Current.CancellationToken);
+
+        await repository.Received(1).ApplyFinalResultsAsync(gradebook,
+            Arg.Is<IReadOnlyList<EnrollmentGradebookResult>>(values =>
+                values.Single().Average == null && values.Single().Status == EnrollmentStatus.Failed),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Detail_reports_low_attendance_as_free_with_its_reason()
+    {
+        var (repository, gradebook) = FinalScenario();
+        LowAttendance(repository);
+        var handler = new GetGradebookQueryHandler(repository, new GradebookPolicy());
+
+        var detail = await handler.Handle(new GetGradebookQuery(10, 99, true), TestContext.Current.CancellationToken);
+
+        var student = Assert.Single(detail.Students);
+        Assert.Equal("Failed", student.ResultStatus);
+        Assert.Contains("asistencia", student.AttendanceBlockReason);
+    }
+
+    [Fact]
+    public async Task Student_is_told_why_the_final_cannot_be_taken()
+    {
+        var (_, gradebook) = FinalScenario();
+        var enrollment = Enrollment();
+        gradebook.GradeRevisions =
+        [
+            Revision(gradebook.Evaluations.ElementAt(0), enrollment, 2m, studentId: 40),
+            Revision(gradebook.Evaluations.ElementAt(1), enrollment, 3m, studentId: 40)
+        ];
+
+        var mine = await LoadMyGrades(gradebook);
+
+        Assert.Equal("Failed", mine.ResultStatus);
+        Assert.Contains("parciales", mine.FinalBlockReason);
+    }
+
+    [Theory]
+    [InlineData(EnrollmentStatus.Failed, "Failed")]
+    [InlineData(EnrollmentStatus.Regularized, "Regularized")]
+    public async Task Closed_gradebook_shows_the_condition_that_was_applied(EnrollmentStatus applied, string expected)
+    {
+        var (_, gradebook) = FinalScenario();
+        gradebook.Status = GradebookStatus.Closed;
+        var enrollment = Enrollment();
+        enrollment.Status = applied;
+        gradebook.GradeRevisions =
+        [
+            Revision(gradebook.Evaluations.ElementAt(0), enrollment, 2m, studentId: 40),
+            Revision(gradebook.Evaluations.ElementAt(1), enrollment, 3m, studentId: 40)
+        ];
+        gradebook.Evaluations.Add(new GradebookEvaluation { Id = 103, Name = "Recuperatorio", IsRecovery = true, MaximumScore = 10m, DisplayOrder = 4 });
+
+        var mine = await LoadMyGrades(gradebook);
+
+        Assert.Equal(expected, mine.ResultStatus);
+        if (applied == EnrollmentStatus.Failed) Assert.Equal("Libre: desaprobó todos los parciales.", mine.FinalBlockReason);
+        else Assert.Null(mine.FinalBlockReason);
+    }
+
+    private static (IGradebookRepository Repository, Gradebook Gradebook) FinalScenario()
+    {
+        var repository = Substitute.For<IGradebookRepository>();
+        var gradebook = Gradebook();
+        gradebook.Evaluations =
+        [
+            new GradebookEvaluation { Id = 100, Name = "1er Parcial", WeightPercentage = 34m, MaximumScore = 10m, DisplayOrder = 1 },
+            new GradebookEvaluation { Id = 101, Name = "2do Parcial", WeightPercentage = 33m, MaximumScore = 10m, DisplayOrder = 2 },
+            new GradebookEvaluation { Id = 102, Name = "IEFI", WeightPercentage = 33m, MaximumScore = 10m, DisplayOrder = 3 }
+        ];
+        repository.FindForUpdateAsync(10, Arg.Any<CancellationToken>()).Returns(gradebook);
+        repository.FindAsync(10, Arg.Any<CancellationToken>()).Returns(gradebook);
+        repository.GetRosterAsync(gradebook, Arg.Any<CancellationToken>()).Returns([Roster()]);
+        return (repository, gradebook);
+    }
+
+    private static void LowAttendance(IGradebookRepository repository)
+        => repository.GetAttendanceAsync(Arg.Any<IReadOnlyCollection<long>>(), Arg.Any<CancellationToken>())
+            .Returns([
+                new EnrollmentAttendanceRow(30, 75m, AttendanceRecordStatus.Present, 1),
+                new EnrollmentAttendanceRow(30, 75m, AttendanceRecordStatus.Absent, 1)
+            ]);
+
+    private static Task<GradebookDetailDto> SaveGrades(IGradebookRepository repository, params GradeEntryInput[] grades)
+        => new SaveGradeEntriesCommandHandler(repository, new GradebookPolicy(), new ImmediateUnitOfWork(), new FixedTimeProvider(Now))
+            .Handle(new SaveGradeEntriesCommand(10, grades, 99, true), TestContext.Current.CancellationToken);
+
     private static async Task<StudentGradebookDto> LoadMyGrades(Gradebook gradebook)
     {
         var students = Substitute.For<IStudentRepository>();

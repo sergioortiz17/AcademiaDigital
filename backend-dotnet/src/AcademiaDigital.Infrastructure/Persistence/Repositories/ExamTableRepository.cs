@@ -30,7 +30,8 @@ public sealed class ExamTableRepository(AppDbContext db) : IExamTableRepository
                 || (table.Status == ExamTableStatus.Open && db.Enrollments.Any(enrollment =>
                     enrollment.StudentId == studentId
                     && enrollment.CourseId == table.CourseId
-                    && enrollment.Status == EnrollmentStatus.Regularized)))
+                    && (enrollment.Status == EnrollmentStatus.Regularized
+                        || enrollment.Status == EnrollmentStatus.Failed))))
             .OrderByDescending(item => item.ExamDateUtc)
             .ToArrayAsync(ct);
 

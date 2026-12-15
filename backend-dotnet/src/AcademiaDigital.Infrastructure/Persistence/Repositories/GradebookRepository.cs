@@ -149,6 +149,20 @@ public sealed class GradebookRepository(AppDbContext db) : IGradebookRepository
             .ToArray();
     }
 
+    public async Task<IReadOnlyList<EnrollmentAttendanceRow>> GetAttendanceAsync(
+        IReadOnlyCollection<long> enrollmentIds, CancellationToken ct = default)
+    {
+        if (enrollmentIds.Count == 0) return [];
+        return await db.AttendanceRecords.AsNoTracking()
+            .Where(record => enrollmentIds.Contains(record.EnrollmentId))
+            .Select(record => new EnrollmentAttendanceRow(
+                record.EnrollmentId,
+                record.Enrollment.StudyPlanCourse!.ApprovalRule!.MinimumAttendancePercentage,
+                record.Status,
+                record.AttendanceSession.Units))
+            .ToArrayAsync(ct);
+    }
+
     public async Task SaveGradeRevisionsAsync(IReadOnlyList<GradeEntryRevision> revisions, CancellationToken ct = default)
     {
         foreach (var revision in revisions)

@@ -8,14 +8,19 @@ No trae migraciones.
 
 ### Agregado
 
+- Mesas de examen: quien quedó libre puede inscribirse a rendir desde la columna «Libre», y la inscripción queda registrada con esa condición.
 - Gestión de usuarios: píldora de carrera al lado de la de rol. Al elegir una carrera se listan solo los alumnos con esa carrera activa (la píldora de rol pasa a «Alumnos»); al elegir otro rol, la carrera se quita. Se combina con el buscador. La API acepta `careerId` en `GET /api/v1/admin/users` (opcional, compatible).
 
 ### Cambiado
 
+- Calificaciones: la asistencia ahora decide la condición. Quien no llega al mínimo de la materia queda «Libre», aunque tenga buenas notas. Se cuentan todas las asistencias cargadas, de clases abiertas y cerradas.
+- Calificaciones: quien desaprobó todos los parciales y no aprobó ningún recuperatorio queda «Libre»; mientras le quede un recuperatorio por rendir figura «Pendiente».
 - Calificaciones: el alumno ve cada nota apenas el docente la guarda, sin esperar a que la planilla se apruebe o publique. Las planillas en borrador que ya existan quedan visibles al desplegar.
 
 ### Corregido
 
+- Calificaciones: se podía cargar la IEFI a un alumno con los parciales desaprobados. Ahora no se habilita a quien quedó libre (por parciales o asistencia) o todavía tiene que aprobar un recuperatorio, y se puede cerrar la planilla sin esa nota.
+- Calificaciones: un recuperatorio podía ocupar el lugar de una IEFI sin rendir y dar la materia por regular.
 - Calificaciones del alumno: al reabrir una planilla desaparecían las notas parciales y solo quedaba la nota final.
 - Calificaciones del alumno: una cursada con instancias sin nota figuraba como «Libre»; ahora dice «Pendiente».
 - Calificaciones del alumno: no aparecían las notas de una comisión dictada en un cuatrimestre distinto al del plan, ni las de una instancia escrita con otras mayúsculas o espacios.

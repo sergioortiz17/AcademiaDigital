@@ -44,6 +44,8 @@ export interface GradebookStudent {
   conditionOverride?: ConditionOverride | null;
   /** Historial de cambios de condición, del más reciente al más antiguo. */
   conditionHistory?: ConditionOverride[];
+  /** Motivo por asistencia: null si llega al mínimo o la materia no lo exige. */
+  attendanceBlockReason?: string | null;
 }
 
 /** Cambio de condición hecho por Administración. status null = se quitó y volvió la calculada. */
@@ -114,6 +116,8 @@ export interface StudentGradebook {
   average: number | null;
   resultStatus: string | null;
   publishedAt: string | null;
+  /** Por qué no puede rendir la IEFI o quedó Libre. */
+  finalBlockReason?: string | null;
 }
 
 export interface GradebookFilters {

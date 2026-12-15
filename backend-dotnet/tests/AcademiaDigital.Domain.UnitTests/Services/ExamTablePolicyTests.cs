@@ -53,6 +53,39 @@ public sealed class ExamTablePolicyTests
         policy.EnsureCanPublish(table);
     }
 
+    [Theory]
+    [InlineData(EnrollmentStatus.Regularized, true)]
+    [InlineData(EnrollmentStatus.Failed, true)]
+    [InlineData(EnrollmentStatus.Enrolled, false)]
+    [InlineData(EnrollmentStatus.Withdrawn, false)]
+    public void Only_regular_or_free_students_can_register(EnrollmentStatus status, bool allowed)
+    {
+        var table = Table();
+        table.CourseId = 3;
+        table.Status = ExamTableStatus.Open;
+        table.RegistrationDeadlineUtc = Now.AddDays(1);
+        var enrollment = new Enrollment { CourseId = 3, Status = status };
+
+        var error = Record.Exception(() => policy.EnsureCanRegister(table, enrollment, Now));
+
+        Assert.Equal(allowed, error is null);
+    }
+
+    [Fact]
+    public void Registration_keeps_the_condition_the_student_had_before_the_result()
+    {
+        var registration = new ExamRegistration
+        {
+            Enrollment = new Enrollment { Status = EnrollmentStatus.Failed }
+        };
+        Assert.Equal("Libre", ExamTablePolicy.ConditionOf(registration));
+
+        registration.Enrollment.Status = EnrollmentStatus.Approved;
+        registration.PreviousEnrollmentStatus = EnrollmentStatus.Failed;
+        registration.ResultAppliedAt = Now;
+        Assert.Equal("Libre", ExamTablePolicy.ConditionOf(registration));
+    }
+
     private static ExamTable Table() => new()
     {
         CourseId = 3,

@@ -37,7 +37,8 @@ public sealed record ExamRegistrationDto(
     string LegajoNumber,
     int AttemptNumber,
     DateTime RegisteredAt,
-    ExamGradeDto? Result);
+    ExamGradeDto? Result,
+    string Condition);
 public sealed record ExamTableDto(
     long Id,
     string IdempotencyKey,
@@ -65,7 +66,8 @@ public sealed record StudentExamTableDto(
     bool CanRegister,
     long? RegistrationId,
     int? AttemptNumber,
-    ExamGradeDto? Result);
+    ExamGradeDto? Result,
+    string? RegistrationCondition);
 
 public sealed class GetExamTablesQueryHandler(IExamTableRepository repository)
 {
@@ -337,7 +339,7 @@ internal static class ExamTableMapper
         item.Id, item.EnrollmentId, item.StudentId,
         (item.Student.User.Username + " " + item.Student.User.LastName).Trim(),
         item.Student.LegajoNumber, item.AttemptNumber, item.RegisteredAt,
-        MapCurrentResult(item));
+        MapCurrentResult(item), ExamTablePolicy.ConditionOf(item));
 
     public static StudentExamTableDto MapStudent(ExamTable item, long studentId, DateTime nowUtc)
     {
@@ -347,7 +349,8 @@ internal static class ExamTableMapper
             registration is null && item.Status == ExamTableStatus.Open && nowUtc <= item.RegistrationDeadlineUtc,
             registration?.Id,
             registration?.AttemptNumber,
-            registration is null || item.Status != ExamTableStatus.Published ? null : MapCurrentResult(registration));
+            registration is null || item.Status != ExamTableStatus.Published ? null : MapCurrentResult(registration),
+            registration is null ? null : ExamTablePolicy.ConditionOf(registration));
     }
 
     private static ExamGradeDto? MapCurrentResult(ExamRegistration item)

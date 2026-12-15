@@ -23,7 +23,10 @@ export interface StudentExamTable {
   registrationId: number | null;
   attemptNumber: number | null;
   result: { outcome: 'Passed' | 'Failed' | 'Absent'; grade: number | null } | null;
+  /** Condición con la que se inscribió. */
+  registrationCondition?: ExamCondition | null;
 }
+export type ExamCondition = 'Regular' | 'Libre';
 export interface AcademicEnrollment {
   enrollmentId: number;
   courseId: number;
@@ -38,6 +41,7 @@ export interface ExamRegistration {
   studentId: number;
   attemptNumber: number;
   registeredAt: string;
+  condition?: ExamCondition;
 }
 
 @Injectable({ providedIn: 'root' })

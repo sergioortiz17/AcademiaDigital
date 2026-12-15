@@ -9,7 +9,12 @@ public sealed record GradebookRosterRow(
     string LegajoNumber,
     string Dni);
 
-public sealed record EnrollmentGradebookResult(long EnrollmentId, decimal Average, EnrollmentStatus Status);
+/// <summary>Average es null si el alumno quedó Libre sin todas las instancias regulares.</summary>
+public sealed record EnrollmentGradebookResult(long EnrollmentId, decimal? Average, EnrollmentStatus Status);
+
+/// <summary>Una asistencia cargada de la inscripción, con el mínimo que exige la materia (si lo define).</summary>
+public sealed record EnrollmentAttendanceRow(
+    long EnrollmentId, decimal? MinimumPercentage, AttendanceRecordStatus Status, int Units);
 
 public sealed record GradebookExamResultRow(
     long EnrollmentId,
@@ -38,6 +43,9 @@ public interface IGradebookRepository
     Task<IReadOnlyList<GradebookRosterRow>> GetSectionRosterAsync(CourseSection section, CancellationToken ct = default);
     Task<IReadOnlyList<GradebookExamResultRow>> GetLatestExamResultsAsync(
         int courseId, int academicYear, IReadOnlyCollection<long> enrollmentIds, CancellationToken ct = default);
+    /// <summary>Asistencias de clases abiertas y cerradas, tal como las ve el docente.</summary>
+    Task<IReadOnlyList<EnrollmentAttendanceRow>> GetAttendanceAsync(
+        IReadOnlyCollection<long> enrollmentIds, CancellationToken ct = default);
     Task SaveGradeRevisionsAsync(IReadOnlyList<GradeEntryRevision> revisions, CancellationToken ct = default);
     /// <summary>Borra la nota actual de cada par (evaluación, inscripción); las revisiones quedan en el historial.</summary>
     Task ClearCurrentGradesAsync(long gradebookId, IReadOnlyList<(long EvaluationId, long EnrollmentId)> grades, CancellationToken ct = default);

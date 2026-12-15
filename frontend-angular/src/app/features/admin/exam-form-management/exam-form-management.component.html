@@ -47,12 +47,12 @@
             </ng-template>
           </th>
           <td><input type="checkbox" [(ngModel)]="row.regular" [name]="'regular-' + row.courseId" [disabled]="!editingYears.has(year)" [attr.aria-label]="row.name + ': habilitar Regular'"></td>
-          <td><input type="checkbox" disabled [attr.aria-label]="row.name + ': Libre no disponible'"></td>
+          <td><input type="checkbox" disabled [attr.aria-label]="row.name + ': Libre, según la condición del alumno'"></td>
         </tr></tbody>
       </table></div>
     </section>
     <p *ngIf="planId && !rows.length && !loading">No hay materias en el formulario. Agreg&#225; una materia del plan.</p>
-    <p class="preview-note">Libre a&#250;n no est&#225; habilitado para inscripciones. Los nombres y opciones editados aqu&#237; pertenecen al borrador del formulario.</p>
+    <p class="preview-note">La columna Libre se habilita sola a cada alumno que qued&#243; libre. Los nombres y opciones editados aqu&#237; pertenecen al borrador del formulario.</p>
     <div class="add-toolbar"><button type="button" class="edit-link" [disabled]="!planId || loading || !availableSubjects.length" (click)="adding = !adding">Agregar materia +</button></div>
     <div *ngIf="adding" class="add-editor">
       <label>Materia<select [(ngModel)]="newCourseId" name="newCourse"><option [ngValue]="0">Seleccionar materia</option><option *ngFor="let item of availableSubjects" [ngValue]="item.courseId">{{ item.courseName }}</option></select></label>

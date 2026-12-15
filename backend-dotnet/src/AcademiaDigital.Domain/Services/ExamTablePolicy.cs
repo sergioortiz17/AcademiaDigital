@@ -38,8 +38,20 @@ public sealed class ExamTablePolicy
             throw new InvalidOperationException("La inscripción a esta mesa de examen está cerrada.");
         if (enrollment.CourseId != table.CourseId)
             throw new ArgumentException("La inscripción no pertenece a la materia de la mesa de examen.");
-        if (enrollment.Status != EnrollmentStatus.Regularized)
-            throw new InvalidOperationException("Solo una inscripción regularizada puede inscribirse a un examen final.");
+        if (enrollment.Status is not EnrollmentStatus.Regularized and not EnrollmentStatus.Failed)
+            throw new InvalidOperationException("Solo una cursada Regular o Libre puede inscribirse a un examen final.");
+    }
+
+    /// <summary>
+    /// Condición con la que el alumno rinde: «Libre» o «Regular». Una vez publicado el resultado la
+    /// inscripción puede haber cambiado, así que vale la que tenía antes.
+    /// </summary>
+    public static string ConditionOf(ExamRegistration registration)
+    {
+        var status = registration.ResultAppliedAt.HasValue
+            ? registration.PreviousEnrollmentStatus
+            : registration.Enrollment?.Status;
+        return status == EnrollmentStatus.Failed ? "Libre" : "Regular";
     }
 
     public void EnsureCanStartGrading(ExamTable table)

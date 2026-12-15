@@ -6,18 +6,30 @@ namespace AcademiaDigital.Domain.Services;
 /// Nota de una evaluación para el cálculo de condición. Las instancias regulares (IsRecovery=false)
 /// llevan peso; las recuperaciones (IsRecovery=true) no aportan peso propio: por valor reemplazan a
 /// la instancia regular desaprobada más baja. HasScore=false = todavía sin nota cargada.
+/// IsFinal marca la instancia final (IEFI); las demás instancias regulares son los parciales.
 /// </summary>
 public readonly record struct EvaluationScore(
-    bool IsRecovery, bool HasScore, decimal Score, decimal MaximumScore, decimal WeightPercentage);
+    bool IsRecovery, bool HasScore, decimal Score, decimal MaximumScore, decimal WeightPercentage, bool IsFinal = false);
+
+/// <summary>Motivo por el que un alumno no puede rendir la IEFI.</summary>
+public enum FinalBlock
+{
+    /// <summary>Administración le asignó la condición Libre.</summary>
+    AssignedFree,
+    /// <summary>Libre: su asistencia no llega al mínimo de la materia.</summary>
+    LowAttendance,
+    /// <summary>Libre: desaprobó todos los parciales y no le quedan recuperatorios.</summary>
+    AllPartialsFailed,
+    /// <summary>Desaprobó todos los parciales y todavía puede recuperar alguno.</summary>
+    AwaitingRecovery
+}
 
 /// <summary>
-/// Resultado del cálculo. Pending=true cuando no se puede cerrar la condición todavía (queda alguna
-/// instancia regular sin nota que ninguna recuperación cubre). En ese caso Average/Status son null.
+/// Resultado del cálculo. Pending=true cuando la condición todavía no se puede definir (falta una nota
+/// regular o puede recuperar un parcial): Status es null. Average sale solo si todas las instancias
+/// regulares tienen nota.
 /// </summary>
-public sealed record GradebookResult(decimal? Average, EnrollmentStatus? Status, bool Pending)
-{
-    public static GradebookResult PendingResult() => new(null, null, true);
-}
+public sealed record GradebookResult(decimal? Average, EnrollmentStatus? Status, bool Pending);
 
 public sealed class GradebookPolicy
 {
@@ -127,19 +139,24 @@ public sealed class GradebookPolicy
 
     /// <summary>
     /// Para cerrar, cada alumno necesita nota (o ausente) en todas las instancias regulares: al
-    /// cerrar se aplica la condición final. Las recuperaciones siguen siendo opcionales.
+    /// cerrar se aplica la condición final. Las recuperaciones siguen siendo opcionales y quien no
+    /// puede rendir la IEFI (<paramref name="withoutFinal"/>, por inscripción) no la necesita.
     /// </summary>
-    public void EnsureGradesComplete(Gradebook gradebook, int rosterCount)
+    public void EnsureGradesComplete(Gradebook gradebook, int rosterCount, IReadOnlySet<long>? withoutFinal = null)
     {
-        var regularEvaluationIds = gradebook.Evaluations.Where(e => !e.IsRecovery).Select(e => e.Id).ToHashSet();
-        if (regularEvaluationIds.Count == 0)
+        var regular = gradebook.Evaluations.Where(e => !e.IsRecovery).ToArray();
+        if (regular.Length == 0)
             throw new InvalidOperationException("La planilla no tiene instancias regulares configuradas.");
+        var regularEvaluationIds = regular.Select(e => e.Id).ToHashSet();
+        var finalIds = regular.Where(e => IsFinalInstance(e.Name)).Select(e => e.Id).ToHashSet();
+        var exempt = withoutFinal ?? new HashSet<long>();
         var currentRegular = gradebook.GradeRevisions
-            .Where(item => item.IsCurrent && regularEvaluationIds.Contains(item.EvaluationId))
+            .Where(item => item.IsCurrent && regularEvaluationIds.Contains(item.EvaluationId)
+                && !(finalIds.Contains(item.EvaluationId) && exempt.Contains(item.EnrollmentId)))
             .Select(item => (item.EvaluationId, item.EnrollmentId))
             .Distinct()
             .Count();
-        if (currentRegular != rosterCount * regularEvaluationIds.Count)
+        if (currentRegular != rosterCount * regularEvaluationIds.Count - exempt.Count * finalIds.Count)
             throw new InvalidOperationException(
                 "Para cerrar la planilla, cada estudiante necesita nota (o ausente) en todas las instancias regulares.");
     }
@@ -174,8 +191,10 @@ public sealed class GradebookPolicy
             throw new InvalidOperationException("Revise las fechas de la planilla: " + string.Join(" ", problems));
     }
 
-    private static bool IsIefi(GradebookEvaluation evaluation) =>
-        evaluation.Name.Contains("IEFI", StringComparison.OrdinalIgnoreCase);
+    /// <summary>La IEFI es la instancia final de la cursada; se la reconoce por su nombre.</summary>
+    public static bool IsFinalInstance(string name) => name.Contains("IEFI", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsIefi(GradebookEvaluation evaluation) => IsFinalInstance(evaluation.Name);
 
     private static string Format(DateOnly date) => date.ToString("dd/MM/yyyy");
 
@@ -217,13 +236,45 @@ public sealed class GradebookPolicy
     }
 
     /// <summary>
+    /// null = el alumno puede rendir la IEFI. No puede si quedó Libre (por asistencia, por haber
+    /// desaprobado todos los parciales o porque Administración lo asignó) o si todavía le falta aprobar un
+    /// recuperatorio. Una condición Regular o Promocionado asignada por Administración lo habilita.
+    /// </summary>
+    public static FinalBlock? GetFinalBlock(
+        IReadOnlyCollection<EvaluationScore> evaluations, bool lowAttendance, EnrollmentStatus? assigned = null)
+    {
+        if (assigned is EnrollmentStatus.Regularized or EnrollmentStatus.Promoted) return null;
+        if (assigned == EnrollmentStatus.Failed) return FinalBlock.AssignedFree;
+        return lowAttendance ? FinalBlock.LowAttendance : CheckPartials(evaluations);
+    }
+
+    // Solo aplica a planillas con IEFI: un parcial sin nota todavía no cuenta como desaprobado, y aprobar
+    // cualquier recuperatorio ya significa que no desaprobó todos.
+    private static FinalBlock? CheckPartials(IReadOnlyCollection<EvaluationScore> evaluations)
+    {
+        if (!evaluations.Any(e => e.IsFinal)) return null;
+        var partials = evaluations.Where(e => !e.IsRecovery && !e.IsFinal).ToArray();
+        if (partials.Length == 0 || partials.Any(e => !e.HasScore || !IsFailed(e))) return null;
+        var recoveries = evaluations.Where(e => e.IsRecovery).ToArray();
+        if (recoveries.Any(e => e.HasScore && !IsFailed(e))) return null;
+        return recoveries.Count(e => e.HasScore) < Math.Min(partials.Length, recoveries.Length)
+            ? FinalBlock.AwaitingRecovery
+            : FinalBlock.AllPartialsFailed;
+    }
+
+    private static bool IsFailed(EvaluationScore e) => e.Score / e.MaximumScore * 10m <= InstancePassThreshold;
+
+    /// <summary>
     /// Calcula promedio y condición a partir de las notas de las evaluaciones de un alumno,
     /// aplicando recuperaciones por valor: cada recuperación cargada reemplaza la nota de la
     /// instancia regular desaprobada más baja (las ausentes/ sin nota se priorizan como las peores).
     /// El promedio sale de las instancias regulares (con sus reemplazos), con sus pesos originales.
     /// Si tras aplicar recuperaciones queda alguna instancia regular sin nota, devuelve Pending.
+    /// Con asistencia bajo el mínimo, o con todos los parciales desaprobados sin más recuperatorios,
+    /// la condición es Libre aunque falte la IEFI.
     /// </summary>
-    public GradebookResult CalculateResult(IReadOnlyCollection<EvaluationScore> evaluations, CourseApprovalRule? rule)
+    public GradebookResult CalculateResult(
+        IReadOnlyCollection<EvaluationScore> evaluations, CourseApprovalRule? rule, bool lowAttendance = false)
     {
         var instances = evaluations.Where(e => !e.IsRecovery).ToList();
         if (instances.Count == 0 || instances.Sum(e => e.WeightPercentage) != 100m)
@@ -233,7 +284,8 @@ public sealed class GradebookPolicy
         var slots = instances
             .Select(e => new InstanceSlot(
                 Normalized: e.HasScore ? e.Score / e.MaximumScore * 10m : (decimal?)null,
-                WeightPercentage: e.WeightPercentage))
+                WeightPercentage: e.WeightPercentage,
+                IsFinal: e.IsFinal))
             .ToList();
 
         // Recuperaciones cargadas, como notas normalizadas 0-10 disponibles para cubrir instancias.
@@ -243,12 +295,14 @@ public sealed class GradebookPolicy
             .OrderByDescending(v => v) // usar la mejor recuperación para la peor instancia
             .ToList();
 
-        // Instancias que necesitan recuperación: sin nota (las peores) o desaprobadas (<= umbral),
-        // ordenadas de peor a mejor. Se les asigna la mejor recuperación disponible, en orden.
+        // Instancias que necesitan recuperación: parciales sin nota (los peores) o instancias
+        // desaprobadas (<= umbral). Primero los parciales, de peor a mejor; una IEFI sin rendir no se
+        // cubre con un recuperatorio.
         var needy = slots
             .Select((slot, idx) => (slot, idx))
-            .Where(x => x.slot.Normalized is null || x.slot.Normalized.Value <= InstancePassThreshold)
-            .OrderBy(x => x.slot.Normalized ?? decimal.MinValue) // sin nota = lo más bajo
+            .Where(x => x.slot.Normalized is null ? !x.slot.IsFinal : x.slot.Normalized.Value <= InstancePassThreshold)
+            .OrderBy(x => x.slot.IsFinal)
+            .ThenBy(x => x.slot.Normalized ?? decimal.MinValue) // sin nota = lo más bajo
             .ToList();
 
         var recoveryIndex = 0;
@@ -259,13 +313,18 @@ public sealed class GradebookPolicy
             recoveryIndex++;
         }
 
-        // Opción I: si tras aplicar recuperaciones queda una instancia sin nota, la condición queda
-        // pendiente (no se puede cerrar todavía). El caso "ausente = desaprobó" será una tarea aparte.
-        if (slots.Any(s => s.Normalized is null))
-            return GradebookResult.PendingResult();
+        decimal? average = slots.Any(s => s.Normalized is null)
+            ? null
+            : decimal.Round(
+                slots.Sum(s => s.Normalized!.Value * s.WeightPercentage / 100m), 2, MidpointRounding.AwayFromZero);
 
-        var average = decimal.Round(
-            slots.Sum(s => s.Normalized!.Value * s.WeightPercentage / 100m), 2, MidpointRounding.AwayFromZero);
+        var partialsBlock = CheckPartials(evaluations);
+        if (lowAttendance || partialsBlock == FinalBlock.AllPartialsFailed)
+            return new GradebookResult(average, EnrollmentStatus.Failed, Pending: false);
+        // Puede recuperar, o falta una nota: la condición queda pendiente.
+        if (partialsBlock == FinalBlock.AwaitingRecovery || average is null)
+            return new GradebookResult(average, null, Pending: true);
+
         var minimumRegular = rule?.MinimumRegularGrade ?? 6m;
 
         // Para promocionar: además del flag y del mínimo de promoción, TODAS las notas que cuentan
@@ -283,5 +342,5 @@ public sealed class GradebookPolicy
         return new GradebookResult(average, status, Pending: false);
     }
 
-    private readonly record struct InstanceSlot(decimal? Normalized, decimal WeightPercentage);
+    private readonly record struct InstanceSlot(decimal? Normalized, decimal WeightPercentage, bool IsFinal);
 }

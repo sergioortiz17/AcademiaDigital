@@ -43,6 +43,25 @@ describe('Real exam enrollment integration', () => {
     expect(component.tables[0].enrollmentId).toBe(81);
   });
 
+  it('lets a free student register only as free', async () => {
+    students.getMyAcademicProgress.mockReturnValue(of({ studentId: 9, careerName: 'Software', courses: [
+      { courseId: 1, yearNumber: 1, enrollmentStatus: 'Failed' },
+      { courseId: 2, yearNumber: 2, enrollmentStatus: 'Regularized' }
+    ] }));
+    exams.getAcademicEnrollments.mockReturnValue(of([
+      { enrollmentId: 91, courseId: 1, status: 'Failed', academicYear: 2026, semester: 1 }
+    ]));
+    await component.load();
+    const free = component.tables[0];
+
+    expect([free.condition, free.enrollmentId]).toEqual(['Libre', 91]);
+    component.select(free);
+    expect(component.isChecked(free, 'Libre')).toBe(true);
+    expect(component.isChecked(free, 'Regular')).toBe(false);
+    await component.submit();
+    expect(exams.register).toHaveBeenCalledExactlyOnceWith(1, 91);
+  });
+
   it('posts the selected exam and enrollment ids only after confirmation', async () => {
     component.select(component.tables[0]);
     exams.getMine.mockReturnValue(of([{ ...table(1), registrationId: 101, canRegister: false }, table(2)]));
