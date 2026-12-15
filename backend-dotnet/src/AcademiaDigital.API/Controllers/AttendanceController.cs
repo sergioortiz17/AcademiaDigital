@@ -111,14 +111,16 @@ public sealed class AttendanceController(
         [FromBody] JustifyAttendanceRecordRequest request,
         CancellationToken ct)
     {
-        var guard = RequireAdmin();
+        // Personal en cualquier comisión; el docente, en las suyas y con el día abierto.
+        var guard = RequireAdminOrProfessor();
         if (guard is not null) return guard;
         var created = await justifyHandler.Handle(new JustifyAttendanceRecordCommand(
             recordId,
             request.Category,
             request.Reason,
             request.EvidenceUrl,
-            CurrentUserId!.Value), ct);
+            CurrentUserId!.Value,
+            IsStaff), ct);
         return StatusCode(StatusCodes.Status201Created, created);
     }
 

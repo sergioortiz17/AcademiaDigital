@@ -1,8 +1,8 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import * as ExcelJS from 'exceljs';
-import { concat, forkJoin, of } from 'rxjs';
-import { catchError, toArray } from 'rxjs/operators';
+import { forkJoin, from, of } from 'rxjs';
+import { catchError, concatMap, toArray } from 'rxjs/operators';
 import { CareerService, Career } from '../../core/services/career.service';
 import { TeacherService, TeacherAssignment } from '../../core/services/teacher.service';
 import {
@@ -10,24 +10,20 @@ import {
   AttendanceSession,
   PositionLatenessRule,
   AttendanceRecordStatus,
-  SaveAttendanceRecordInput,
+  CreateAttendanceSessionRequest,
   parseDateOnly,
   translateAttendanceError
 } from '../../core/services/attendance.service';
 import { NewSessionDialogComponent } from './new-session-dialog/new-session-dialog.component';
+import { JustifyAttendanceDialogComponent, JustifyAttendanceDialogResult } from '../admin/attendance-management/justify-attendance-dialog/justify-attendance-dialog.component';
+import {
+  ColumnStatus, EditableCell, applyJustification, applyStatus, buildSaves, countPending, isChanged, isLocked,
+  isSessionEditable, nextStatus, runSaves, setColumn
+} from '../../core/utils/attendance-editing';
 import { GradebookService, SectionStudent } from '../../core/services/gradebook.service';
 import { attendancePercentage } from '../../core/utils/attendance-math';
 import { courseDisplayName, mostFrequentId } from '../../core/utils/academic-labels';
 
-interface EditableCell {
-  recordId: number | null;
-  status: AttendanceRecordStatus | null;
-  /** Estado guardado en el servidor, para saber qué cambió. */
-  saved: AttendanceRecordStatus | null;
-}
-
-/** Orden al tocar una celda: vacía → Presente → Ausente → Tarde → vacía. */
-const CYCLE: (AttendanceRecordStatus | null)[] = [null, 'Present', 'Absent', 'Late'];
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto',
   'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -196,26 +192,49 @@ export class AttendanceComponent implements OnInit {
     }
   }
 
-  /** Un toque rota el estado: vacía → P → A → T → vacía. Las justificadas no se tocan. */
+  /**
+   * Un toque rota el estado: vacía → P → A → T → J. La J pide el motivo (categoría y detalle) y se
+   * justifica al guardar. Una J ya guardada no se cambia.
+   */
   cycle(row: StudentRow, session: AttendanceSession): void {
     if (!this.isSessionEditable(session)) return;
     const cell = this.cellFor(row, session);
-    if (cell.status === 'Justified') return;
-    // Una celda ya guardada no vuelve a vacía (el servidor no borra registros): rota entre P, A y T.
-    const options = cell.saved != null ? CYCLE.filter(status => status != null) : CYCLE;
-    cell.status = options[(options.indexOf(cell.status) + 1) % options.length];
+    if (isLocked(cell)) return;
     this.selectStudent(row);
+    const next = nextStatus(cell);
+    if (next !== 'Justified') { applyStatus(cell, next); return; }
+    this.dialog.open(JustifyAttendanceDialogComponent, {
+      width: '450px',
+      disableClose: true,
+      data: {
+        dayLabel: this.formatDay(session.sessionDate),
+        record: {
+          id: cell.recordId, enrollmentId: row.enrollmentId, studentId: row.studentId, studentName: row.studentName,
+          legajoNumber: row.legajoNumber, dni: row.dni, status: cell.status, notes: null, updatedAt: null, justification: null
+        }
+      }
+    }).afterClosed().subscribe((result: JustifyAttendanceDialogResult | null) => {
+      if (result) applyJustification(cell, result);
+      else applyStatus(cell, nextStatus(cell, true));
+      this.cdr.markForCheck();
+    });
   }
 
-  /** Marca presentes a todos los que todavía no tienen estado en ese día. */
-  markAllPresent(session: AttendanceSession, event?: Event): void {
-    event?.stopPropagation();
+  /** Pone el mismo estado a todo el día (después se corrigen de a uno). */
+  markColumn(session: AttendanceSession, status: ColumnStatus, onlyEmpty = false): void {
     if (!this.isSessionEditable(session)) return;
-    for (const row of this.rows) {
-      const cell = this.cellFor(row, session);
-      if (cell.status == null) cell.status = 'Present';
-    }
+    setColumn(this.rows, session.id, status, onlyEmpty);
     this.cdr.markForCheck();
+  }
+
+  /** La celda tiene cambios sin guardar. */
+  changed(row: StudentRow, session: AttendanceSession): boolean {
+    return isChanged(row.cells[session.id]);
+  }
+
+  /** J guardada: la celda ya no se toca. */
+  locked(row: StudentRow, session: AttendanceSession): boolean {
+    return isLocked(row.cells[session.id]);
   }
 
   private cellFor(row: StudentRow, session: AttendanceSession): EditableCell {
@@ -224,42 +243,7 @@ export class AttendanceComponent implements OnInit {
 
   /** Celdas modificadas y sin guardar (en cualquier mes). */
   get pendingChanges(): number {
-    let count = 0;
-    for (const row of this.rows)
-      for (const cell of Object.values(row.cells))
-        if (cell.status !== cell.saved) count++;
-    return count;
-  }
-
-  /** "Hoy" crea el día de clase de hoy con un toque (día completo). */
-  get todayExists(): boolean {
-    const today = this.todayDateOnly();
-    return this.allSessions.some(s => s.sessionDate.slice(0, 10) === today);
-  }
-
-  addToday(): void {
-    const assignment = this.selectedAssignment;
-    if (!assignment || this.isCreating) return;
-    if (this.todayExists) { this.showError('El día de hoy ya está cargado.'); return; }
-    this.isCreating = true;
-    this.attendanceService.createSession({
-      courseSectionId: assignment.courseSectionId,
-      sessionDate: this.todayDateOnly(),
-      scope: 'FullDay',
-      units: 1
-    }).subscribe({
-      next: () => {
-        this.isCreating = false;
-        this.currentMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-        this.successMsg = 'Día de hoy agregado. Toque cada celda para marcar P, A o T.';
-        this.loadSessions();
-        setTimeout(() => { this.successMsg = ''; this.cdr.detectChanges(); }, 4000);
-      },
-      error: (err) => {
-        this.isCreating = false;
-        this.showError(translateAttendanceError(err.message, 'Error al crear el día.'));
-      }
-    });
+    return countPending(this.rows);
   }
 
   private todayDateOnly(): string {
@@ -268,9 +252,7 @@ export class AttendanceComponent implements OnInit {
   }
 
   isSessionEditable(session: AttendanceSession): boolean {
-    if (session.status !== 'Open') return false;
-    if (session.isAdministrativelyReopened) return true;
-    return new Date() <= new Date(session.editDeadlineUtc);
+    return isSessionEditable(session, false);
   }
 
   onPositionChange(): void {
@@ -406,22 +388,29 @@ export class AttendanceComponent implements OnInit {
     const dialogRef = this.dialog.open(NewSessionDialogComponent, {
       width: '480px',
       disableClose: true,
-      data: { courseSectionId: assignment.courseSectionId, assignmentStartedOn: assignment.startedOn }
+      data: {
+        courseSectionId: assignment.courseSectionId,
+        assignmentStartedOn: assignment.startedOn,
+        academicYear: assignment.academicYear,
+        existingFullDays: this.allSessions.filter(x => x.scope === 'FullDay').map(x => x.sessionDate.slice(0, 10))
+      }
     });
 
-    dialogRef.afterClosed().subscribe((request) => {
-      if (!request) return;
+    // Se crean de a uno; cada día queda como columna para todos los alumnos.
+    dialogRef.afterClosed().subscribe((requests: CreateAttendanceSessionRequest[] | null) => {
+      if (!requests?.length) return;
       this.isCreating = true;
-      this.attendanceService.createSession(request).subscribe({
-        next: () => {
+      from(requests).pipe(concatMap(request => this.attendanceService.createSession(request)), toArray()).subscribe({
+        next: created => {
           this.isCreating = false;
-          this.successMsg = 'Día creado correctamente.';
+          this.successMsg = created.length > 1 ? `${created.length} días creados.` : 'Día creado correctamente.';
           this.loadSessions();
           setTimeout(() => { this.successMsg = ''; this.cdr.detectChanges(); }, 4000);
         },
         error: (err) => {
           this.isCreating = false;
-          this.showError(translateAttendanceError(err.message, 'Error al crear el día.'));
+          this.loadSessions();
+          this.showError(translateAttendanceError(err.message, 'Error al crear los días.'));
         }
       });
     });
@@ -452,34 +441,17 @@ export class AttendanceComponent implements OnInit {
 
   saveAll(): void {
     if (this.isSaving) return;
-
     // Se guardan los días con cambios de cualquier mes (no solo el que está a la vista).
-    const requests = this.allSessions
-      .filter(session => this.isSessionEditable(session))
-      .map(session => {
-        const records: SaveAttendanceRecordInput[] = [];
-        for (const row of this.rows) {
-          const cell = row.cells[session.id];
-          if (cell?.status != null && cell.status !== 'Justified' && cell.status !== cell.saved) {
-            records.push({ enrollmentId: row.enrollmentId, status: cell.status });
-          }
-        }
-        return { session, records };
-      })
-      .filter(item => item.records.length > 0);
-
-    if (requests.length === 0) {
+    const saves = buildSaves(this.rows, this.allSessions.filter(session => this.isSessionEditable(session)).map(session => session.id));
+    if (saves.length === 0) {
       this.showError('No hay cambios para guardar.');
       return;
     }
 
     this.isSaving = true;
     this.errorMsg = '';
-    // Un día por vez: en paralelo, las transacciones serializables de cada día chocaban en la base.
-    // Si uno falla, los anteriores ya quedaron guardados y reintentar los reenvía sin efecto (upsert).
-    const calls = requests.map(item => this.attendanceService.saveRecords(item.session.id, item.records));
-
-    concat(...calls).pipe(toArray()).subscribe({
+    // Un día por vez (en paralelo chocaban las transacciones); las J se justifican después de guardar.
+    runSaves(this.attendanceService, saves).subscribe({
       next: () => {
         this.isSaving = false;
         this.successMsg = 'Asistencia guardada correctamente.';
@@ -488,6 +460,7 @@ export class AttendanceComponent implements OnInit {
       },
       error: (err) => {
         this.isSaving = false;
+        this.loadSessions();
         this.showError(translateAttendanceError(err.message, 'Error al guardar la asistencia.'));
       }
     });

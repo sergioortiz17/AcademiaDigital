@@ -5,7 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom, Subject as DestroySubject, takeUntil, timeout } from 'rxjs';
 import { Career, CareerService } from '../../../core/services/career.service';
-import { pickDefaultCareer } from '../../../core/utils/default-career';
+import { latestPlan, pickDefaultCareer } from '../../../core/utils/default-career';
 import { StudyPlan, Subject, SubjectService } from '../../../core/services/subject.service';
 
 export interface FormRow { courseId: number; name: string; year: number; regular: boolean; }
@@ -109,8 +109,4 @@ export class ExamFormManagementComponent implements OnInit, OnDestroy {
   }
 }
 
-/** Plan más reciente: el de vigencia más nueva y, si empatan, el de versión más alta. */
-export function latestPlan(plans: StudyPlan[]): StudyPlan | undefined {
-  const time = (plan: StudyPlan) => Date.parse(plan.effectiveFrom) || 0;
-  return [...plans].sort((a, b) => time(b) - time(a) || b.versionNumber - a.versionNumber)[0];
-}
+export { latestPlan };

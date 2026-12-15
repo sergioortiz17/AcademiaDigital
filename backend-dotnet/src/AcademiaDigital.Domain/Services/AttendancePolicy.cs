@@ -56,11 +56,15 @@ public sealed class AttendancePolicy
         return occurrenceEnd.Add(DefaultEditWindow);
     }
 
-    public void EnsureEditable(AttendanceSession session, DateTime nowUtc)
+    /// <summary>
+    /// Un día cerrado no se edita (Administración lo reabre con motivo). La ventana de 48 horas
+    /// vale para el docente; Administración puede corregir un día abierto en cualquier momento.
+    /// </summary>
+    public void EnsureEditable(AttendanceSession session, DateTime nowUtc, bool isAdministration = false)
     {
         if (session.Status != AttendanceSessionStatus.Open)
             throw new InvalidOperationException("La clase de asistencia está cerrada.");
-        if (!session.IsAdministrativelyReopened && nowUtc > session.EditDeadlineUtc)
+        if (!isAdministration && !session.IsAdministrativelyReopened && nowUtc > session.EditDeadlineUtc)
             throw new InvalidOperationException("La ventana de edición de asistencia de 48 horas ha expirado.");
     }
 

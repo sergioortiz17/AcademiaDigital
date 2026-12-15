@@ -62,6 +62,18 @@
         <input matInput placeholder="Buscar por nombre, apellido" [(ngModel)]="searchTerm">
         <mat-icon matSuffix>search</mat-icon>
       </mat-form-field>
+
+      <div class="toolbar-actions">
+        <button mat-stroked-button [disabled]="!selectedTeachingPositionId || isCreating" (click)="openNewSessionDialog()"
+          matTooltip="Una o varias fechas a la vez">
+          <mat-icon>add</mat-icon>
+          Nuevos días
+        </button>
+        <button mat-raised-button color="primary" [disabled]="isSaving || pendingChanges === 0" (click)="saveAll()">
+          <mat-spinner diameter="18" *ngIf="isSaving"></mat-spinner>
+          <span *ngIf="!isSaving">Guardar{{ pendingChanges ? ' (' + pendingChanges + ')' : '' }}</span>
+        </button>
+      </div>
     </div>
 
     <div class="loading-overlay" *ngIf="isLoading">
@@ -71,16 +83,28 @@
     <ng-container *ngIf="!isLoading">
 
       <p class="status-legend" *ngIf="visibleSessions.length > 0">
-        <strong>P</strong> Presente · <strong>T</strong> Tarde · <strong>A</strong> Ausente · <strong>J</strong> Justificada
+        Toque una celda: <strong>P</strong> Presente → <strong>A</strong> Ausente → <strong>T</strong> Tarde →
+        <strong>J</strong> Justificada (pide el motivo). <mat-icon inline>done_all</mat-icon> marca a todos ese día.
+        Un día cerrado se reabre con <mat-icon inline>lock</mat-icon> antes de editarlo.
       </p>
 
-      <div class="table-wrap" *ngIf="visibleSessions.length > 0">
+      <div class="table-wrap" *ngIf="visibleSessions.length > 0 && rows.length > 0">
         <table class="attendance-table">
           <thead>
             <tr>
               <th class="student-col">Alumno</th>
               <th *ngFor="let s of visibleSessions" class="day-col">
                 {{ formatDay(s.sessionDate) }}
+                <button *ngIf="isSessionEditable(s)" mat-icon-button class="column-btn"
+                  matTooltip="Marcar a todos este día" [matMenuTriggerFor]="columnMenu" (click)="$event.stopPropagation()">
+                  <mat-icon>done_all</mat-icon>
+                </button>
+                <mat-menu #columnMenu="matMenu">
+                  <button mat-menu-item (click)="markColumn(s, 'Present')">Todos presentes</button>
+                  <button mat-menu-item (click)="markColumn(s, 'Absent')">Todos ausentes</button>
+                  <button mat-menu-item (click)="markColumn(s, 'Late')">Todos tarde</button>
+                  <button mat-menu-item (click)="markColumn(s, 'Present', true)">Completar vacíos con presente</button>
+                </mat-menu>
                 <button
                   *ngIf="s.status === 'Closed'"
                   mat-icon-button
@@ -101,15 +125,13 @@
               [class.selected-row]="selectedEnrollmentId === row.enrollmentId"
               (click)="selectStudent(row)" (focusin)="selectStudent(row)">
               <td class="student-col">{{ row.studentName }}</td>
-              <td *ngFor="let s of visibleSessions" class="day-col status-cell">
-                <ng-container *ngIf="row.cells[s.id] as cell; else noCell">
-                  <span *ngIf="cell.status === 'Present'">P</span>
-                  <span *ngIf="cell.status === 'Late'">T</span>
-                  <span *ngIf="cell.status === 'Absent'">A</span>
-                  <span *ngIf="cell.status === 'Justified'" class="justified-badge">J</span>
-                  <span *ngIf="!cell.status">—</span>
-                </ng-container>
-                <ng-template #noCell>—</ng-template>
+              <td *ngFor="let s of visibleSessions" class="day-col status-cell" (click)="$event.stopPropagation()">
+                <button type="button" class="cell-mark"
+                  [ngClass]="'cell-mark--' + (row.cells[s.id]?.status ?? 'empty').toLowerCase()"
+                  [class.cell-mark--changed]="changed(row, s)"
+                  [disabled]="!isSessionEditable(s) || locked(row, s)"
+                  [attr.aria-label]="row.studentName + ', ' + formatDay(s.sessionDate)"
+                  (click)="cycle(row, s)">{{ statusLetter(row.cells[s.id]?.status ?? null) || '—' }}</button>
               </td>
               <td class="avg-col">
                 <span *ngIf="attendancePercentage(row) !== null">{{ attendancePercentage(row) }}%</span>

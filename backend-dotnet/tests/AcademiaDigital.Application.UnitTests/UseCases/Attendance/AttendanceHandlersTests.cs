@@ -174,6 +174,44 @@ public sealed class AttendanceHandlersTests
             Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task Teacher_justifies_in_an_open_session_of_their_own()
+    {
+        var attendance = Substitute.For<IAttendanceRepository>();
+        var record = new AttendanceRecord { Id = 20, AttendanceSessionId = 10, Status = AttendanceRecordStatus.Late };
+        attendance.FindRecordForUpdateAsync(20, Arg.Any<CancellationToken>()).Returns(record);
+        attendance.CanTeacherManageSessionAsync(99, 10, Arg.Any<CancellationToken>()).Returns(true);
+        attendance.FindSessionAsync(10, Arg.Any<CancellationToken>()).Returns(Session());
+        var handler = new JustifyAttendanceRecordCommandHandler(
+            attendance, new AttendancePolicy(), new ImmediateUnitOfWork(), new FixedTimeProvider(Now));
+
+        var result = await handler.Handle(new JustifyAttendanceRecordCommand(
+            20, "Médica", "Certificado", null, 99, IsAdmin: false), TestContext.Current.CancellationToken);
+
+        Assert.Equal("Médica", result.Category);
+    }
+
+    [Fact]
+    public async Task Teacher_cannot_justify_in_a_closed_session_or_another_teachers_session()
+    {
+        var attendance = Substitute.For<IAttendanceRepository>();
+        var record = new AttendanceRecord { Id = 20, AttendanceSessionId = 10, Status = AttendanceRecordStatus.Absent };
+        attendance.FindRecordForUpdateAsync(20, Arg.Any<CancellationToken>()).Returns(record);
+        var closed = Session();
+        closed.Status = AttendanceSessionStatus.Closed;
+        attendance.FindSessionAsync(10, Arg.Any<CancellationToken>()).Returns(closed);
+        var handler = new JustifyAttendanceRecordCommandHandler(
+            attendance, new AttendancePolicy(), new ImmediateUnitOfWork(), new FixedTimeProvider(Now));
+        var command = new JustifyAttendanceRecordCommand(20, "Médica", "Certificado", null, 99, IsAdmin: false);
+
+        attendance.CanTeacherManageSessionAsync(99, 10, Arg.Any<CancellationToken>()).Returns(false);
+        await Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(command, TestContext.Current.CancellationToken));
+        attendance.CanTeacherManageSessionAsync(99, 10, Arg.Any<CancellationToken>()).Returns(true);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(command, TestContext.Current.CancellationToken));
+        await attendance.DidNotReceive().SaveJustificationAsync(Arg.Any<AttendanceRecord>(),
+            Arg.Any<AttendanceJustification>(), Arg.Any<CancellationToken>());
+    }
+
     private static Course Course() => new() { Id = 2, Code = "MAT", Name = "Mathematics" };
     private static Division Division() => new() { Id = 3, Code = "C1", Name = "Division 1" };
     private static Student Student() => new()

@@ -2,6 +2,7 @@ import { Component, ElementRef, computed, inject, signal, viewChild } from '@ang
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
@@ -13,7 +14,7 @@ import {
 import { periodLabel } from '../../../core/utils/academic-labels';
 import { pickDefaultCareer } from '../../../core/utils/default-career';
 import { GradebookService, SectionStudent } from '../../../core/services/gradebook.service';
-import { FlowNode, NODE_WIDTH, layoutFlow } from './flow-layout';
+import { FlowNode, NODE_WIDTH, StudentScope, layoutFlow, scopeMap } from './flow-layout';
 
 /**
  * Gestión de Carreras → Flujo de trabajo: mapa de carrera → plan de estudio → curso → materias,
@@ -23,7 +24,7 @@ import { FlowNode, NODE_WIDTH, layoutFlow } from './flow-layout';
 @Component({
   selector: 'app-career-flow-map',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatTooltipModule],
+  imports: [CommonModule, FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatTooltipModule],
   templateUrl: './career-flow-map.component.html',
   styleUrls: ['./career-flow-map.component.scss']
 })
@@ -40,7 +41,9 @@ export class CareerFlowMapComponent {
   readonly map = signal<AcademicMapCareer[]>([]);
   /** Carrera que se dibuja; por defecto, Desarrollo de Software. */
   readonly careerId = signal<number | null>(null);
-  readonly visibleCareers = computed(() => this.map().filter(c => c.careerId === this.careerId()));
+  /** Actuales (por defecto): en cada materia, solo los alumnos del curso. Histórico: todos los inscriptos. */
+  readonly scope = signal<StudentScope>('current');
+  readonly visibleCareers = computed(() => scopeMap(this.map().filter(c => c.careerId === this.careerId()), this.scope()));
   readonly expanded = signal<ReadonlySet<number>>(new Set());
   readonly selectedId = signal<string | null>(null);
   readonly panelCollapsed = signal(false);
@@ -48,7 +51,15 @@ export class CareerFlowMapComponent {
   readonly error = signal('');
 
   /** Alumnos de la materia elegida en el panel (se piden al elegirla y se guardan por comisión). */
-  readonly subjectStudents = signal<SectionStudent[] | null>(null);
+  private readonly allSubjectStudents = signal<SectionStudent[] | null>(null);
+  /** Lista del panel: con Actuales, solo los alumnos asignados al curso de la materia. */
+  readonly subjectStudents = computed(() => {
+    const students = this.allSubjectStudents();
+    const node = this.selected();
+    if (!students || this.scope() === 'history' || node?.kind !== 'subject' || !node.parent) return students;
+    const ids = new Set((node.parent.data as AcademicMapCourse).studentIds);
+    return students.filter(s => ids.has(s.studentId));
+  });
   readonly subjectStudentsError = signal('');
   private readonly studentsCache = new Map<number, SectionStudent[]>();
 
@@ -121,13 +132,13 @@ export class CareerFlowMapComponent {
   private loadSubjectStudents(sectionId: number): void {
     this.subjectStudentsError.set('');
     const cached = this.studentsCache.get(sectionId);
-    this.subjectStudents.set(cached ?? null);
+    this.allSubjectStudents.set(cached ?? null);
     if (cached) return;
     this.gradebooks.getSectionStudents(sectionId).subscribe({
       next: students => {
         const sorted = [...students].sort((a, b) => a.studentName.localeCompare(b.studentName));
         this.studentsCache.set(sectionId, sorted);
-        if (this.selected()?.kind === 'subject' && this.asSubject(this.selected()!).courseSectionId === sectionId) this.subjectStudents.set(sorted);
+        if (this.selected()?.kind === 'subject' && this.asSubject(this.selected()!).courseSectionId === sectionId) this.allSubjectStudents.set(sorted);
       },
       error: () => this.subjectStudentsError.set('No se pudieron cargar los alumnos de la materia.')
     });

@@ -58,7 +58,6 @@ import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
     SumCountPipe,
     AttendanceManagementComponent,
     ReopenSessionDialogComponent,
-    JustifyAttendanceDialogComponent,
     TeacherManagementComponent,
     TeacherFormDialogComponent,
     TeacherDetailComponent,
@@ -88,6 +87,6 @@ import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
     CommissionManagementComponent,
     CommissionFormDialogComponent
   ],
-  imports: [StudentsConditionComponent, TourAnchorMatMenuDirective, CommonModule, FormsModule, MaterialModule, AdminRoutingModule, ReactiveFormsModule, NgxMatSelectSearchModule, DragDropModule],
+  imports: [StudentsConditionComponent, JustifyAttendanceDialogComponent, TourAnchorMatMenuDirective, CommonModule, FormsModule, MaterialModule, AdminRoutingModule, ReactiveFormsModule, NgxMatSelectSearchModule, DragDropModule],
 })
 export class AdminModule {}

@@ -89,40 +89,41 @@ BEGIN
     --   semester: 1 = anual o 1° cuatrimestre / 2 = 2° cuatrimestre
     --   (CHECK CONSTRAINT solo acepta 1 ó 2)
     --   workload_hours: horas reloj anuales del plan
+--   is_annual: true en las materias anuales (se cursan todo el año; semester queda en 1)
 
     -- PRIMER AÑO
-    INSERT INTO "StudyPlanCourses" (study_plan_id, course_id, year_number, semester, course_type_id, sort_order, is_mandatory, workload_hours, is_active, created_at, updated_at)
+    INSERT INTO "StudyPlanCourses" (study_plan_id, course_id, year_number, semester, course_type_id, sort_order, is_mandatory, workload_hours, is_annual, is_active, created_at, updated_at)
     VALUES
-    (v_study_plan_id, v_c1,  1, 1, v_type_ff, 1,  true, 64,  true, timezone('utc', now()), timezone('utc', now())),  -- Elementos matemática (anual)
-    (v_study_plan_id, v_c2,  1, 1, v_type_ff, 2,  true, 85,  true, timezone('utc', now()), timezone('utc', now())),  -- Sistemas y organizaciones (anual)
-    (v_study_plan_id, v_c3,  1, 1, v_type_fe, 3,  true, 107, true, timezone('utc', now()), timezone('utc', now())),  -- Programación I (anual)
-    (v_study_plan_id, v_c4,  1, 1, v_type_fe, 4,  true, 85,  true, timezone('utc', now()), timezone('utc', now())),  -- Base de datos (anual)
-    (v_study_plan_id, v_c5,  1, 1, v_type_fg, 5,  true, 32,  true, timezone('utc', now()), timezone('utc', now())),  -- Comp. Comunicacionales I (1° cuatrim.)
-    (v_study_plan_id, v_c6,  1, 1, v_type_fg, 6,  true, 32,  true, timezone('utc', now()), timezone('utc', now())),  -- Aproximación al mundo del trabajo (1° cuatrim.)
-    (v_study_plan_id, v_c7,  1, 2, v_type_ff, 7,  true, 43,  true, timezone('utc', now()), timezone('utc', now())),  -- Arquitectura de computadoras (2° cuatrim.)
-    (v_study_plan_id, v_c8,  1, 2, v_type_fg, 8,  true, 32,  true, timezone('utc', now()), timezone('utc', now())),  -- Comp. Comunicacionales II (2° cuatrim.)
-    (v_study_plan_id, v_c9,  1, 2, v_type_fg, 9,  true, 32,  true, timezone('utc', now()), timezone('utc', now()));  -- Ética (2° cuatrim.)
+    (v_study_plan_id, v_c1,  1, 1, v_type_ff, 1,  true, 64,  true,  true, timezone('utc', now()), timezone('utc', now())),  -- Elementos matemática (anual)
+    (v_study_plan_id, v_c2,  1, 1, v_type_ff, 2,  true, 85,  true,  true, timezone('utc', now()), timezone('utc', now())),  -- Sistemas y organizaciones (anual)
+    (v_study_plan_id, v_c3,  1, 1, v_type_fe, 3,  true, 107, true,  true, timezone('utc', now()), timezone('utc', now())),  -- Programación I (anual)
+    (v_study_plan_id, v_c4,  1, 1, v_type_fe, 4,  true, 85,  true,  true, timezone('utc', now()), timezone('utc', now())),  -- Base de datos (anual)
+    (v_study_plan_id, v_c5,  1, 1, v_type_fg, 5,  true, 32,  false, true, timezone('utc', now()), timezone('utc', now())),  -- Comp. Comunicacionales I (1° cuatrim.)
+    (v_study_plan_id, v_c6,  1, 1, v_type_fg, 6,  true, 32,  false, true, timezone('utc', now()), timezone('utc', now())),  -- Aproximación al mundo del trabajo (1° cuatrim.)
+    (v_study_plan_id, v_c7,  1, 2, v_type_ff, 7,  true, 43,  false, true, timezone('utc', now()), timezone('utc', now())),  -- Arquitectura de computadoras (2° cuatrim.)
+    (v_study_plan_id, v_c8,  1, 2, v_type_fg, 8,  true, 32,  false, true, timezone('utc', now()), timezone('utc', now())),  -- Comp. Comunicacionales II (2° cuatrim.)
+    (v_study_plan_id, v_c9,  1, 2, v_type_fg, 9,  true, 32,  false, true, timezone('utc', now()), timezone('utc', now()));  -- Ética (2° cuatrim.)
 
     -- SEGUNDO AÑO
-    INSERT INTO "StudyPlanCourses" (study_plan_id, course_id, year_number, semester, course_type_id, sort_order, is_mandatory, workload_hours, is_active, created_at, updated_at)
+    INSERT INTO "StudyPlanCourses" (study_plan_id, course_id, year_number, semester, course_type_id, sort_order, is_mandatory, workload_hours, is_annual, is_active, created_at, updated_at)
     VALUES
-    (v_study_plan_id, v_c10, 2, 1, v_type_ff, 10, true, 85,  true, timezone('utc', now()), timezone('utc', now())),  -- Inglés (anual)
-    (v_study_plan_id, v_c11, 2, 1, v_type_ff, 11, true, 64,  true, timezone('utc', now()), timezone('utc', now())),  -- Estadística (anual)
-    (v_study_plan_id, v_c12, 2, 1, v_type_fe, 12, true, 85,  true, timezone('utc', now()), timezone('utc', now())),  -- Modelado y Arquitectura SW (anual)
-    (v_study_plan_id, v_c13, 2, 1, v_type_fe, 13, true, 107, true, timezone('utc', now()), timezone('utc', now())),  -- Programación II (anual)
-    (v_study_plan_id, v_c14, 2, 1, v_type_pp, 14, true, 149, true, timezone('utc', now()), timezone('utc', now())),  -- Práctica Profesionalizante I (anual)
-    (v_study_plan_id, v_c15, 2, 1, v_type_ff, 15, true, 43,  true, timezone('utc', now()), timezone('utc', now())),  -- Sistemas operativos (1° cuatrim.)
-    (v_study_plan_id, v_c16, 2, 2, v_type_ff, 16, true, 43,  true, timezone('utc', now()), timezone('utc', now()));  -- Redes (2° cuatrim.)
+    (v_study_plan_id, v_c10, 2, 1, v_type_ff, 10, true, 85,  true,  true, timezone('utc', now()), timezone('utc', now())),  -- Inglés (anual)
+    (v_study_plan_id, v_c11, 2, 1, v_type_ff, 11, true, 64,  true,  true, timezone('utc', now()), timezone('utc', now())),  -- Estadística (anual)
+    (v_study_plan_id, v_c12, 2, 1, v_type_fe, 12, true, 85,  true,  true, timezone('utc', now()), timezone('utc', now())),  -- Modelado y Arquitectura SW (anual)
+    (v_study_plan_id, v_c13, 2, 1, v_type_fe, 13, true, 107, true,  true, timezone('utc', now()), timezone('utc', now())),  -- Programación II (anual)
+    (v_study_plan_id, v_c14, 2, 1, v_type_pp, 14, true, 149, true,  true, timezone('utc', now()), timezone('utc', now())),  -- Práctica Profesionalizante I (anual)
+    (v_study_plan_id, v_c15, 2, 1, v_type_ff, 15, true, 43,  false, true, timezone('utc', now()), timezone('utc', now())),  -- Sistemas operativos (1° cuatrim.)
+    (v_study_plan_id, v_c16, 2, 2, v_type_ff, 16, true, 43,  false, true, timezone('utc', now()), timezone('utc', now()));  -- Redes (2° cuatrim.)
 
     -- TERCER AÑO
-    INSERT INTO "StudyPlanCourses" (study_plan_id, course_id, year_number, semester, course_type_id, sort_order, is_mandatory, workload_hours, is_active, created_at, updated_at)
+    INSERT INTO "StudyPlanCourses" (study_plan_id, course_id, year_number, semester, course_type_id, sort_order, is_mandatory, workload_hours, is_annual, is_active, created_at, updated_at)
     VALUES
-    (v_study_plan_id, v_c17, 3, 1, v_type_fe, 17, true, 64,  true, timezone('utc', now()), timezone('utc', now())),  -- Interfaz de usuario (anual)
-    (v_study_plan_id, v_c18, 3, 1, v_type_fe, 18, true, 107, true, timezone('utc', now()), timezone('utc', now())),  -- Ingeniería de software (anual)
-    (v_study_plan_id, v_c19, 3, 1, v_type_fe, 19, true, 107, true, timezone('utc', now()), timezone('utc', now())),  -- Programación III (anual)
-    (v_study_plan_id, v_c20, 3, 1, v_type_pp, 20, true, 171, true, timezone('utc', now()), timezone('utc', now())),  -- Práctica Profesionalizante II (anual)
-    (v_study_plan_id, v_c21, 3, 1, v_type_fg, 21, true, 43,  true, timezone('utc', now()), timezone('utc', now())),  -- Gestión de proyectos (1° cuatrim.)
-    (v_study_plan_id, v_c22, 3, 2, v_type_fe, 22, true, 43,  true, timezone('utc', now()), timezone('utc', now()));  -- Verificación y Validación (2° cuatrim.)
+    (v_study_plan_id, v_c17, 3, 1, v_type_fe, 17, true, 64,  true,  true, timezone('utc', now()), timezone('utc', now())),  -- Interfaz de usuario (anual)
+    (v_study_plan_id, v_c18, 3, 1, v_type_fe, 18, true, 107, true,  true, timezone('utc', now()), timezone('utc', now())),  -- Ingeniería de software (anual)
+    (v_study_plan_id, v_c19, 3, 1, v_type_fe, 19, true, 107, true,  true, timezone('utc', now()), timezone('utc', now())),  -- Programación III (anual)
+    (v_study_plan_id, v_c20, 3, 1, v_type_pp, 20, true, 171, true,  true, timezone('utc', now()), timezone('utc', now())),  -- Práctica Profesionalizante II (anual)
+    (v_study_plan_id, v_c21, 3, 1, v_type_fg, 21, true, 43,  false, true, timezone('utc', now()), timezone('utc', now())),  -- Gestión de proyectos (1° cuatrim.)
+    (v_study_plan_id, v_c22, 3, 2, v_type_fe, 22, true, 43,  false, true, timezone('utc', now()), timezone('utc', now()));  -- Verificación y Validación (2° cuatrim.)
 
     -- ── 6. CoursePrerequisites ───────────────────────────────────
     INSERT INTO "CoursePrerequisites" (study_plan_id, course_id, prerequisite_course_id, prerequisite_type, minimum_required_status, is_active, created_at, updated_at)

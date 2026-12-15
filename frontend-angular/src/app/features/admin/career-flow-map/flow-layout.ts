@@ -86,3 +86,21 @@ function curve(from: FlowNode, to: FlowNode): string {
   const bend = (x2 - x1) / 2;
   return `M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`;
 }
+
+/** Actuales: solo los alumnos del curso. Histórico: todos los inscriptos, con recursantes de otros cursos. */
+export type StudentScope = 'current' | 'history';
+
+/** Devuelve el mapa con el conteo de cada materia según el alcance elegido (no modifica el original). */
+export function scopeMap(careers: AcademicMapCareer[], scope: StudentScope): AcademicMapCareer[] {
+  if (scope === 'history') return careers;
+  return careers.map(career => ({
+    ...career,
+    plans: career.plans.map(plan => ({
+      ...plan,
+      courses: plan.courses.map(course => ({
+        ...course,
+        subjects: course.subjects.map(subject => ({ ...subject, studentCount: subject.currentStudentCount }))
+      }))
+    }))
+  }));
+}

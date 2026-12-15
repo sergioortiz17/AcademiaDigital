@@ -37,7 +37,8 @@ public sealed record JustifyAttendanceRecordCommand(
     string Category,
     string Reason,
     string? EvidenceUrl,
-    long ActorUserId);
+    long ActorUserId,
+    bool IsAdmin = true);
 public sealed record GetStudentAttendanceSummaryQuery(
     long StudentId,
     int? CourseId,
@@ -211,7 +212,7 @@ public sealed class SaveAttendanceRecordsCommandHandler(
                 repository, command.SessionId, command.ActorUserId, command.IsAdmin, transactionCt);
             var session = await repository.FindSessionForUpdateAsync(command.SessionId, transactionCt)
                 ?? throw new KeyNotFoundException("Sesión de asistencia no encontrada.");
-            policy.EnsureEditable(session, now);
+            policy.EnsureEditable(session, now, command.IsAdmin);
             var roster = await repository.GetRosterAsync(session, transactionCt);
             var rosterByEnrollment = roster.ToDictionary(row => row.EnrollmentId);
             if (command.Records.Any(record => !rosterByEnrollment.ContainsKey(record.EnrollmentId)))
@@ -303,6 +304,16 @@ public sealed class JustifyAttendanceRecordCommandHandler(
         {
             var record = await repository.FindRecordForUpdateAsync(command.RecordId, transactionCt)
                 ?? throw new KeyNotFoundException("Registro de asistencia no encontrado.");
+            if (!command.IsAdmin)
+            {
+                // El docente justifica en sus comisiones y mientras el día sigue abierto.
+                await AttendanceAuthorization.EnsureCanManageSession(
+                    repository, record.AttendanceSessionId, command.ActorUserId, false, transactionCt);
+                var session = await repository.FindSessionAsync(record.AttendanceSessionId, transactionCt)
+                    ?? throw new KeyNotFoundException("Sesión de asistencia no encontrada.");
+                if (session.Status != AttendanceSessionStatus.Open)
+                    throw new InvalidOperationException("El día está cerrado: pida a Administración que lo reabra para justificar.");
+            }
             policy.EnsureCanJustify(record, command.Category, command.Reason, command.EvidenceUrl);
             var created = new AttendanceJustification
             {

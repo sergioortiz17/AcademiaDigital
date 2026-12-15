@@ -9,7 +9,7 @@ import { MyAttendanceComponent } from './my-attendance/my-attendance.component';
 import { TourAnchorMatMenuDirective } from 'ngx-ui-tour-md-menu';
 
 @NgModule({
-  declarations: [AttendanceComponent, NewSessionDialogComponent, MyAttendanceComponent],
-  imports: [TourAnchorMatMenuDirective, CommonModule, FormsModule, MaterialModule, AttendanceRoutingModule]
+  declarations: [AttendanceComponent, MyAttendanceComponent],
+  imports: [NewSessionDialogComponent, TourAnchorMatMenuDirective, CommonModule, FormsModule, MaterialModule, AttendanceRoutingModule]
 })
 export class AttendanceModule {}

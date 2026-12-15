@@ -9,12 +9,30 @@
       <div *ngIf="successMsg" class="msg msg--success"><mat-icon>check_circle</mat-icon> {{ successMsg }}</div>
       <div *ngIf="errorMsg" class="msg msg--error"><mat-icon>error</mat-icon> {{ errorMsg }}</div>
 
+      <!-- Carrera y plan van arriba: filtran y ordenan las materias como el plan de estudio. -->
+      <div class="plan-row" *ngIf="careers.length">
+        <mat-form-field appearance="outline" class="career-field">
+          <mat-label>Carrera</mat-label>
+          <mat-select [(ngModel)]="selectedCareerId" (selectionChange)="onCareerChange()">
+            <mat-option *ngFor="let c of careers" [value]="c.id">{{ c.name }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="career-field" *ngIf="plans.length">
+          <mat-label>Plan de estudio</mat-label>
+          <mat-select [(ngModel)]="selectedPlanId" (selectionChange)="onPlanChange()">
+            <mat-option *ngFor="let p of plans" [value]="p.id">{{ p.name }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
       <div class="toolbar">
         <mat-form-field appearance="outline" class="filter-field">
           <mat-label>Materia</mat-label>
           <mat-select [(ngModel)]="selectedCourseId" (selectionChange)="onSubjectChange()">
             <mat-optgroup *ngFor="let g of subjectGroups" [label]="g.label">
-              <mat-option *ngFor="let m of g.subjects" [value]="m.courseId">{{ m.name }}</mat-option>
+              <mat-option *ngFor="let m of g.subjects" [value]="m.courseId" [disabled]="m.available === false">
+                {{ m.name }}<span *ngIf="m.available === false" class="no-gradebook"> · sin cursos</span>
+              </mat-option>
             </mat-optgroup>
           </mat-select>
         </mat-form-field>

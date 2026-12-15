@@ -5,6 +5,10 @@
       <p>Carrera → plan de estudio → curso → materias. Toque un curso para ver sus materias.</p>
     </div>
     <span class="spacer"></span>
+    <mat-button-toggle-group class="scope-toggle" [value]="scope()" (change)="scope.set($event.value)" aria-label="Alumnos a mostrar">
+      <mat-button-toggle value="current" matTooltip="En cada materia, solo los alumnos asignados al curso">Actuales</mat-button-toggle>
+      <mat-button-toggle value="history" matTooltip="Todos los inscriptos en la materia, también los de otros cursos (recursantes)">Histórico</mat-button-toggle>
+    </mat-button-toggle-group>
     <mat-form-field appearance="outline" class="bar-field bar-field--career">
       <mat-label>Carrera</mat-label>
       <mat-select [ngModel]="careerId()" (ngModelChange)="onCareerChange($event)">
